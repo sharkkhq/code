@@ -1,8 +1,8 @@
 name = "Code"
-identifier = "groudon.code"
+identifier = "ruby.code"
 summary = "Text and code editor"
 category = "Development"
-runtime = "gex"
-entry = "main.gex"
-icon = "icon.gvec"
+runtime = "exe"
+entry = "main.exe"
+icon = "icon.vex"
 permissions = ["storage_folder"]

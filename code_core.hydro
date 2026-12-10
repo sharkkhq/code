@@ -1,6 +1,6 @@
-// user/apps/code/code_core.hydro — Native Hydro Multi-Tab Code.app Core, Sidebar, Selection, Undo/Redo, Find/Replace, 7-Lang Syntax & Live GVEC v1 Preview
+// user/apps/code/code_core.hydro — Native Hydro Multi-Tab Code.app Core, Sidebar, Selection, Undo/Redo, Find/Replace, 7-Lang Syntax & Live VEX v1 Preview
 // Compiled by: .kyogre-pinned/hydro compile -t portable -I . user/apps/code/code_core.hydro -o user/apps/code/code_core.asm
-// Zero duplication: delegates all graphics, color ramps, typography, and GVEC v1 rasterization to std/gfx/blit.asm & user/lib/gfx/*.asm.
+// Zero duplication: delegates all graphics, color ramps, typography, and VEX v1 rasterization to std/gfx/blit.asm, user/lib/gfx/*.asm & user/vex/vector.asm.
 
 import "std/unicode.asm" as unicode
 import "std/gfx/blit.asm" as blit
@@ -9,8 +9,8 @@ import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/gvec/vector.asm" as vec
-import "user/lib/rayquaza/protocol.asm" as proto
+import "user/vex/vector.asm" as vec
+import "user/lib/emerald/protocol.asm" as proto
 import "src/l0_abi/dev_types.asm" as devt
 
 // ============================================================================
@@ -86,7 +86,7 @@ export const LANG_ASM: u32          = 3
 export const LANG_TOML: u32         = 4
 export const LANG_UIML: u32         = 5
 export const LANG_CSS: u32          = 6
-export const LANG_GVEC: u32         = 7
+export const LANG_VEX: u32         = 7
 
 // Undo operation kinds
 const UNDO_INSERT: u8               = 1
@@ -325,11 +325,11 @@ export struct TabDoc
     next_group:     u32
     name_len:       u32
     path_len:       u32
-    gvec_diag_err:  u32
-    gvec_diag_line: u32
-    gvec_diag_col:  u32
-    gvec_canvas_w:  u16
-    gvec_canvas_h:  u16
+    vex_diag_err:  u32
+    vex_diag_line: u32
+    vex_diag_col:  u32
+    vex_canvas_w:  u16
+    vex_canvas_h:  u16
     read_only:      u8
     eol_crlf:       u8
     indent_spaces:  u8
@@ -357,7 +357,7 @@ export struct State
     sidebar_open:        u32
     sidebar_w_pt:        i32
     sidebar_drag:        u32
-    // Live GVEC v1 preview split
+    // Live VEX v1 preview split
     preview_open:        u32
     preview_w_pt:        i32
     preview_drag:        u8
@@ -500,7 +500,7 @@ region text
         if has_ext(name, nlen, ".toml", 5) then return LANG_TOML end
         if has_ext(name, nlen, ".uiml", 5) then return LANG_UIML end
         if has_ext(name, nlen, ".css", 4) then return LANG_CSS end
-        if has_ext(name, nlen, ".gvec", 5) then return LANG_GVEC end
+        if has_ext(name, nlen, ".vex", 4) then return LANG_VEX end
         return LANG_PLAIN
     end
 
@@ -546,9 +546,9 @@ region text
         return &st.tabs[st.active_tab]
     end
 
-    function has_gvec_active(st: *const State): bool
+    function has_vex_active(st: *const State): bool
         if st.tab_count == 0 then return false end
-        return st.tabs[st.active_tab].lang == LANG_GVEC
+        return st.tabs[st.active_tab].lang == LANG_VEX
     end
 
     function find_bar_h_pt(st: *const State): i32
@@ -584,7 +584,7 @@ region text
 
     function preview_cur_w_pt(st: *const State): i32
         if st.tab_count == 0 or st.preview_open == 0 then return 0 end
-        if st.tabs[st.active_tab].lang ~= LANG_GVEC then return 0 end
+        if st.tabs[st.active_tab].lang ~= LANG_VEX then return 0 end
         local rem: i32 = st.log_w - sidebar_cur_w_pt(st)
         if rem < 320 then return 0 end
         local max_w: i32 = math.divide_unsigned_64((rem as u64) * 45, 100) as i32
@@ -669,10 +669,10 @@ region text
         st.dirty_header = 1
     end
 
-    function parse_gvec_canvas(tab: *TabDoc)
-        tab.gvec_canvas_w = 0
-        tab.gvec_canvas_h = 0
-        if tab.lang ~= LANG_GVEC or tab.text_len < 9 then return end
+    function parse_vex_canvas(tab: *TabDoc)
+        tab.vex_canvas_w = 0
+        tab.vex_canvas_h = 0
+        if tab.lang ~= LANG_VEX or tab.text_len < 9 then return end
         local i: u32 = 0
         while i + 7 < tab.text_len do
             // Match "canvas " at start of line (or after whitespace)
@@ -699,8 +699,8 @@ region text
                         j += 1
                     end
                     if has_w and has_h and wv > 0 and hv > 0 then
-                        tab.gvec_canvas_w = wv as u16
-                        tab.gvec_canvas_h = hv as u16
+                        tab.vex_canvas_w = wv as u16
+                        tab.vex_canvas_h = hv as u16
                         return
                     end
                 end
@@ -1079,8 +1079,8 @@ region text
             tab.modified = 1
             rebuild_title(st)
         end
-        if tab.lang == LANG_GVEC then
-            parse_gvec_canvas(tab)
+        if tab.lang == LANG_VEX then
+            parse_vex_canvas(tab)
         end
         st.dirty_body = 1
         st.dirty_status = 1
@@ -1256,11 +1256,11 @@ region text
         tab.scroll_line = 0
         tab.scroll_col = 0
         tab.modified = 0
-        tab.gvec_diag_err = 0
-        tab.gvec_diag_line = 0
-        tab.gvec_diag_col = 0
-        tab.gvec_canvas_w = 0
-        tab.gvec_canvas_h = 0
+        tab.vex_diag_err = 0
+        tab.vex_diag_line = 0
+        tab.vex_diag_col = 0
+        tab.vex_canvas_w = 0
+        tab.vex_canvas_h = 0
         tab.read_only = 0
         tab.eol_crlf = 0
         tab.indent_spaces = 1
@@ -1336,7 +1336,7 @@ region text
         st.popover_mode = POP_NONE
         st.popover_hover = -1
         st.sb_dragging = 0
-        if st.tabs[idx].lang == LANG_GVEC then
+        if st.tabs[idx].lang == LANG_VEX then
             st.preview_open = st.tabs[idx].preview_wanted as u32
         else
             st.preview_open = 0
@@ -1406,7 +1406,7 @@ region text
         elseif idx < st.active_tab then
             st.active_tab -= 1
         end
-        if st.tabs[st.active_tab].lang == LANG_GVEC then
+        if st.tabs[st.active_tab].lang == LANG_VEX then
             st.preview_open = st.tabs[st.active_tab].preview_wanted as u32
         else
             st.preview_open = 0
@@ -1573,8 +1573,8 @@ region text
             end
             if st.path_bar_len > 0 then
                 tab_set_path(tab, &st.path_bar_buf[0], st.path_bar_len)
-                if tab.lang == LANG_GVEC then
-                    parse_gvec_canvas(tab)
+                if tab.lang == LANG_VEX then
+                    parse_vex_canvas(tab)
                     st.preview_open = tab.preview_wanted as u32
                 else
                     st.preview_open = 0
@@ -1652,7 +1652,7 @@ region text
         tree_clear(st)
         tree_add_item(st, (1 << 8) | 0, "/", 1, "", 0)
         tree_add_item(st, 1, "startup.lua", 11, "startup.lua", 11)
-        tree_add_item(st, 1, "icon.gvec", 9, "icon.gvec", 9)
+        tree_add_item(st, 1, "icon.vex", 8, "icon.vex", 8)
     end
 
     export function get_active_path(st: *const State, out_len: *u32): *const u8
@@ -1716,7 +1716,7 @@ region text
         st.popover_mode = POP_NONE
         st.popover_hover = -1
         load_document(st, data, dlen)
-        if st.tabs[target].lang == LANG_GVEC then
+        if st.tabs[target].lang == LANG_VEX then
             st.tabs[target].preview_wanted = 1
             st.preview_open = 1
         else
@@ -1729,15 +1729,15 @@ region text
     export function open_demo_file(st: *State, tree_idx: u32): u32
         if tree_idx >= st.tree_count then return 0 end
         local it: *const TreeItem = &st.tree[tree_idx]
-        if bytes_eq(&it.name[0], it.name_len as u32, "icon.gvec", 9) then
-            local gvec_sample: *const u8 = "gvec 1\ncanvas 64 64\n// Live GVEC v1 Preview\nfill #3689E6\nroundrect 6 6 52 52 12\nfill none\nstroke #FFFFFF\nstroke_width 4\nline_cap round\nline_join round\npath\n  M 22 22 L 14 32 L 22 42\n  M 42 22 L 50 32 L 42 42\n  M 35 19 L 29 45\nend\n"
+        if bytes_eq(&it.name[0], it.name_len as u32, "icon.vex", 8) then
+            local vex_sample: *const u8 = "vex 1\ncanvas 64 64\n// Live VEX v1 Preview\nfill #3689E6\nroundrect 6 6 52 52 12\nfill none\nstroke #FFFFFF\nstroke_width 4\nline_cap round\nline_join round\npath\n  M 22 22 L 14 32 L 22 42\n  M 42 22 L 50 32 L 42 42\n  M 35 19 L 29 45\nend\n"
             local n: u32 = 0
-            while gvec_sample[n] ~= 0 do n += 1 end
-            open_or_focus_tab(st, &it.path[0], it.path_len as u32, gvec_sample, n)
-            set_status(st, "Opened icon.gvec (Live GVEC Preview)", 36)
+            while vex_sample[n] ~= 0 do n += 1 end
+            open_or_focus_tab(st, &it.path[0], it.path_len as u32, vex_sample, n)
+            set_status(st, "Opened icon.vex (Live VEX Preview)", 34)
             return 1
         elseif bytes_eq(&it.name[0], it.name_len as u32, "startup.lua", 11) then
-            local lua_sample: *const u8 = "-- Groudon startup.lua\n-- Press Ctrl+S or click Save to commit changes to GFS.\n\nlocal function greet(name)\n    return \"Hello from \" .. name\nend\n\nlocal count = 42\nif count > 0 then\n    print(greet(\"Rayquaza Code.app\"))\nend\n"
+            local lua_sample: *const u8 = "-- Ruby startup.lua\n-- Press Ctrl+S or click Save to commit changes to GFS.\n\nlocal function greet(name)\n    return \"Hello from \" .. name\nend\n\nlocal count = 42\nif count > 0 then\n    print(greet(\"Emerald Code.app\"))\nend\n"
             local n: u32 = 0
             while lua_sample[n] ~= 0 do n += 1 end
             open_or_focus_tab(st, &it.path[0], it.path_len as u32, lua_sample, n)
@@ -1869,9 +1869,9 @@ region text
         tab.scroll_col = 0
         tab.modified = 0
         tab.read_only = 0
-        tab.gvec_diag_err = 0
-        tab.gvec_diag_line = 0
-        tab.gvec_diag_col = 0
+        tab.vex_diag_err = 0
+        tab.vex_diag_line = 0
+        tab.vex_diag_col = 0
         tab.undo_pos = 0
         tab.undo_top = 0
         tab.next_group = 1
@@ -1886,7 +1886,7 @@ region text
             k += 1
         end
         rebuild_lines(tab)
-        parse_gvec_canvas(tab)
+        parse_vex_canvas(tab)
         update_bracket_match(st)
         rebuild_title(st)
         st.dirty_body = 1
@@ -1894,7 +1894,7 @@ region text
     end
 
     export function seed_default_document(st: *State)
-        local sample: *const u8 = "-- Groudon startup.lua\n-- Press Ctrl+S or click Save to commit changes to GFS.\n\nlocal function greet(name)\n    return \"Hello from \" .. name\nend\n\nlocal count = 42\nif count > 0 then\n    print(greet(\"Rayquaza Code.app\"))\nend\n"
+        local sample: *const u8 = "-- Ruby startup.lua\n-- Press Ctrl+S or click Save to commit changes to GFS.\n\nlocal function greet(name)\n    return \"Hello from \" .. name\nend\n\nlocal count = 42\nif count > 0 then\n    print(greet(\"Emerald Code.app\"))\nend\n"
         local n: u32 = 0
         while sample[n] ~= 0 do n += 1 end
         load_document(st, sample, n)
@@ -2746,7 +2746,7 @@ region text
         local slen: u32 = 0
         if lang == LANG_LUA then
             pfx[0] = '-' as u8; pfx[1] = '-' as u8; plen = 2
-        elseif lang == LANG_HYDRO or lang == LANG_ASM or lang == LANG_GVEC then
+        elseif lang == LANG_HYDRO or lang == LANG_ASM or lang == LANG_VEX then
             pfx[0] = '/' as u8; pfx[1] = '/' as u8; plen = 2
         elseif lang == LANG_TOML then
             pfx[0] = '#' as u8; plen = 1
@@ -3157,7 +3157,7 @@ region text
                 out.action = ACTION_REPAINT
                 return
             elseif hid == HID_KEY_P then
-                if tab.lang == LANG_GVEC then
+                if tab.lang == LANG_VEX then
                     if st.preview_open ~= 0 then
                         st.preview_open = 0
                         tab.preview_wanted = 0
@@ -3524,7 +3524,7 @@ region text
     end
 
     function header_preview_w_pt(st: *const State): i32
-        if not has_gvec_active(st) then return 0 end
+        if not has_vex_active(st) then return 0 end
         if st.log_w >= 640 then return 76 end
         return 28
     end
@@ -3957,8 +3957,8 @@ region text
             if it >= 0 and it < 8 and st.tab_count > 0 then
                 local tab: *TabDoc = cur_tab(st)
                 tab.lang = it as u32
-                if tab.lang == LANG_GVEC then
-                    parse_gvec_canvas(tab)
+                if tab.lang == LANG_VEX then
+                    parse_vex_canvas(tab)
                     st.preview_open = tab.preview_wanted as u32
                 else
                     st.preview_open = 0
@@ -4088,17 +4088,17 @@ region text
         local on_side_split: bool = (sw > 0 and lx >= sw - 3 and lx <= sw + 3 and ly >= HEADER_HEIGHT_PT and ly < ed_bot)
         local on_prev_split: bool = (pw > 0 and lx >= ed_right - 3 and lx <= ed_right + 3 and ly >= ed_top and ly < ed_bot)
         local in_sb_zone: bool = false
-        local on_gvec_err_foot: bool = false
+        local on_vex_err_foot: bool = false
         if st.tab_count > 0 then
             local tab_c: *const TabDoc = &st.tabs[st.active_tab]
             in_sb_zone = (tab_c.line_count > st.visible_lines and lx >= ed_right - 14 and lx < ed_right and ly >= ed_top and ly < ed_bot)
-            on_gvec_err_foot = (pw > 0 and tab_c.gvec_diag_err ~= 0 and tab_c.gvec_diag_line > 0 and lx >= ed_right and lx < st.log_w and ly >= ed_bot - 28 and ly < ed_bot)
+            on_vex_err_foot = (pw > 0 and tab_c.vex_diag_err ~= 0 and tab_c.vex_diag_line > 0 and lx >= ed_right and lx < st.log_w and ly >= ed_bot - 28 and ly < ed_bot)
         end
         if st.popover_mode ~= POP_NONE or st.sb_dragging ~= 0 or in_sb_zone then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
         elseif st.sidebar_drag ~= 0 or st.preview_drag ~= 0 or on_side_split or on_prev_split then
             st.desired_cursor = proto.CURSOR_EW_RESIZE as u32
-        elseif on_gvec_err_foot then
+        elseif on_vex_err_foot then
             st.desired_cursor = proto.CURSOR_POINTER as u32
         elseif st.tab_count > 0 and ly >= ed_top and ly < ed_bot and math.scale_q16(lx, st.scale_q16) >= math.scale_q16(sw, st.scale_q16) + st.gutter_w_px and lx < ed_right then
             st.desired_cursor = proto.CURSOR_TEXT as u32
@@ -4196,7 +4196,7 @@ region text
                 changed = true
             end
             local new_pfh: u8 = 0
-            if on_gvec_err_foot then new_pfh = 1 end
+            if on_vex_err_foot then new_pfh = 1 end
             if new_pfh ~= st.preview_footer_hot then
                 st.preview_footer_hot = new_pfh
                 st.dirty_body = 1
@@ -4481,7 +4481,7 @@ region text
                 return
             end
 
-            // Live GVEC v1 Preview pane clicks (backdrop switcher + clickable error footer!)
+            // Live VEX v1 Preview pane clicks (backdrop switcher + clickable error footer!)
             if pw > 0 and lx >= ed_right and lx < st.log_w and ly >= ed_top and ly < ed_bot then
                 // 3-segment backdrop switcher in 28 pt mini-header (x = log_w - 86 .. log_w - 8, y = ed_top + 4 .. ed_top + 24)
                 if ly >= ed_top + 3 and ly < ed_top + 25 and lx >= st.log_w - 86 and lx < st.log_w - 8 then
@@ -4494,8 +4494,8 @@ region text
                     return
                 end
                 // Clickable Spec 13 Ln:Col error footer -> jump caret straight to error!
-                if on_gvec_err_foot then
-                    jump_to_line_col(st, tab.gvec_diag_line, tab.gvec_diag_col)
+                if on_vex_err_foot then
+                    jump_to_line_col(st, tab.vex_diag_line, tab.vex_diag_col)
                     out.action = ACTION_REPAINT
                     return
                 end
@@ -4610,7 +4610,7 @@ region text
                         end
                         return
                     elseif pressed == CTRL_PREVIEW then
-                        if has_gvec_active(st) then
+                        if has_vex_active(st) then
                             local tab_p: *TabDoc = cur_tab(st)
                             if st.preview_open ~= 0 then
                                 st.preview_open = 0
@@ -5070,7 +5070,7 @@ region text
             fl.x = x_save; fl.fg = save_fg; draw_label(surf_dst, res, &fl, "S", 1)
         end
 
-        // ---- End Group: [Preview (.gvec only)][Find][Settings][Maximize] ----
+        // ---- End Group: [Preview (.vex only)][Find][Settings][Maximize] ----
         // 6. Maximize (log_w - 34 .. log_w - 6)
         local x_max: i32 = math.scale_q16(st.log_w - 34, sc)
         if st.ctrl_hover == CTRL_MAXIMIZE or (st.ctrl_press == CTRL_MAXIMIZE and st.ctrl_inside ~= 0) then
@@ -5117,7 +5117,7 @@ region text
             fl.x = x_find; fl.fg = ib.tint; draw_label(surf_dst, res, &fl, "F", 1)
         end
 
-        // 9. Conditional Live GVEC v1 Preview Pill (ONLY when active tab is .gvec!)
+        // 9. Conditional Live VEX v1 Preview Pill (ONLY when active tab is .vex!)
         local right_lim_pt: i32 = st.log_w - 102
         local prev_w_pt: i32 = header_preview_w_pt(st)
         if prev_w_pt > 0 then
@@ -5210,7 +5210,7 @@ region text
     end
 
     // ========================================================================
-    // Multi-Language Syntax Classifier (Lua, Hydro, ASM, TOML, UIML, CSS, GVEC)
+    // Multi-Language Syntax Classifier (Lua, Hydro, ASM, TOML, UIML, CSS, VEX)
     // ========================================================================
 
     function is_ident_char(ch: u8): bool
@@ -5271,9 +5271,9 @@ region text
             if next_ch == ('=' as u8) then return tc.tok_prop end
         elseif lang == LANG_CSS then
             if next_ch == (':' as u8) then return tc.tok_prop end
-        elseif lang == LANG_GVEC then
+        elseif lang == LANG_VEX then
             if tok_eq(p, len, "none", 4) or tok_eq(p, len, "current", 7) or tok_eq(p, len, "currentColor", 12) then return tc.tok_number end
-            if tok_eq(p, len, "end", 3) or tok_eq(p, len, "pop", 3) or tok_eq(p, len, "gvec", 4) or tok_eq(p, len, "stop", 4) or tok_eq(p, len, "push", 4) or tok_eq(p, len, "clip", 4) or tok_eq(p, len, "path", 4) or tok_eq(p, len, "group", 5) or tok_eq(p, len, "canvas", 6) or tok_eq(p, len, "linear", 6) or tok_eq(p, len, "radial", 6) or tok_eq(p, len, "define", 6) then
+            if tok_eq(p, len, "end", 3) or tok_eq(p, len, "pop", 3) or tok_eq(p, len, "vex", 3) or tok_eq(p, len, "stop", 4) or tok_eq(p, len, "push", 4) or tok_eq(p, len, "clip", 4) or tok_eq(p, len, "path", 4) or tok_eq(p, len, "group", 5) or tok_eq(p, len, "canvas", 6) or tok_eq(p, len, "linear", 6) or tok_eq(p, len, "radial", 6) or tok_eq(p, len, "define", 6) then
                 return tc.tok_keyword
             end
             if len == 1 then
@@ -5332,11 +5332,11 @@ region text
                 else
                     is_line_comment = true
                 end
-            elseif (lang == LANG_HYDRO or lang == LANG_ASM or lang == LANG_GVEC or lang == LANG_CSS or lang == LANG_UIML) and ch == ('/' as u8) and i + 1 < llen and ptr[i + 1] == ('/' as u8) then
+            elseif (lang == LANG_HYDRO or lang == LANG_ASM or lang == LANG_VEX or lang == LANG_CSS or lang == LANG_UIML) and ch == ('/' as u8) and i + 1 < llen and ptr[i + 1] == ('/' as u8) then
                 is_line_comment = true
             elseif lang == LANG_ASM and ch == (';' as u8) then
                 is_line_comment = true
-            elseif (lang == LANG_TOML or lang == LANG_GVEC) and ch == ('#' as u8) then
+            elseif (lang == LANG_TOML or lang == LANG_VEX) and ch == ('#' as u8) then
                 // Spec 13: #RRGGBB / #RRGGBBAA is a color literal; '#' + space is legacy comment fallback
                 if lang == LANG_TOML or i + 1 >= llen or ptr[i + 1] == (' ' as u8) or ptr[i + 1] == ('#' as u8) then
                     is_line_comment = true
@@ -5403,7 +5403,7 @@ region text
                         i += 1
                     end
                 end
-            elseif lang == LANG_GVEC and ch == ('@' as u8) then
+            elseif lang == LANG_VEX and ch == ('@' as u8) then
                 // Spec 13 @identifier reference token
                 col_argb = tc.tok_prop
                 i += 1
@@ -5430,7 +5430,7 @@ region text
                 if css_after_colon then col_argb = tc.tok_number else col_argb = tc.tok_type end
                 i += 1
                 while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('-' as u8)) do i += 1 end
-            elseif lang == LANG_GVEC and ch == ('#' as u8) then
+            elseif lang == LANG_VEX and ch == ('#' as u8) then
                 col_argb = tc.tok_number
                 i += 1
                 while i < llen and is_ident_char(ptr[i]) do i += 1 end
@@ -5499,7 +5499,7 @@ region text
     end
 
     // ========================================================================
-    // Sidebar, Tab Bar, Find Bar & Live GVEC v1 Split Preview Painters
+    // Sidebar, Tab Bar, Find Bar & Live VEX v1 Split Preview Painters
     // ========================================================================
 
     function paint_sidebar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
@@ -6205,7 +6205,7 @@ region text
         ls.fg = tc.hb_sub_fg
         draw_label(surf_dst, res, &ls, "Open a file to begin editing.", 29)
 
-        // 3 Action Tiles (New File, Open File, Browse Sidebar) with 48 pt GVEC icons
+        // 3 Action Tiles (New File, Open File, Browse Sidebar) with 48 pt VEX icons
         local tx: i32 = math.scale_q16(tx_pt, sc)
         local tw: i32 = math.scale_q16_min1(tw_pt, sc)
         local th: i32 = math.scale_q16_min1(64, sc)
@@ -6268,7 +6268,7 @@ region text
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
-    function paint_gvec_preview(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_vex_preview(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
         local pw_pt: i32 = preview_cur_w_pt(st)
         if pw_pt <= 0 or st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
@@ -6284,7 +6284,7 @@ region text
         blit.fill_rect(surf_dst, px, py, sep, ph, tc.gutter_sep)
         blit.fill_rect(surf_dst, px + sep, py, pw - sep, ph, tc.side_bg)
 
-        // 28 pt Mini-Header: "GVEC v1 PREVIEW" + 3-segment backdrop switcher [Checker | Light | Dark]
+        // 28 pt Mini-Header: "VEX v1 PREVIEW" + 3-segment backdrop switcher [Checker | Light | Dark]
         local hdr_h: i32 = math.scale_q16_min1(28, sc)
         blit.fill_rect(surf_dst, px + sep, py + hdr_h - sep, pw - sep, sep, tc.side_sep)
         local ls_ph: LabelSpec
@@ -6296,7 +6296,7 @@ region text
         ls_ph.h = hdr_h
         ls_ph.fg = tc.side_dim
         ls_ph.align = 0
-        draw_label(surf_dst, res, &ls_ph, "GVEC v1 PREVIEW", 15)
+        draw_label(surf_dst, res, &ls_ph, "VEX v1 PREVIEW", 14)
 
         // 3-segment backdrop toggle at x = log_w - 86 .. log_w - 8 (3 * 26 pt)
         local seg_x0: i32 = math.scale_q16(st.log_w - 86, sc)
@@ -6398,7 +6398,7 @@ region text
             end
         end
 
-        // Live transactional GVEC v1 render directly from active tab text buffer!
+        // Live transactional VEX v1 render directly from active tab text buffer!
         local tab: *TabDoc = cur_tab(st)
         local diag: vec.Diagnostic
         diag.error_code = 0
@@ -6424,12 +6424,12 @@ region text
         end
 
         // Persist Spec 13 diagnostic into TabDoc for click-to-jump & editor gutter/underline!
-        local prev_err: u32 = tab.gvec_diag_err
-        local prev_ln: u32 = tab.gvec_diag_line
-        tab.gvec_diag_err = err_code as u32
-        tab.gvec_diag_line = diag.line
-        tab.gvec_diag_col = diag.column
-        if prev_err ~= tab.gvec_diag_err or prev_ln ~= tab.gvec_diag_line then
+        local prev_err: u32 = tab.vex_diag_err
+        local prev_ln: u32 = tab.vex_diag_line
+        tab.vex_diag_err = err_code as u32
+        tab.vex_diag_line = diag.line
+        tab.vex_diag_col = diag.column
+        if prev_err ~= tab.vex_diag_err or prev_ln ~= tab.vex_diag_line then
             st.dirty_status = 1
         end
 
@@ -6443,16 +6443,16 @@ region text
         surf.draw_bordered_box(surf_dst, &cbox)
 
         // Canvas WxH caption (8 pt below card)
-        if tab.gvec_canvas_w > 0 and tab.gvec_canvas_h > 0 then
+        if tab.vex_canvas_w > 0 and tab.vex_canvas_h > 0 then
             local capb: [32]u8
             local cp: u32 = append_str(&capb[0], 0, 31, "canvas ", 7)
-            cp = append_u32(&capb[0], cp, 31, tab.gvec_canvas_w as u32)
+            cp = append_u32(&capb[0], cp, 31, tab.vex_canvas_w as u32)
             if cp + 2 <= 31 then
                 capb[cp] = 0xC3
                 capb[cp + 1] = 0x97 // UTF-8 '×'
                 cp += 2
             end
-            cp = append_u32(&capb[0], cp, 31, tab.gvec_canvas_h as u32)
+            cp = append_u32(&capb[0], cp, 31, tab.vex_canvas_h as u32)
             local ls_cap: LabelSpec
             ls_cap.face = font.FACE_MONO_REGULAR as u32
             ls_cap.ppem_q6 = ((11 * sc) + 512) >> 10
@@ -6476,7 +6476,7 @@ region text
         local dp_len: u32 = 0
         local dot_col: u32 = 0xFF68B723
         if err_code == 0 then
-            dp_len = append_str(&dmsg[0], 0, 63, "Valid GVEC v1 (", 15)
+            dp_len = append_str(&dmsg[0], 0, 63, "Valid VEX v1 (", 14)
             dp_len = append_u32(&dmsg[0], dp_len, 63, card_sz as u32)
             dp_len = append_str(&dmsg[0], dp_len, 63, "x", 1)
             dp_len = append_u32(&dmsg[0], dp_len, 63, card_sz as u32)
@@ -7009,7 +7009,7 @@ region text
             elseif li == LANG_TOML then draw_label(surf_dst, res, &ls, "TOML", 4)
             elseif li == LANG_UIML then draw_label(surf_dst, res, &ls, "UIML", 4)
             elseif li == LANG_CSS then draw_label(surf_dst, res, &ls, "CSS", 3)
-            else draw_label(surf_dst, res, &ls, "GVEC v1", 7) end
+            else draw_label(surf_dst, res, &ls, "VEX v1", 6) end
             li += 1
         end
     end
@@ -7118,8 +7118,8 @@ region text
             paint_find_bar(st, surf_dst, res, tc)
         end
 
-        // Paint live GVEC preview first so any new Spec 13 diagnostic is immediately visible in editor gutter/underline!
-        paint_gvec_preview(st, surf_dst, res, tc)
+        // Paint live VEX preview first so any new Spec 13 diagnostic is immediately visible in editor gutter/underline!
+        paint_vex_preview(st, surf_dst, res, tc)
 
         local sc: u32 = st.scale_q16
         local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
@@ -7158,9 +7158,9 @@ region text
             if tc.dark ~= 0 then sel_tint = 0x24FFFFFF else sel_tint = 0x20000000 end
         end
 
-        local gvec_err_ln: i32 = -1
-        if tab.lang == LANG_GVEC and tab.gvec_diag_err ~= 0 and tab.gvec_diag_line > 0 then
-            gvec_err_ln = (tab.gvec_diag_line - 1) as i32
+        local vex_err_ln: i32 = -1
+        if tab.lang == LANG_VEX and tab.vex_diag_err ~= 0 and tab.vex_diag_line > 0 then
+            vex_err_ln = (tab.vex_diag_line - 1) as i32
         end
 
         local lnum_buf: [16]u8
@@ -7193,8 +7193,8 @@ region text
                 font.draw_text(res.fonts, surf_dst, &dp_g, &lnum_buf[0], nlen as u64)
             end
 
-            // Spec 13 GVEC red gutter diagnostic dot on error line
-            if (ln as i32) == gvec_err_ln then
+            // Spec 13 VEX red gutter diagnostic dot on error line
+            if (ln as i32) == vex_err_ln then
                 local dsz: i32 = math.scale_q16_min1(6, sc)
                 local edot: surf.RoundedBoxSpec
                 edot.x = sx + math.scale_q16(4, sc)
@@ -7292,8 +7292,8 @@ region text
             lg.max_x = ed_r
             paint_code_line(st, surf_dst, res, tc, ln, &lg)
 
-            // Spec 13 GVEC 2 px red underline across non-whitespace span of error line
-            if (ln as i32) == gvec_err_ln and le > ls then
+            // Spec 13 VEX 2 px red underline across non-whitespace span of error line
+            if (ln as i32) == vex_err_ln and le > ls then
                 local u0: u32 = ls
                 while u0 < le and (tab.text_buf[u0] == (' ' as u8) or tab.text_buf[u0] == 9) do u0 += 1 end
                 local u1: u32 = le
@@ -7424,7 +7424,7 @@ region text
             elseif tab.lang == LANG_TOML then draw_label(surf_dst, res, &ls, "TOML", 4)
             elseif tab.lang == LANG_UIML then draw_label(surf_dst, res, &ls, "UIML", 4)
             elseif tab.lang == LANG_CSS then draw_label(surf_dst, res, &ls, "CSS", 3)
-            elseif tab.lang == LANG_GVEC then draw_label(surf_dst, res, &ls, "GVEC v1", 7)
+            elseif tab.lang == LANG_VEX then draw_label(surf_dst, res, &ls, "VEX v1", 6)
             else draw_label(surf_dst, res, &ls, "Plain Text", 10) end
 
             // Pill 4: Encoding & EOL ("UTF-8 · LF" / "UTF-8 · CRLF")
@@ -7441,24 +7441,24 @@ region text
             ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
             draw_label(surf_dst, res, &ls, &b4[0], p4 as u64)
 
-            // Right-aligned live GVEC diagnostic LED or transient status
-            if tab.lang == LANG_GVEC and st.preview_open ~= 0 then
+            // Right-aligned live VEX diagnostic LED or transient status
+            if tab.lang == LANG_VEX and st.preview_open ~= 0 then
                 local rmsg: [48]u8
                 local rlen: u32 = 0
                 local rcol: u32 = tc.status_fg
                 local led_c: u32 = 0xFF68B723
-                if tab.gvec_diag_err == 0 then
-                    rlen = append_str(&rmsg[0], 0, 47, "Valid GVEC v1", 13)
+                if tab.vex_diag_err == 0 then
+                    rlen = append_str(&rmsg[0], 0, 47, "Valid VEX v1", 12)
                 else
                     led_c = tc.tok_error
                     rcol = tc.tok_error
-                    rlen = append_str(&rmsg[0], 0, 47, "GVEC Error", 10)
-                    if tab.gvec_diag_line > 0 then
+                    rlen = append_str(&rmsg[0], 0, 47, "VEX Error", 9)
+                    if tab.vex_diag_line > 0 then
                         rlen = append_str(&rmsg[0], rlen, 47, " Ln ", 4)
-                        rlen = append_u32(&rmsg[0], rlen, 47, tab.gvec_diag_line)
-                        if tab.gvec_diag_col > 0 then
+                        rlen = append_u32(&rmsg[0], rlen, 47, tab.vex_diag_line)
+                        if tab.vex_diag_col > 0 then
                             rlen = append_str(&rmsg[0], rlen, 47, ":", 1)
-                            rlen = append_u32(&rmsg[0], rlen, 47, tab.gvec_diag_col)
+                            rlen = append_u32(&rmsg[0], rlen, 47, tab.vex_diag_col)
                         end
                     end
                 end

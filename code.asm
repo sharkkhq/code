@@ -1,10 +1,10 @@
-// user/apps/code/code.asm — Standalone Native Hydro Code.app Executable (GEX1, Dual-Arch, 100% PIC, Strict W^X)
+// user/apps/code/code.asm — Standalone Native Hydro Code.app Executable (EXE1, Dual-Arch, 100% PIC, Strict W^X)
 // Handles (Spec 14 §5):
 //   Slot 0..2: Self Proc / VmSpace / Job
-//   Slot 3:    HANDLE_WINDOW (ChannelEnd to porygon.gex)
-//   Slot 4:    HANDLE_FONTS  (RO VmObj of fonts.gfnt — supports raw or 8-byte length prefix)
-//   Slot 5:    HANDLE_ICONS  (RO VmObj of icons.gvp / core_icons.gvp — supports raw or 8-byte length prefix)
-//   Slot 8:    HANDLE_STORAGE_DIR (optional Storage Protocol v1 ChannelEnd to storage.gex)
+//   Slot 3:    HANDLE_WINDOW (ChannelEnd to porygon.exe)
+//   Slot 4:    HANDLE_FONTS  (RO VmObj of fonts.glyf — supports raw or 8-byte length prefix)
+//   Slot 5:    HANDLE_ICONS  (RO VmObj of icons.vpk / core_icons.vpk — supports raw or 8-byte length prefix)
+//   Slot 8:    HANDLE_STORAGE_DIR (optional Storage Protocol v1 ChannelEnd to storage.exe)
 
 import "l0/types.asm" as typ
 import "l0/mm_types.asm" as mm
@@ -25,10 +25,10 @@ import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/gvec/vector.asm" as vector
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/lib/rayquaza/client.asm" as window
-import "user/lib/rayquaza/runtime.asm" as rt
+import "user/vex/vector.asm" as vector
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/emerald/client.asm" as window
+import "user/lib/emerald/runtime.asm" as rt
 import "user/apps/code/code_core.asm" as core
 
 export _start
@@ -156,7 +156,7 @@ end
 HANDLE_STORAGE_DIR = (1 << 16) | 8
 KEY_WINDOW         = 1
 FONT_CACHE_BYTES   = 262144                 // >= font.MIN_CACHE_BYTES (192,512 B)
-VEC_SCRATCH_BYTES  = 2097152                // 2 MiB GVEC v1 Retina live preview & icon rasterizer scratch
+VEC_SCRATCH_BYTES  = 2097152                // 2 MiB VEX v1 Retina live preview & icon rasterizer scratch
 
 struct RuntimeState, layout=c
     pool:          rt.SurfacePool           // +0x00 (88 B: backing VmObj, old pool, native_w/h, cursor)
@@ -193,7 +193,7 @@ STR_COPY_LIM_LEN   = 30
 
 region rodata, alloc, align=8
     str_init_title:   byte "startup.lua - Code", 0
-    str_app_id:       byte "groudon.code", 0
+    str_app_id:       byte "ruby.code", 0
     str_home_dir:     byte "Home", 0
     str_home_lbl:     byte "/Home", 0
     str_settings_dir: byte "Settings", 0
@@ -264,7 +264,7 @@ end
 
 region text, exec, align=16
 
-    // init_assets() — maps optional Slot 4 (fonts.gfnt) and Slot 5 (icons.gvp) via rt.map_ro_asset_vmo
+    // init_assets() — maps optional Slot 4 (fonts.glyf) and Slot 5 (icons.vpk) via rt.map_ro_asset_vmo
     align 4
     init_assets:
         do
@@ -283,7 +283,7 @@ region text, exec, align=16
                 mem64[t0 + core.RenderResources.scratch_len] = t1
 
                 movi @a0, proto.HANDLE_FONTS
-                movi @a1, rt.MAGIC_GFNT
+                movi @a1, rt.MAGIC_GLYF
                 a2 = 32
                 a3 = 1
                 invoke rt.map_ro_asset_vmo
@@ -308,7 +308,7 @@ region text, exec, align=16
                 end
 
                 movi @a0, proto.HANDLE_ICONS
-                movi @a1, rt.MAGIC_GVP2
+                movi @a1, rt.MAGIC_VPK2
                 a2 = 32
                 a3 = 1
                 invoke rt.map_ro_asset_vmo
@@ -733,7 +733,7 @@ region text, exec, align=16
             ret
         end
 
-    // gfs_load_active() -> ret0 = 1 if loaded active tab path from storage.gex
+    // gfs_load_active() -> ret0 = 1 if loaded active tab path from storage.exe
     align 4
     gfs_load_active:
         do
@@ -1315,7 +1315,7 @@ region text, exec, align=16
                 elseif kind == proto.EVENT_FONT_CHANGED then
                     if rxh ~= 0 then
                         a0 := rxh
-                        movi @a1, rt.MAGIC_GFNT
+                        movi @a1, rt.MAGIC_GLYF
                         a2 = 48
                         a3 = 1
                         addr_stack @a4, frame.new_va
@@ -1516,7 +1516,7 @@ region text, exec, align=16
             a3 := a1
             a3 += proto.OpenRequest.app_id
             a0 = 0
-            while a0 <u 12 do
+            while a0 <u 9 do
                 t0 = mem8[a2 + a0]
                 mem8[a3 + a0] = t0
                 a0 += 1
