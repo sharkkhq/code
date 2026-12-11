@@ -4991,7 +4991,6 @@ region text
         local btn_y: i32 = (hh - btn_sz) >> 1
         local icon_sz: i32 = math.scale_q16_min1(16, sc)
         local rad4: i32 = math.scale_q16_min1(4, sc)
-        local a300: u32 = color.accent_shade(st.accent, color.SHADE_300 as u32)
         local a500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
         local a700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
         local a900: u32 = color.accent_shade(st.accent, color.SHADE_900 as u32)
@@ -5082,17 +5081,38 @@ region text
         local is_mod: bool = (can_save and st.tabs[st.active_tab].modified ~= 0)
         local save_fg: u32 = dim_fg
         if is_mod then
-            local sbox: surf.RoundedBoxSpec
-            sbox.x = x_save; sbox.y = btn_y; sbox.width = btn_sz; sbox.height = btn_sz
-            sbox.radius_px = rad4; sbox._pad = 0
-            if st.ctrl_press == CTRL_SAVE and st.ctrl_inside ~= 0 then
-                sbox.fill_top = a700; sbox.fill_bottom = a700; sbox.border_color = a900; sbox.highlight_color = 0x20FFFFFF
-            elseif st.ctrl_hover == CTRL_SAVE then
-                sbox.fill_top = a300; sbox.fill_bottom = a300; sbox.border_color = a700; sbox.highlight_color = 0x44FFFFFF
-            else
-                sbox.fill_top = a300; sbox.fill_bottom = a500; sbox.border_color = a700; sbox.highlight_color = 0x34FFFFFF
+            local fill_hi: u32 = 0x18FFFFFF
+            local inset_hi: u32 = 0x38000000
+            if dark then
+                fill_hi = 0x10B0B0B0
+                inset_hi = 0x78000000
             end
-            surf.draw_bordered_box(surf_dst, &sbox)
+            local sbox: surf.CornerBoxSpec = {
+                x = x_save, y = btn_y, width = btn_sz, height = btn_sz,
+                radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
+                border_width_px = 1,
+                ..0,
+            }
+            if st.ctrl_press == CTRL_SAVE and st.ctrl_inside ~= 0 then
+                sbox.fill_top_argb = a700
+                sbox.fill_bottom_argb = a700
+                sbox.border_argb = a900
+                sbox.inner_highlight_argb = inset_hi
+                sbox.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_INSET_RIM as u32)
+            elseif st.ctrl_hover == CTRL_SAVE then
+                sbox.fill_top_argb = a500
+                sbox.fill_bottom_argb = color.lerp_linear_rgb(a500, a700, 42598)
+                sbox.border_argb = a900
+                sbox.inner_highlight_argb = fill_hi
+                sbox.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32)
+            else
+                sbox.fill_top_argb = a500
+                sbox.fill_bottom_argb = a700
+                sbox.border_argb = a700
+                sbox.inner_highlight_argb = fill_hi
+                sbox.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32)
+            end
+            surf.draw_bordered_box_ex(surf_dst, &sbox)
             save_fg = accent_on_fill(st.accent)
         elseif can_save then
             if st.ctrl_hover == CTRL_SAVE or (st.ctrl_press == CTRL_SAVE and st.ctrl_inside ~= 0) then
@@ -5856,6 +5876,9 @@ region text
         local rad4: i32 = math.scale_q16_min1(4, sc)
         local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
         local accent700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
+        local accent900: u32 = color.accent_shade(st.accent, color.SHADE_900 as u32)
+        local fill_hi: u32 = 0x18FFFFFF
+        if tc.dark ~= 0 then fill_hi = 0x10B0B0B0 end
 
         local bg_col: u32 = 0xFFFFF8E1
         local fg_col: u32 = 0xFF3A2D00
@@ -5902,13 +5925,13 @@ region text
             radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
             border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
-            inner_highlight_argb = 0x28FFFFFF,
+            inner_highlight_argb = fill_hi,
             ..0,
         }
         if st.tab_hover == 30 then
-            db.fill_top_argb = 0xFFC6262E; db.fill_bottom_argb = 0xFFA10705; db.border_argb = 0xFF7A0000
+            db.fill_top_argb = 0xFFCE2F37; db.fill_bottom_argb = 0xFFAF1315; db.border_argb = 0xFF7A0000
         else
-            db.fill_top_argb = 0xFFED5353; db.fill_bottom_argb = 0xFFC6262E; db.border_argb = 0xFFA10705
+            db.fill_top_argb = 0xFFC6262E; db.fill_bottom_argb = 0xFFA10705; db.border_argb = 0xFFA10705
         end
         surf.draw_bordered_box_ex(surf_dst, &db)
         local ls_d: LabelSpec
@@ -5956,19 +5979,22 @@ region text
         // Save button
         local svx: i32 = math.scale_q16(st.log_w - 66, sc)
         local svw: i32 = math.scale_q16_min1(56, sc)
-        local accent300: u32 = color.accent_shade(st.accent, color.SHADE_300 as u32)
         local svb: surf.CornerBoxSpec = {
             x = svx, y = by, width = svw, height = bh,
             radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
-            border_argb = accent700, border_width_px = 1,
+            border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
-            inner_highlight_argb = 0x28FFFFFF,
+            inner_highlight_argb = fill_hi,
             ..0,
         }
         if st.tab_hover == 32 then
-            svb.fill_top_argb = accent300; svb.fill_bottom_argb = accent500
+            svb.fill_top_argb = accent500
+            svb.fill_bottom_argb = color.lerp_linear_rgb(accent500, accent700, 42598)
+            svb.border_argb = accent900
         else
-            svb.fill_top_argb = accent500; svb.fill_bottom_argb = accent700
+            svb.fill_top_argb = accent500
+            svb.fill_bottom_argb = accent700
+            svb.border_argb = accent700
         end
         surf.draw_bordered_box_ex(surf_dst, &svb)
         ls_d.x = svx
@@ -6091,18 +6117,17 @@ region text
 
         // Action button (Open / Save)
         local act_w: i32 = math.scale_q16_min1(56, sc)
-        local ab: surf.RoundedBoxSpec
-        ab.x = act_x
-        ab.y = in_y
-        ab.width = act_w
-        ab.height = in_h
-        ab.radius_px = rad4
-        ab._pad = 0
-        ab.fill_top = accent500
-        ab.fill_bottom = accent700
-        ab.border_color = accent700
-        ab.highlight_color = 0x28FFFFFF
-        surf.draw_bordered_box(surf_dst, &ab)
+        local act_hi: u32 = 0x18FFFFFF
+        if tc.dark ~= 0 then act_hi = 0x10B0B0B0 end
+        local ab: surf.CornerBoxSpec = {
+            x = act_x, y = in_y, width = act_w, height = in_h,
+            radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
+            fill_top_argb = accent500, fill_bottom_argb = accent700,
+            border_argb = accent700, border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            inner_highlight_argb = act_hi,
+        }
+        surf.draw_bordered_box_ex(surf_dst, &ab)
         local ls_ab: LabelSpec
         ls_ab.face = font.FACE_SANS_SEMIBOLD as u32
         ls_ab.ppem_q6 = ((11 * sc) + 512) >> 10
@@ -7151,12 +7176,17 @@ region text
         // Go button
         local bx: i32 = math.scale_q16(px_pt + 148, sc)
         local bw: i32 = math.scale_q16_min1(40, sc)
-        local gb: surf.RoundedBoxSpec
-        gb.x = bx; gb.y = in_y; gb.width = bw; gb.height = in_h
-        gb.radius_px = rad4; gb._pad = 0
-        gb.fill_top = accent500; gb.fill_bottom = accent700
-        gb.border_color = accent700; gb.highlight_color = 0x20FFFFFF
-        surf.draw_bordered_box(surf_dst, &gb)
+        local go_hi: u32 = 0x18FFFFFF
+        if tc.dark ~= 0 then go_hi = 0x10B0B0B0 end
+        local gb: surf.CornerBoxSpec = {
+            x = bx, y = in_y, width = bw, height = in_h,
+            radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
+            fill_top_argb = accent500, fill_bottom_argb = accent700,
+            border_argb = accent700, border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            inner_highlight_argb = go_hi,
+        }
+        surf.draw_bordered_box_ex(surf_dst, &gb)
         ls.x = bx; ls.y = in_y; ls.w = bw; ls.h = in_h; ls.fg = accent_on_fill(st.accent); ls.align = 1
         draw_label(surf_dst, res, &ls, "Go", 2)
     end
