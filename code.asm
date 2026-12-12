@@ -280,7 +280,7 @@ STREAM_WR_RIGHTS    = typ.RIGHT_WRITE | typ.RIGHT_WAIT | typ.RIGHT_INSPECT
 VMO_RO_RIGHTS       = typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
 
 struct RuntimeState, layout=c
-    pool:             rt.SurfacePool        // +0x000 (368 B: backing VmObj, old pool, native_w/h, cursor, frame pacing, prev_dirty_rects)
+    pool:             rt.SurfacePool        // +0x000 (376 B: backing VmObj, old pool, native_w/h, cursor, frame pacing, prev_dirty_rects, pending_serial)
     port_h:           u64                   // +0x170  main window event Port
     fs_port_h:        u64                   // +0x178  optional Port slot passed to storage.*
     fonts_va:         u64                   // +0x180 prefix-stripped Slot 4 data_ptr from rt.map_ro_asset_vmo (fallback only, never unmapped)
@@ -301,7 +301,7 @@ struct RuntimeState, layout=c
     build_active:     u32                   // +0x1F8  1 while compiler child is running
     build_pad:        u32                   // +0x1FC
 end
-assert RuntimeState.SIZE == 0x200
+assert RuntimeState.SIZE == 0x208
 assert RuntimeState.ALIGN == 8
 
 // ============================================================================
@@ -1412,6 +1412,13 @@ region text, exec, align=16
                     a5:32 := dmg_cnt:32
                 end
                 invoke rt.pool_present
+                if r0 ~= err.OK then
+                    addr @t0, code_state
+                    movi @t1, core.State.dirty_full
+                    t0 += t1
+                    a0 = 1
+                    mem32[t0] = a0:32
+                end
             .done:
             end
             ret
@@ -2910,7 +2917,8 @@ region text, exec, align=16
 
                 elseif kind == proto.EVENT_FRAME_SHOWN then
                     addr @a0, rstate
-                    invoke rt.pool_on_frame_shown
+                    a1:32 = mem32[bufp + proto.Header.serial]
+                    invoke rt.pool_on_frame_shown_serial
 
                 elseif kind == proto.EVENT_BUFFER_RELEASED then
                     addr @a0, rstate
