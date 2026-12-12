@@ -70,6 +70,30 @@ contract populate_file_tree
     stack_net 0
 end
 
+contract gfs_open_folder
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 7168
+    stack_net 0
+end
+
+contract gfs_open_dropped_path
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract gfs_handle_launch_arg
+    inputs    none
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
 contract gfs_load_path
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
@@ -202,6 +226,7 @@ STR_RO_FILE_LEN    = 25
 STR_RO_DIR_LEN     = 16
 STR_CUT_LIM_LEN    = 28
 STR_COPY_LIM_LEN   = 30
+STR_OPENED_DIR_LEN = 13
 
 region rodata, alloc, align=8
     str_init_title:   byte "startup.lua - Code", 0
@@ -238,6 +263,9 @@ region rodata, alloc, align=8
     byte 0
     str_copy_limit:   byte "Copied 1 KiB (clipboard limit)"
     assert $ - str_copy_limit == STR_COPY_LIM_LEN
+    byte 0
+    str_opened_dir:   byte "Opened folder"
+    assert $ - str_opened_dir == STR_OPENED_DIR_LEN
     byte 0
 
     emit unicode.rodata
@@ -602,6 +630,282 @@ region text, exec, align=16
             ret
         end
 
+    // gfs_open_folder(arg0=path_ptr, arg1=path_len, arg2=dir_id, arg3=set_status_flag)
+    // Scans a directory into the sidebar tree, ensures sidebar_open = 1, and optionally sets status "Opened folder".
+    align 4
+    gfs_open_folder:
+        do
+            let pp @ abi.s0, pl @ abi.s1, dir_id @ abi.s2, do_st @ abi.s3, lbl_len @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(lbl: u8[256]), align 16
+                pp := a0
+                pl := a1
+                dir_id := a2
+                do_st := a3
+
+                addr @a0, code_state
+                invoke core.tree_clear
+
+                // Build display label "/<path>" (or "/" for root)
+                addr_stack @t0, frame.lbl
+                t1 = '/'
+                mem8[t0] = t1
+                lbl_len = 1
+                if pl ~= 0 then
+                    a0 = 0
+                    while a0 <u pl do
+                        if lbl_len >=u 255 then
+                            break
+                        end
+                        t1 = mem8[pp + a0]
+                        mem8[t0 + lbl_len] = t1
+                        lbl_len += 1
+                        a0 += 1
+                    end
+                end
+                t1 = 0
+                mem8[t0 + lbl_len] = t1
+
+                addr @a0, code_state
+                movi @a1, (1 << 8) | 0
+                addr_stack @a2, frame.lbl
+                a3 := lbl_len
+                a4 := pp
+                a5 := pl
+                invoke core.tree_add_item
+
+                a0 := dir_id
+                a1 := pp
+                a2 := pl
+                invoke scan_dir_to_tree
+
+                addr @a0, code_state
+                a1 = 1
+                invoke core.set_sidebar_open
+
+                if do_st ~= 0 then
+                    addr @a0, code_state
+                    addr @a1, str_opened_dir
+                    a2 = STR_OPENED_DIR_LEN
+                    invoke core.set_status
+                end
+            end
+            ret
+        end
+
+    // gfs_open_dropped_path(arg0=path_ptr, arg1=path_len)
+    // Inspects a dropped path via storage.open_path: opens file in a tab or scans directory into sidebar.
+    align 4
+    gfs_open_dropped_path:
+        do
+            let pp @ abi.s0, pl @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, locals(info: u8[sproto.ObjectInfo.SIZE]), align 16
+                pp := a0
+                pl := a1
+
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    addr @a0, code_state
+                    addr @a1, str_open_err
+                    a2 = STR_OPEN_ERR_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+
+                a0 := pp
+                a1 := pl
+                invoke storage.strip_slashes
+                pp := r0
+                pl := r1
+
+                if pl == 0 then
+                    // Root directory "/"
+                    a0 := pp
+                    a1 = 0
+                    a2 = 0
+                    a3 = 1
+                    invoke gfs_open_folder
+                    goto .done
+                end
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                a3 := pp
+                a4 := pl
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    addr @a0, code_state
+                    addr @a1, str_open_err
+                    a2 = STR_OPEN_ERR_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 == sproto.OBJECT_KIND_DIRECTORY then
+                    a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                    a0 := pp
+                    a1 := pl
+                    a3 = 1
+                    invoke gfs_open_folder
+                elseif t1 == sproto.OBJECT_KIND_FILE then
+                    a0 := pp
+                    a1 := pl
+                    a2 = 1
+                    invoke gfs_load_path
+                    if r0 == 1 then
+                        addr @a0, code_state
+                        addr @a1, str_loaded
+                        a2 = STR_LOADED_LEN
+                        invoke core.set_status
+                    elseif r0 == 0 then
+                        addr @a0, code_state
+                        addr @a1, str_open_err
+                        a2 = STR_OPEN_ERR_LEN
+                        invoke core.set_status
+                    end
+                else
+                    addr @a0, code_state
+                    addr @a1, str_open_err
+                    a2 = STR_OPEN_ERR_LEN
+                    invoke core.set_status
+                end
+            .done:
+            end
+            ret
+        end
+
+    // gfs_handle_launch_arg() -> ret0 = 1 if HANDLE_LAUNCH_ARGS opened a file or folder, 0 to use default startup
+    align 4
+    gfs_handle_launch_arg:
+        do
+            let pp @ abi.s0, pl @ abi.s1, handled @ abi.s2, par_len @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(arg_buf: u8[256], info: u8[sproto.ObjectInfo.SIZE], pinfo: u8[sproto.ObjectInfo.SIZE]), align 16
+                handled = 0
+
+                addr_stack @a0, frame.arg_buf
+                a1 = 255
+                invoke rt.read_launch_arg
+                if r0 == 0 then
+                    goto .done
+                end
+                pl := r0
+
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                addr_stack @a0, frame.arg_buf
+                a1 := pl
+                invoke storage.strip_slashes
+                pp := r0
+                pl := r1
+
+                if pl == 0 then
+                    // Root "/" passed as launch arg
+                    a0 := pp
+                    a1 = 0
+                    a2 = 0
+                    a3 = 1
+                    invoke gfs_open_folder
+                    handled = 1
+                    goto .done
+                end
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                a3 := pp
+                a4 := pl
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    goto .done
+                end
+
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 == sproto.OBJECT_KIND_DIRECTORY then
+                    a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                    a0 := pp
+                    a1 := pl
+                    a3 = 1
+                    invoke gfs_open_folder
+                    handled = 1
+                elseif t1 == sproto.OBJECT_KIND_FILE then
+                    // Scan parent folder into sidebar if present, else populate default tree
+                    a0 := pp
+                    a1 := pl
+                    invoke storage.split_parent_leaf
+                    par_len := r0
+                    if par_len ~= 0 then
+                        movi @a0, HANDLE_STORAGE_DIR
+                        addr @a1, rstate
+                        a1 += RuntimeState.fs_port_h
+                        a2 = 0
+                        a3 := pp
+                        a4 := par_len
+                        addr_stack @a5, frame.pinfo
+                        invoke storage.open_path
+                        if r0 == err.OK then
+                            addr_stack @t0, frame.pinfo
+                            t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                            if t1 == sproto.OBJECT_KIND_DIRECTORY then
+                                a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                                a0 := pp
+                                a1 := par_len
+                                a3 = 0
+                                invoke gfs_open_folder
+                            else
+                                invoke populate_file_tree
+                            end
+                        else
+                            invoke populate_file_tree
+                        end
+                    else
+                        invoke populate_file_tree
+                    end
+
+                    // Open file directly into Tab 0 (replacing default startup.lua)
+                    addr @a0, code_state
+                    a1 := pp
+                    a2 := pl
+                    invoke core.set_active_path
+
+                    a0 := pp
+                    a1 := pl
+                    a2 = 0
+                    invoke gfs_load_path
+                    if r0 == 1 then
+                        addr @a0, code_state
+                        addr @a1, str_loaded
+                        a2 = STR_LOADED_LEN
+                        invoke core.set_status
+                    end
+                    handled = 1
+                end
+            .done:
+                r0 := handled
+            end
+            ret
+        end
+
     // gfs_load_path(path_ptr, path_len, open_new_tab) -> ret0 = 0 fail, 1 loaded, 2 loaded read-only (>32 KiB)
     align 4
     gfs_load_path:
@@ -628,6 +932,16 @@ region text, exec, align=16
                 if t1:32 == 0 then
                     goto .cleanup
                 end
+                if pl == 0 then
+                    goto .cleanup
+                end
+
+                // Canonicalize leading/trailing '/' so "/Home/foo.lua" and "Home/foo.lua" always match
+                a0 := pp
+                a1 := pl
+                invoke storage.strip_slashes
+                pp := r0
+                pl := r1
                 if pl == 0 then
                     goto .cleanup
                 end
@@ -874,14 +1188,16 @@ region text, exec, align=16
 
             frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(surf: u8[blit.BlitSurface.SIZE]), align 16
                 addr @t0, code_state
-                t1:32 = mem32[t0 + core.State.title_changed]
+                movi @a1, core.State.title_changed
+                t1:32 = mem32[t0 + a1]
                 if t1:32 ~= 0 then
                     a0 = 0
-                    mem32[t0 + core.State.title_changed] = a0:32
+                    mem32[t0 + a1] = a0:32
                     movi @a0, proto.HANDLE_WINDOW
                     movi @a1, core.State.title
                     a1 += t0
-                    a2:32 = mem32[t0 + core.State.title_len]
+                    movi @t1, core.State.title_len
+                    a2:32 = mem32[t0 + t1]
                     invoke window.set_title
                 end
 
@@ -1351,24 +1667,14 @@ region text, exec, align=16
                         if t0:32 == 2 then
                             t1:32 = mem32[bufp + proto.DropEvent.payload_len]
                             if t1:32 ~= 0 then
-                                t0 := blen
-                                t0 -= proto.DropEvent.SIZE
-                                if t1 <=u t0 then
-                                    a0 := bufp
-                                    a0 += proto.DropEvent.SIZE
-                                    a1 := t1
-                                    a2 = 1
-                                    invoke gfs_load_path
-                                    if r0 == 1 then
-                                        addr @a0, code_state
-                                        addr @a1, str_loaded
-                                        a2 = STR_LOADED_LEN
-                                        invoke core.set_status
-                                    elseif r0 == 0 then
-                                        addr @a0, code_state
-                                        addr @a1, str_open_err
-                                        a2 = STR_OPEN_ERR_LEN
-                                        invoke core.set_status
+                                if t1:32 <=u 255 then
+                                    t0 := blen
+                                    t0 -= proto.DropEvent.SIZE
+                                    if t1 <=u t0 then
+                                        a0 := bufp
+                                        a0 += proto.DropEvent.SIZE
+                                        a1 := t1
+                                        invoke gfs_open_dropped_path
                                     end
                                 end
                             end
@@ -1487,30 +1793,33 @@ region text, exec, align=16
             invoke core.init
             invoke init_assets
             invoke init_storage
-            invoke populate_file_tree
+            invoke gfs_handle_launch_arg
+            if r0 == 0 then
+                invoke populate_file_tree
 
-            // Load startup.lua from GFS if present; otherwise seed starter buffer
-            invoke gfs_load_active
-            if r0 == 1 then
-                addr @a0, code_state
-                addr @a1, str_loaded
-                a2 = STR_LOADED_LEN
-                invoke core.set_status
-            elseif r0 == 0 then
-                addr @a0, code_state
-                invoke core.seed_default_document
-                addr @t0, rstate
-                t1:32 = mem32[t0 + RuntimeState.has_storage]
-                if t1:32 ~= 0 then
+                // Load startup.lua from GFS if present; otherwise seed starter buffer
+                invoke gfs_load_active
+                if r0 == 1 then
                     addr @a0, code_state
-                    addr @a1, str_new_file
-                    a2 = STR_NEW_LEN
+                    addr @a1, str_loaded
+                    a2 = STR_LOADED_LEN
                     invoke core.set_status
-                else
+                elseif r0 == 0 then
                     addr @a0, code_state
-                    addr @a1, str_no_gfs
-                    a2 = STR_NO_GFS_LEN
-                    invoke core.set_status
+                    invoke core.seed_default_document
+                    addr @t0, rstate
+                    t1:32 = mem32[t0 + RuntimeState.has_storage]
+                    if t1:32 ~= 0 then
+                        addr @a0, code_state
+                        addr @a1, str_new_file
+                        a2 = STR_NEW_LEN
+                        invoke core.set_status
+                    else
+                        addr @a0, code_state
+                        addr @a1, str_no_gfs
+                        a2 = STR_NO_GFS_LEN
+                        invoke core.set_status
+                    end
                 end
             end
 
