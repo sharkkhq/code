@@ -77,7 +77,7 @@ const POP_INDENT: u8                = 5
 const POP_CTX_MENU: u8              = 6
 
 // Popover dimensions (logical pt)
-const SETTINGS_W_PT: i32            = 248
+const SETTINGS_W_PT: i32            = 268
 const SETTINGS_H_PT: i32            = 258
 const CLOSED_W_PT: i32              = 256
 const GOTO_W_PT: i32                = 196
@@ -86,7 +86,7 @@ const LANG_W_PT: i32                = 168
 const INDENT_W_PT: i32              = 184
 
 // Editor right-click context menu layout (logical pt)
-const CTX_W_PT: i32                 = 196
+const CTX_W_PT: i32                 = 220
 const CTX_ROW_H_PT: i32             = 26
 const CTX_SEP_H_PT: i32             = 9
 const CTX_PAD_PT: i32               = 6
@@ -422,7 +422,7 @@ export struct State
     bracket_pos_a:       i32
     bracket_pos_b:       i32
     bracket_mismatch:    u8
-    _pad_br0:            u8
+    text_scale:          u8
     _pad_br1:            u16
     // Editor vertical scrollbar drag & motion state (0% idle CPU when settled)
     editor_scroller:     motion.SmoothScroller
@@ -780,11 +780,12 @@ region text
     function recompute_font_metrics(st: *State, fonts: *font.Service)
         local sc: u32 = st.scale_q16
         if sc < 32768 then sc = math.SCALE_ONE as u32 end
+        local tsc: u32 = math.text_scale_q16(sc, st.text_scale as u32)
         local pt: u32 = st.mono_pt as u32
         if pt < (MONO_PT_MIN as u32) then pt = MONO_PT_MIN as u32 end
         if pt > (MONO_PT_MAX as u32) then pt = MONO_PT_MAX as u32 end
-        // 1 pt = 4/3 px at 96 DPI; 26.6 ppem_q6 = (pt * 4/3 * scale_q16) >> 10
-        local ppem_q6: u32 = math.divide_unsigned_64(((pt as u64) * 4 * (sc as u64)) + 1536, 3072) as u32
+        // 1 pt = 4/3 px at 96 DPI; 26.6 ppem_q6 = (pt * 4/3 * tsc) >> 10
+        local ppem_q6: u32 = math.divide_unsigned_64(((pt as u64) * 4 * (tsc as u64)) + 1536, 3072) as u32
         if ppem_q6 < 8 * 64 then ppem_q6 = 8 * 64 end
         st.mono_ppem_q6 = ppem_q6
 
@@ -2127,7 +2128,7 @@ region text
         st.bracket_pos_a = -1
         st.bracket_pos_b = -1
         st.bracket_mismatch = 0
-        st._pad_br0 = 0
+        st.text_scale = 0
         st._pad_br1 = 0
         motion.scroller_init(&st.editor_scroller, 0, 0)
         motion.scroller_init(&st.tree_scroller, 0, 0)
@@ -2606,6 +2607,11 @@ region text
             st.reduce_motion = 1
         else
             st.reduce_motion = 0
+        end
+        local ts: u32 = (cfg.flags & (proto.CFG_FLAG_TEXT_SCALE_MASK as u32)) >> (proto.CFG_FLAG_TEXT_SCALE_SHIFT as u32)
+        if ts > 2 then ts = 2 end
+        if (ts as u8) ~= st.text_scale then
+            st.text_scale = ts as u8
         end
         if st.configured_once == 0 then
             st.accent = cfg.accent
@@ -5767,6 +5773,10 @@ region text
         return vec.render(surf_dst, &rspec) == 0
     end
 
+    function chrome_ppem(st: *const State, pt: u32): u32
+        return math.pt_to_ppem_q6(pt, math.text_scale_q16(st.scale_q16, st.text_scale as u32))
+    end
+
     function draw_label(surf_dst: *blit.BlitSurface, res: *const RenderResources, spec: *const LabelSpec, text: *const u8, tlen: u64)
         if (res.fonts as u64) == 0 or tlen == 0 or spec.w <= 0 or spec.h <= 0 then return end
         local lm: font.LineMetrics
@@ -5844,7 +5854,7 @@ region text
         ib.size = icon_sz
         local fl: LabelSpec
         fl.face = font.FACE_SANS_SEMIBOLD as u32
-        fl.ppem_q6 = ((12 * sc) + 512) >> 10
+        fl.ppem_q6 = chrome_ppem(st, 12)
         fl.y = btn_y
         fl.w = btn_sz
         fl.h = btn_sz
@@ -6082,7 +6092,7 @@ region text
                 draw_icon(surf_dst, res, "view-dual-symbolic", 18, &ib)
                 local ls_pr: LabelSpec
                 ls_pr.face = font.FACE_SANS_SEMIBOLD as u32
-                ls_pr.ppem_q6 = ((11 * sc) + 512) >> 10
+                ls_pr.ppem_q6 = chrome_ppem(st, 11)
                 ls_pr.x = prev_x + math.scale_q16(26, sc)
                 ls_pr.y = btn_y
                 ls_pr.w = prev_w - math.scale_q16(30, sc)
@@ -6110,7 +6120,7 @@ region text
             ls_t.align = 1
             if st.tab_count == 0 then
                 ls_t.face = font.FACE_SANS_BOLD as u32
-                ls_t.ppem_q6 = ((13 * sc) + 512) >> 10
+                ls_t.ppem_q6 = chrome_ppem(st, 13)
                 ls_t.y = 0
                 ls_t.h = hh
                 ls_t.fg = tc.hb_fg
@@ -6127,7 +6137,7 @@ region text
                     tl += 4
                 end
                 ls_t.face = font.FACE_SANS_BOLD as u32
-                ls_t.ppem_q6 = ((13 * sc) + 512) >> 10
+                ls_t.ppem_q6 = chrome_ppem(st, 13)
                 ls_t.y = math.scale_q16(4, sc)
                 ls_t.h = math.scale_q16_min1(20, sc)
                 ls_t.fg = tc.hb_fg
@@ -6135,7 +6145,7 @@ region text
 
                 if st.subtitle_len > 0 then
                     ls_t.face = font.FACE_SANS_REGULAR as u32
-                    ls_t.ppem_q6 = ((11 * sc) + 512) >> 10
+                    ls_t.ppem_q6 = chrome_ppem(st, 11)
                     ls_t.y = math.scale_q16(23, sc)
                     ls_t.h = math.scale_q16_min1(16, sc)
                     ls_t.fg = tc.hb_sub_fg
@@ -6457,7 +6467,7 @@ region text
         local hdr_h: i32 = math.scale_q16_min1(28, sc)
         local ls_h: LabelSpec
         ls_h.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_h.ppem_q6 = ((11 * sc) + 512) >> 10
+        ls_h.ppem_q6 = chrome_ppem(st, 11)
         ls_h.x = math.scale_q16(12, sc)
         ls_h.y = by
         ls_h.w = sw - math.scale_q16(20, sc)
@@ -6473,7 +6483,7 @@ region text
         local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
         local pill_pad: i32 = math.scale_q16(6, sc)
         local pill_rad: i32 = math.scale_q16_min1(4, sc)
-        local ppem: u32 = ((12 * sc) + 512) >> 10
+        local ppem: u32 = chrome_ppem(st, 12)
 
         local tpos_q8: i32 = st.tree_scroller.pos_q8
         if tpos_q8 < 0 then tpos_q8 = 0 end
@@ -6589,7 +6599,7 @@ region text
         if not draw_icon(surf_dst, res, "list-add-symbolic", 17, &ntib) then
             local ls_p: LabelSpec
             ls_p.face = font.FACE_SANS_SEMIBOLD as u32
-            ls_p.ppem_q6 = ((15 * sc) + 512) >> 10
+            ls_p.ppem_q6 = chrome_ppem(st, 15)
             ls_p.x = sx; ls_p.y = ty; ls_p.w = lead_w; ls_p.h = th
             ls_p.fg = p_fg; ls_p.align = 1
             draw_label(surf_dst, res, &ls_p, "+", 1)
@@ -6683,7 +6693,7 @@ region text
                 if not draw_icon(surf_dst, res, "window-close-symbolic", 21, &tcib) then
                     local ls_c: LabelSpec
                     ls_c.face = font.FACE_SANS_MEDIUM as u32
-                    ls_c.ppem_q6 = ((11 * sc) + 512) >> 10
+                    ls_c.ppem_q6 = chrome_ppem(st, 11)
                     ls_c.x = slot_x; ls_c.y = slot_y; ls_c.w = slot_sz; ls_c.h = slot_sz
                     ls_c.fg = tc_fg; ls_c.align = 1
                     draw_label(surf_dst, res, &ls_c, "x", 1)
@@ -6710,7 +6720,7 @@ region text
                 blit.set_clip(surf_dst, lbl_x, ty, lbl_x + lbl_w, ty + th)
                 local ls_t: LabelSpec
                 if is_act then ls_t.face = font.FACE_SANS_MEDIUM as u32 else ls_t.face = font.FACE_SANS_REGULAR as u32 end
-                ls_t.ppem_q6 = ((12 * sc) + 512) >> 10
+                ls_t.ppem_q6 = chrome_ppem(st, 12)
                 ls_t.x = lbl_x; ls_t.y = ty; ls_t.w = lbl_w; ls_t.h = th
                 if is_act then ls_t.fg = tc.tab_fg else ls_t.fg = tc.tab_fg_dim end
                 ls_t.align = 0
@@ -6739,7 +6749,7 @@ region text
         if not draw_icon(surf_dst, res, "document-open-recent-symbolic", 29, &ctib) then
             local ls_ct: LabelSpec
             ls_ct.face = font.FACE_SANS_MEDIUM as u32
-            ls_ct.ppem_q6 = ((12 * sc) + 512) >> 10
+            ls_ct.ppem_q6 = chrome_ppem(st, 12)
             ls_ct.x = trail_x; ls_ct.y = ty; ls_ct.w = lead_w; ls_ct.h = th
             ls_ct.fg = ct_fg; ls_ct.align = 1
             draw_label(surf_dst, res, &ls_ct, "H", 1)
@@ -6784,7 +6794,7 @@ region text
             blit.set_clip(surf_dst, msg_x, fy, msg_x + msg_w, fy + fh)
             local ls_m: LabelSpec
             ls_m.face = font.FACE_SANS_SEMIBOLD as u32
-            ls_m.ppem_q6 = ((12 * sc) + 512) >> 10
+            ls_m.ppem_q6 = chrome_ppem(st, 12)
             ls_m.x = msg_x
             ls_m.y = fy
             ls_m.w = msg_w
@@ -6797,7 +6807,7 @@ region text
 
         local by: i32 = fy + math.scale_q16(6, sc)
         local bh: i32 = fh - math.scale_q16(12, sc)
-        local bppem: u32 = ((11 * sc) + 512) >> 10
+        local bppem: u32 = chrome_ppem(st, 11)
 
         // Discard button
         local dx: i32 = math.scale_q16(st.log_w - 208, sc)
@@ -6903,7 +6913,7 @@ region text
         local lbl_w: i32 = math.scale_q16_min1(62, sc)
         local ls_l: LabelSpec
         ls_l.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_l.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls_l.ppem_q6 = chrome_ppem(st, 12)
         ls_l.x = sx + pad
         ls_l.y = fy
         ls_l.w = lbl_w
@@ -6938,7 +6948,7 @@ region text
 
         local tx: i32 = in_x + math.scale_q16(8, sc)
         local tw: i32 = in_w - math.scale_q16(14, sc)
-        local in_ppem: u32 = ((12 * sc) + 512) >> 10
+        local in_ppem: u32 = chrome_ppem(st, 12)
         blit.set_clip(surf_dst, tx, in_y, tx + tw, in_y + in_h)
         local ls_in: LabelSpec
         ls_in.face = font.FACE_MONO_REGULAR as u32
@@ -6986,7 +6996,7 @@ region text
             local mit: *const TreeItem = &st.tree[st.path_bar_match as u32]
             local ls_hint: LabelSpec
             ls_hint.face = font.FACE_SANS_REGULAR as u32
-            ls_hint.ppem_q6 = ((11 * sc) + 512) >> 10
+            ls_hint.ppem_q6 = chrome_ppem(st, 11)
             ls_hint.x = tx
             ls_hint.y = in_y
             ls_hint.w = tw
@@ -7014,7 +7024,7 @@ region text
         surf.draw_bordered_box_ex(surf_dst, &ab)
         local ls_ab: LabelSpec
         ls_ab.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_ab.ppem_q6 = ((11 * sc) + 512) >> 10
+        ls_ab.ppem_q6 = chrome_ppem(st, 11)
         ls_ab.x = act_x
         ls_ab.y = in_y
         ls_ab.w = act_w
@@ -7079,7 +7089,7 @@ region text
 
         local ls_f: LabelSpec
         ls_f.face = font.FACE_SANS_REGULAR as u32
-        ls_f.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls_f.ppem_q6 = chrome_ppem(st, 12)
         ls_f.x = fbox.x + math.scale_q16(8, sc)
         ls_f.y = fbox.y
         ls_f.w = in_w - math.scale_q16(14, sc)
@@ -7099,7 +7109,7 @@ region text
             cp = append_str(&cb[0], cp, 23, " found", 6)
             local ls_cnt: LabelSpec
             ls_cnt.face = font.FACE_SANS_REGULAR as u32
-            ls_cnt.ppem_q6 = ((11 * sc) + 512) >> 10
+            ls_cnt.ppem_q6 = chrome_ppem(st, 11)
             ls_cnt.x = fbox.x + in_w + math.scale_q16(8, sc)
             ls_cnt.y = fbox.y
             ls_cnt.w = math.scale_q16_min1(76, sc)
@@ -7114,7 +7124,7 @@ region text
         local ico_y: i32 = fbox.y + ((row1_h - ico_sz) >> 1)
         local ls_btn: LabelSpec
         ls_btn.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_btn.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls_btn.ppem_q6 = chrome_ppem(st, 12)
         ls_btn.y = fbox.y
         ls_btn.w = btn_w
         ls_btn.h = row1_h
@@ -7185,7 +7195,7 @@ region text
 
             local ls_r: LabelSpec
             ls_r.face = font.FACE_SANS_REGULAR as u32
-            ls_r.ppem_q6 = ((12 * sc) + 512) >> 10
+            ls_r.ppem_q6 = chrome_ppem(st, 12)
             ls_r.x = rbox.x + math.scale_q16(8, sc)
             ls_r.y = ry2
             ls_r.w = in_w - math.scale_q16(14, sc)
@@ -7229,7 +7239,7 @@ region text
 
             local ls_rb: LabelSpec
             ls_rb.face = font.FACE_SANS_MEDIUM as u32
-            ls_rb.ppem_q6 = ((11 * sc) + 512) >> 10
+            ls_rb.ppem_q6 = chrome_ppem(st, 11)
             ls_rb.x = rep_x
             ls_rb.y = ry2
             ls_rb.w = rep_w
@@ -7286,7 +7296,7 @@ region text
         local head_y: i32 = math.scale_q16(ty0_pt - 76, sc)
         local ls: LabelSpec
         ls.face = font.FACE_SANS_SEMIBOLD as u32
-        ls.ppem_q6 = ((24 * sc) + 512) >> 10
+        ls.ppem_q6 = chrome_ppem(st, 24)
         ls.x = sw + math.scale_q16(16, sc)
         ls.y = head_y
         ls.w = cw - math.scale_q16(32, sc)
@@ -7296,7 +7306,7 @@ region text
         draw_label(surf_dst, res, &ls, "No Files Open", 13)
 
         ls.face = font.FACE_SANS_REGULAR as u32
-        ls.ppem_q6 = ((14 * sc) + 512) >> 10
+        ls.ppem_q6 = chrome_ppem(st, 14)
         ls.y = head_y + math.scale_q16_min1(36, sc)
         ls.h = math.scale_q16_min1(22, sc)
         ls.fg = tc.hb_sub_fg
@@ -7342,12 +7352,12 @@ region text
             local lw_t: i32 = (tx + tw - math.scale_q16(12, sc)) - lx_t
             local lt: LabelSpec
             lt.face = font.FACE_SANS_SEMIBOLD as u32
-            lt.ppem_q6 = ((14 * sc) + 512) >> 10
+            lt.ppem_q6 = chrome_ppem(st, 14)
             lt.x = lx_t; lt.y = ty + math.scale_q16(11, sc); lt.w = lw_t; lt.h = math.scale_q16_min1(22, sc)
             lt.fg = tc.hb_fg; lt.align = 0
             local lsub: LabelSpec
             lsub.face = font.FACE_SANS_REGULAR as u32
-            lsub.ppem_q6 = ((12 * sc) + 512) >> 10
+            lsub.ppem_q6 = chrome_ppem(st, 12)
             lsub.x = lx_t; lsub.y = ty + math.scale_q16(33, sc); lsub.w = lw_t; lsub.h = math.scale_q16_min1(20, sc)
             lsub.fg = tc.hb_sub_fg; lsub.align = 0
             if i == 0 then
@@ -7386,7 +7396,7 @@ region text
         blit.fill_rect(surf_dst, px + sep, py + hdr_h - sep, pw - sep, sep, tc.side_sep)
         local ls_ph: LabelSpec
         ls_ph.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_ph.ppem_q6 = ((10 * sc) + 512) >> 10
+        ls_ph.ppem_q6 = chrome_ppem(st, 10)
         ls_ph.x = px + math.scale_q16(10, sc)
         ls_ph.y = py
         ls_ph.w = pw - math.scale_q16(98, sc)
@@ -7429,7 +7439,7 @@ region text
             ib.tint = ico_fg
             local fl: LabelSpec
             fl.face = font.FACE_SANS_SEMIBOLD as u32
-            fl.ppem_q6 = ((10 * sc) + 512) >> 10
+            fl.ppem_q6 = chrome_ppem(st, 10)
             fl.x = sx_i; fl.y = seg_y; fl.w = seg_w; fl.h = seg_h
             fl.fg = ico_fg; fl.align = 1
             if bi == 0 then
@@ -7552,7 +7562,7 @@ region text
             cp = append_u32(&capb[0], cp, 31, tab.vex_canvas_h as u32)
             local ls_cap: LabelSpec
             ls_cap.face = font.FACE_MONO_REGULAR as u32
-            ls_cap.ppem_q6 = ((11 * sc) + 512) >> 10
+            ls_cap.ppem_q6 = chrome_ppem(st, 11)
             ls_cap.x = px + math.scale_q16(8, sc)
             ls_cap.y = cy + card_sz + math.scale_q16(6, sc)
             ls_cap.w = pw - math.scale_q16(16, sc)
@@ -7613,7 +7623,7 @@ region text
 
         local ls_d: LabelSpec
         if err_code ~= 0 then ls_d.face = font.FACE_SANS_SEMIBOLD as u32 else ls_d.face = font.FACE_SANS_REGULAR as u32 end
-        ls_d.ppem_q6 = ((11 * sc) + 512) >> 10
+        ls_d.ppem_q6 = chrome_ppem(st, 11)
         ls_d.x = px + math.scale_q16(26, sc)
         ls_d.y = fy
         ls_d.w = pw - math.scale_q16(34, sc)
@@ -7841,7 +7851,7 @@ region text
         pp = append_str(&pct_buf[0], pp, 15, "%", 1)
         local lz: LabelSpec
         lz.face = font.FACE_SANS_SEMIBOLD as u32
-        lz.ppem_q6 = ((12 * sc) + 512) >> 10
+        lz.ppem_q6 = chrome_ppem(st, 12)
         lz.y = zy; lz.h = zh; lz.fg = fg_main; lz.align = 1
         local zico_sz: i32 = math.scale_q16_min1(16, sc)
         local zib: IconBox
@@ -7863,7 +7873,7 @@ region text
         end
 
         // Row 2: Follow System Style switch
-        local ppem12: u32 = ((12 * sc) + 512) >> 10
+        local ppem12: u32 = chrome_ppem(st, 12)
         local sw_x: i32 = x + w - math.scale_q16_min1(46, sc)
         local row_lbl: LabelSpec
         row_lbl.face = font.FACE_SANS_REGULAR as u32
@@ -7972,7 +7982,7 @@ region text
         local r7_y: i32 = math.scale_q16(py_pt + 226, sc) + dy_px
         local ls_r: LabelSpec
         ls_r.face = font.FACE_SANS_REGULAR as u32
-        ls_r.ppem_q6 = ((10 * sc) + 512) >> 10
+        ls_r.ppem_q6 = chrome_ppem(st, 10)
         ls_r.x = row_lbl.x; ls_r.w = w - math.scale_q16(24, sc); ls_r.h = act_h; ls_r.align = 2
         row_lbl.h = act_h
 
@@ -8021,7 +8031,7 @@ region text
         paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
         local ls: LabelSpec
         ls.face = font.FACE_SANS_REGULAR as u32
-        ls.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls.ppem_q6 = chrome_ppem(st, 12)
         ls.x = x + pad + math.scale_q16(8, sc)
         ls.w = w - (pad * 2) - math.scale_q16(16, sc)
         ls.h = row_h
@@ -8075,7 +8085,7 @@ region text
 
         local ls: LabelSpec
         ls.face = font.FACE_SANS_SEMIBOLD as u32
-        ls.ppem_q6 = ((11 * sc) + 512) >> 10
+        ls.ppem_q6 = chrome_ppem(st, 11)
         ls.x = x + math.scale_q16(10, sc)
         ls.y = y; ls.w = math.scale_q16_min1(46, sc); ls.h = h
         ls.fg = color.scale_alpha(tc.hb_fg, alpha_u8); ls.align = 0
@@ -8095,7 +8105,7 @@ region text
 
         local l_in: LabelSpec
         l_in.face = font.FACE_MONO_REGULAR as u32
-        l_in.ppem_q6 = ((12 * sc) + 512) >> 10
+        l_in.ppem_q6 = chrome_ppem(st, 12)
         l_in.x = in_x + math.scale_q16(6, sc); l_in.y = in_y
         l_in.w = in_w - math.scale_q16(10, sc); l_in.h = in_h
         l_in.align = 0
@@ -8163,7 +8173,7 @@ region text
 
         local ls: LabelSpec
         ls.face = font.FACE_SANS_REGULAR as u32
-        ls.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls.ppem_q6 = chrome_ppem(st, 12)
         ls.x = x + pad + math.scale_q16(8, sc)
         ls.w = w - (pad * 2) - math.scale_q16(48, sc)
         ls.h = row_h; ls.fg = fg_main; ls.align = 0
@@ -8237,7 +8247,7 @@ region text
         paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
         local ls: LabelSpec
-        ls.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls.ppem_q6 = chrome_ppem(st, 12)
         ls.x = x + pad + math.scale_q16(20, sc)
         ls.w = w - (pad * 2) - math.scale_q16(24, sc)
         ls.h = row_h; ls.align = 0
@@ -8305,8 +8315,8 @@ region text
         pop_sep = color.scale_alpha(pop_sep, alpha_u8)
         local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
         local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
-        local ppem: u32 = ((12 * sc) + 512) >> 10
-        local spem: u32 = ((10 * sc) + 512) >> 10
+        local ppem: u32 = chrome_ppem(st, 12)
+        local spem: u32 = chrome_ppem(st, 10)
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local ro: bool = (tab.read_only ~= 0)
 
@@ -8652,7 +8662,7 @@ region text
         // Header title: "Build Output" + active tool pill + status badge
         local ls_h: LabelSpec
         ls_h.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_h.ppem_q6 = ((11 * sc) + 512) >> 10
+        ls_h.ppem_q6 = chrome_ppem(st, 11)
         ls_h.x = sx + math.scale_q16(10, sc)
         ls_h.y = bp_y
         ls_h.w = math.scale_q16(96, sc)
@@ -8699,7 +8709,7 @@ region text
             surf.draw_rounded_box(surf_dst, &bpill)
 
             ls_h.face = font.FACE_SANS_SEMIBOLD as u32
-            ls_h.ppem_q6 = ((10 * sc) + 512) >> 10
+            ls_h.ppem_q6 = chrome_ppem(st, 10)
             ls_h.x = cur_x; ls_h.y = badge_y; ls_h.w = badge_w; ls_h.h = badge_h
             ls_h.fg = color.contrast_ink(badge_bg)
             ls_h.align = 1
@@ -8725,7 +8735,7 @@ region text
             surf.draw_rounded_box(surf_dst, &cbox)
         end
         ls_h.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_h.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls_h.ppem_q6 = chrome_ppem(st, 12)
         ls_h.x = cb_x; ls_h.y = cb_y; ls_h.w = cb_sz; ls_h.h = cb_sz
         ls_h.fg = tc.tab_fg; ls_h.align = 1
         draw_label(surf_dst, res, &ls_h, "x", 1)
@@ -8739,7 +8749,7 @@ region text
         end
         if total == 0 then
             ls_h.face = font.FACE_SANS_REGULAR as u32
-            ls_h.ppem_q6 = ((11 * sc) + 512) >> 10
+            ls_h.ppem_q6 = chrome_ppem(st, 11)
             ls_h.x = out_x; ls_h.y = out_y; ls_h.w = bp_w - math.scale_q16(20, sc); ls_h.h = row_h
             ls_h.fg = tc.tab_fg_dim; ls_h.align = 0
             draw_label(surf_dst, res, &ls_h, "Press Ctrl+B to build or Ctrl+F7 to check contracts.", 52)
@@ -8779,7 +8789,7 @@ region text
                 end
                 local dp_b: font.DrawParams
                 dp_b.face = font.FACE_MONO_REGULAR as u32
-                dp_b.ppem_q6 = ((9 * sc) + 512) >> 10
+                dp_b.ppem_q6 = chrome_ppem(st, 9)
                 dp_b.x_q6 = out_x << 6
                 dp_b.base_y = ry + math.scale_q16(12, sc)
                 dp_b.fg_argb = fg
@@ -8831,7 +8841,7 @@ region text
         local sep_h: i32 = math.scale_q16_min1(1, sc)
         blit.fill_rect(surf_dst, 0, sy, st.native_w, sep_h, tc.status_sep)
 
-        local ppem: u32 = ((11 * sc) + 512) >> 10
+        local ppem: u32 = chrome_ppem(st, 11)
         local pad: i32 = math.scale_q16(10, sc)
 
         if st.tab_count > 0 then
