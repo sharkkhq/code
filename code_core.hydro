@@ -33,6 +33,18 @@ export const FIND_H_PT: i32         = 34
 export const FIND_REPL_H_PT: i32    = 66
 export const BANNER_H_PT: i32       = 36
 export const STATUS_HEIGHT_PT: i32  = 26
+export const BUILD_PANE_H_PT: i32   = 152
+const BUILD_HDR_H_PT: i32           = 26
+const BUILD_ROW_H_PT: i32           = 17
+export const BUILD_RING_CAP: u32    = 65536
+export const BUILD_MAX_LINES: u32   = 1024
+export const BUILD_IDLE: u8         = 0
+export const BUILD_RUNNING: u8      = 1
+export const BUILD_PASSED: u8       = 2
+export const BUILD_FAILED: u8       = 3
+export const BUILD_TOOL_NONE: u8    = 0
+export const BUILD_TOOL_SAPPHIRE: u8 = 1
+export const BUILD_TOOL_HYDRO: u8   = 2
 export const GUTTER_WIDTH_PT: i32   = 46
 export const SIDEBAR_DEF_PT: i32    = 192
 export const SIDEBAR_MIN_PT: i32    = 120
@@ -107,6 +119,9 @@ export const ACTION_CLIPBOARD_COPY: u32  = 8
 export const ACTION_CLIPBOARD_PASTE: u32 = 9
 export const ACTION_OPEN_TREE_FILE: u32  = 10
 export const ACTION_OPEN_PATH: u32       = 11
+export const ACTION_RUN_BUILD: u32       = 12
+export const ACTION_STOP_BUILD: u32      = 13
+export const ACTION_OPEN_DIAG_FILE: u32  = 14
 
 // HeaderBar interactive control IDs
 const CTRL_NONE: u8     = 0
@@ -119,6 +134,7 @@ const CTRL_PREVIEW: u8  = 6
 const CTRL_FIND: u8     = 7
 const CTRL_MENU: u8     = 8
 const CTRL_MAXIMIZE: u8 = 9
+const CTRL_BUILD: u8    = 10
 
 // USB HID Usage IDs (Page 0x07)
 const HID_KEY_A: u32     = 0x04
@@ -152,6 +168,7 @@ const HID_MINUS: u32     = 0x2D
 const HID_EQUAL: u32     = 0x2E
 const HID_BACKSLASH: u32 = 0x31
 const HID_SLASH: u32     = 0x38
+const HID_F7: u32        = 0x40
 const HID_F9: u32        = 0x42
 const HID_HOME: u32      = 0x4A
 const HID_PAGE_UP: u32   = 0x4B
@@ -460,6 +477,27 @@ export struct State
     title:               [48]u8
     subtitle:            [256]u8
     status_msg:          [64]u8
+    // Integrated Build Runner & Clickable Diagnostics (64 KiB bounded ring buffer)
+    build_buf:           *u8
+    build_cap:           u32
+    build_write_pos:     u32
+    build_line_first:    u32
+    build_line_count:    u32
+    build_scroll:        u32
+    build_hover_row:     i32
+    build_exit_code:     i32
+    build_pane_open:     u8
+    build_status:        u8
+    build_tool:          u8
+    build_close_hot:     u8
+    build_dir_len:       u32
+    diag_target_len:     u32
+    diag_target_line:    u32
+    diag_target_col:     u32
+    build_dir:           [256]u8
+    diag_target_path:    [256]u8
+    build_lines_start:   [1024]u32
+    build_lines_len:     [1024]u16
 end
 
 region text
@@ -589,6 +627,27 @@ region text
 
     function editor_top_pt(st: *const State): i32
         return HEADER_HEIGHT_PT + tabbar_cur_h_pt(st) + top_bar_extra_h_pt(st)
+    end
+
+    function build_pane_h_pt(st: *const State): i32
+        if st.build_pane_open == 0 then return 0 end
+        local max_h: i32 = st.log_h - editor_top_pt(st) - STATUS_HEIGHT_PT - 96
+        if max_h < 64 then max_h = 64 end
+        if BUILD_PANE_H_PT < max_h then return BUILD_PANE_H_PT end
+        return max_h
+    end
+
+    function build_pane_h_px(st: *const State): i32
+        local pt: i32 = build_pane_h_pt(st)
+        if pt <= 0 then return 0 end
+        return math.scale_q16_min1(pt, st.scale_q16)
+    end
+
+    function build_vis_rows(st: *const State): u32
+        local bp_h: i32 = build_pane_h_pt(st)
+        local body_h: i32 = bp_h - BUILD_HDR_H_PT - 8
+        if body_h < BUILD_ROW_H_PT then return 1 end
+        return math.divide_unsigned_64(body_h as u64, BUILD_ROW_H_PT as u64) as u32
     end
 
     function preview_cur_w_pt(st: *const State): i32
@@ -1022,7 +1081,7 @@ region text
 
     function recompute_visible_lines(st: *State)
         local top_px: i32 = math.scale_q16(editor_top_pt(st), st.scale_q16)
-        local body_h: i32 = st.native_h - top_px - st.status_h_px - (st.pad_y_px * 2)
+        local body_h: i32 = st.native_h - top_px - st.status_h_px - build_pane_h_px(st) - (st.pad_y_px * 2)
         if body_h < st.cell_h_px then body_h = st.cell_h_px end
         local vis: u32 = math.divide_unsigned_64(body_h as u64, st.cell_h_px as u64) as u32
         if vis < 1 then vis = 1 end
@@ -2117,10 +2176,337 @@ region text
         st.tab_hover = 0
         st.subtitle_len = 0
         st.subtitle[0] = 0
+        st.build_buf = 0 as *u8
+        st.build_cap = 0
+        st.build_write_pos = 0
+        st.build_line_first = 0
+        st.build_line_count = 0
+        st.build_scroll = 0
+        st.build_hover_row = -1
+        st.build_exit_code = 0
+        st.build_pane_open = 0
+        st.build_status = BUILD_IDLE
+        st.build_tool = BUILD_TOOL_NONE
+        st.build_close_hot = 0
+        st.build_dir_len = 0
+        st.diag_target_len = 0
+        st.diag_target_line = 1
+        st.diag_target_col = 1
+        st.build_dir[0] = 0
+        st.diag_target_path[0] = 0
 
         init_tab_doc(st, &st.tabs[0], 0, "startup.lua", 11)
         rebuild_title(st)
         set_status(st, "Ready", 5)
+    end
+
+    // ========================================================================
+    // Integrated Build Output Ring Buffer & Clickable Diagnostics
+    // ========================================================================
+
+    export function init_build_ring(st: *State, buf: *u8, cap: u32)
+        st.build_buf = buf
+        st.build_cap = cap
+        st.build_write_pos = 0
+        st.build_line_first = 0
+        st.build_line_count = 0
+        st.build_scroll = 0
+    end
+
+    export function active_is_modified(st: *const State): u32
+        if st.tab_count == 0 then return 0 end
+        return st.tabs[st.active_tab].modified
+    end
+
+    export function active_lang(st: *const State): u32
+        if st.tab_count == 0 then return LANG_PLAIN end
+        return st.tabs[st.active_tab].lang
+    end
+
+    export function get_diag_target(st: *const State, out_len: *u32): *const u8
+        out_len[0] = st.diag_target_len
+        return &st.diag_target_path[0]
+    end
+
+    export function apply_pending_diag_jump(st: *State)
+        if st.tab_count == 0 then return end
+        jump_to_line_col(st, st.diag_target_line, st.diag_target_col)
+    end
+
+    function build_reset_ring(st: *State)
+        st.build_write_pos = 0
+        st.build_line_first = 0
+        st.build_line_count = 1
+        st.build_lines_start[0] = 0
+        st.build_lines_len[0] = 0
+        st.build_scroll = 0
+        st.build_hover_row = -1
+    end
+
+    function build_auto_scroll(st: *State)
+        local total: u32 = 0
+        if st.build_line_count > st.build_line_first then
+            total = st.build_line_count - st.build_line_first
+        end
+        local vis: u32 = build_vis_rows(st)
+        if total > vis then
+            st.build_scroll = total - vis
+        else
+            st.build_scroll = 0
+        end
+    end
+
+    export function build_append_bytes(st: *State, data: *const u8, len: u32)
+        if (st.build_buf as u64) == 0 or st.build_cap == 0 or len == 0 then return end
+        if st.build_line_count == 0 then
+            build_reset_ring(st)
+        end
+        local mask: u32 = BUILD_RING_CAP - 1
+        local lmask: u32 = BUILD_MAX_LINES - 1
+        local i: u32 = 0
+        while i < len do
+            local ch: u8 = data[i]
+            if ch == 13 then
+                // ignore CR
+            elseif ch == 10 then
+                // Start next line
+                local nxt: u32 = st.build_line_count
+                st.build_lines_start[nxt & lmask] = st.build_write_pos
+                st.build_lines_len[nxt & lmask] = 0
+                st.build_line_count = nxt + 1
+                if (st.build_line_count - st.build_line_first) > BUILD_MAX_LINES then
+                    st.build_line_first = st.build_line_count - BUILD_MAX_LINES
+                end
+            else
+                local cur_idx: u32 = (st.build_line_count - 1) & lmask
+                local clen: u32 = st.build_lines_len[cur_idx] as u32
+                if clen < 512 then
+                    st.build_buf[st.build_write_pos & mask] = ch
+                    st.build_write_pos += 1
+                    st.build_lines_len[cur_idx] = (clen + 1) as u16
+                    // Evict oldest lines whose bytes have been overwritten in the 64 KiB ring
+                    while st.build_line_first + 1 < st.build_line_count do
+                        local fstart: u32 = st.build_lines_start[st.build_line_first & lmask]
+                        if (st.build_write_pos - fstart) > BUILD_RING_CAP then
+                            st.build_line_first += 1
+                        else
+                            break
+                        end
+                    end
+                end
+            end
+            i += 1
+        end
+        build_auto_scroll(st)
+        st.dirty_body = 1
+    end
+
+    export function build_on_started(st: *State, tool: u32, dir_ptr: *const u8, dir_len: u32, leaf_ptr: *const u8, leaf_len: u32)
+        build_reset_ring(st)
+        st.build_tool = tool as u8
+        st.build_status = BUILD_RUNNING
+        st.build_exit_code = 0
+        local dl: u32 = dir_len
+        if dl > 255 then dl = 255 end
+        if dl > 0 then copy_bytes(&st.build_dir[0], dir_ptr, dl) end
+        st.build_dir[dl] = 0
+        st.build_dir_len = dl
+        if st.build_pane_open == 0 then
+            st.build_pane_open = 1
+            recompute_visible_lines(st)
+        end
+        if tool == (BUILD_TOOL_SAPPHIRE as u32) then
+            build_append_bytes(st, "$ sapphire ", 11)
+        elseif tool == (BUILD_TOOL_HYDRO as u32) then
+            build_append_bytes(st, "$ hydro ", 8)
+        end
+        if leaf_len > 0 then
+            build_append_bytes(st, leaf_ptr, leaf_len)
+        end
+        build_append_bytes(st, "\n", 1)
+        set_status(st, "Building...", 11)
+        st.dirty_full = 1
+    end
+
+    export function build_on_finished(st: *State, exit_code: i32)
+        st.build_exit_code = exit_code
+        if exit_code == 0 then
+            st.build_status = BUILD_PASSED
+            build_append_bytes(st, "Build succeeded (exit 0)\n", 25)
+            set_status(st, "Build succeeded", 15)
+        else
+            st.build_status = BUILD_FAILED
+            local msg: [48]u8
+            copy_bytes(&msg[0], "Build failed (exit ", 19)
+            local pos: u32 = 19
+            if exit_code < 0 then
+                msg[pos] = '-' as u8
+                pos += 1
+                pos = append_u32(&msg[0], pos, 44, (0 - exit_code) as u32)
+            else
+                pos = append_u32(&msg[0], pos, 44, exit_code as u32)
+            end
+            msg[pos] = ')' as u8; pos += 1
+            msg[pos] = 10; pos += 1
+            build_append_bytes(st, &msg[0], pos)
+            set_status(st, "Build failed", 12)
+        end
+        st.dirty_full = 1
+    end
+
+    export function build_on_stopped(st: *State)
+        if st.build_status == BUILD_RUNNING then
+            st.build_status = BUILD_FAILED
+            st.build_exit_code = -1
+            build_append_bytes(st, "Build stopped by user\n", 22)
+            set_status(st, "Build stopped", 13)
+            st.dirty_full = 1
+        end
+    end
+
+    function build_line_extract(st: *const State, rel_idx: u32, out_buf: *u8, cap: u32): u32
+        if (st.build_buf as u64) == 0 or st.build_line_count <= st.build_line_first then return 0 end
+        local total: u32 = st.build_line_count - st.build_line_first
+        if rel_idx >= total then return 0 end
+        local lmask: u32 = BUILD_MAX_LINES - 1
+        local mask: u32 = BUILD_RING_CAP - 1
+        local abs_idx: u32 = (st.build_line_first + rel_idx) & lmask
+        local start_seq: u32 = st.build_lines_start[abs_idx]
+        local llen: u32 = st.build_lines_len[abs_idx] as u32
+        if llen > cap then llen = cap end
+        local i: u32 = 0
+        while i < llen do
+            out_buf[i] = st.build_buf[(start_seq + i) & mask]
+            i += 1
+        end
+        return llen
+    end
+
+    function is_path_byte(ch: u8): bool
+        if ch >= ('a' as u8) and ch <= ('z' as u8) then return true end
+        if ch >= ('A' as u8) and ch <= ('Z' as u8) then return true end
+        if ch >= ('0' as u8) and ch <= ('9' as u8) then return true end
+        if ch == ('_' as u8) or ch == ('-' as u8) or ch == ('.' as u8) or ch == ('/' as u8) then return true end
+        return false
+    end
+
+    function line_contains(buf: *const u8, len: u32, pat: *const u8, plen: u32): bool
+        if plen == 0 or len < plen then return false end
+        local lim: u32 = len - plen
+        local i: u32 = 0
+        while i <= lim do
+            local j: u32 = 0
+            local ok: bool = true
+            while j < plen do
+                if buf[i + j] ~= pat[j] then
+                    ok = false
+                    break
+                end
+                j += 1
+            end
+            if ok then return true end
+            i += 1
+        end
+        return false
+    end
+
+    function parse_diag_from_line(buf: *const u8, len: u32, out_f0: *u32, out_flen: *u32, out_ln: *u32, out_col: *u32): bool
+        local i: u32 = 1
+        while i + 1 < len do
+            if buf[i] == (':' as u8) and buf[i + 1] >= ('0' as u8) and buf[i + 1] <= ('9' as u8) then
+                // Walk backwards for filename
+                local f0: u32 = i
+                local has_dot: bool = false
+                while f0 > 0 and is_path_byte(buf[f0 - 1]) do
+                    f0 -= 1
+                    if buf[f0] == ('.' as u8) then has_dot = true end
+                end
+                local flen: u32 = i - f0
+                if flen >= 3 and has_dot then
+                    // Parse line number
+                    local p: u32 = i + 1
+                    local ln: u32 = 0
+                    while p < len and buf[p] >= ('0' as u8) and buf[p] <= ('9' as u8) do
+                        if ln < 1000000 then
+                            ln = (ln * 10) + ((buf[p] - ('0' as u8)) as u32)
+                        end
+                        p += 1
+                    end
+                    if ln > 0 then
+                        local col: u32 = 1
+                        if p + 1 < len and buf[p] == (':' as u8) and buf[p + 1] >= ('0' as u8) and buf[p + 1] <= ('9' as u8) then
+                            p += 1
+                            local c: u32 = 0
+                            while p < len and buf[p] >= ('0' as u8) and buf[p] <= ('9' as u8) do
+                                if c < 100000 then
+                                    c = (c * 10) + ((buf[p] - ('0' as u8)) as u32)
+                                end
+                                p += 1
+                            end
+                            if c > 0 then col = c end
+                        end
+                        out_f0[0] = f0
+                        out_flen[0] = flen
+                        out_ln[0] = ln
+                        out_col[0] = col
+                        return true
+                    end
+                end
+            end
+            i += 1
+        end
+        return false
+    end
+
+    function handle_build_diag_click(st: *State, rel_idx: u32, out: *Outcome)
+        local lbuf: [256]u8
+        local llen: u32 = build_line_extract(st, rel_idx, &lbuf[0], 255)
+        if llen == 0 then return end
+        local f0: u32 = 0
+        local flen: u32 = 0
+        local ln: u32 = 1
+        local col: u32 = 1
+        if not parse_diag_from_line(&lbuf[0], llen, &f0, &flen, &ln, &col) then
+            return
+        end
+        // Check if file matches an already-open tab (full path or basename)
+        local ti: u32 = 0
+        while ti < st.tab_count do
+            local t: *const TabDoc = &st.tabs[ti]
+            if bytes_eq(&t.path[0], t.path_len, &lbuf[f0], flen) or bytes_eq(&t.name[0], t.name_len, &lbuf[f0], flen) then
+                if st.active_tab ~= ti then
+                    switch_tab(st, ti)
+                end
+                jump_to_line_col(st, ln, col)
+                out.action = ACTION_REPAINT
+                return
+            end
+            ti += 1
+        end
+        // Otherwise resolve relative to build_dir and request code.asm to open it
+        local has_slash: bool = false
+        local k: u32 = 0
+        while k < flen do
+            if lbuf[f0 + k] == ('/' as u8) then has_slash = true; break end
+            k += 1
+        end
+        local dst_len: u32 = 0
+        if (not has_slash) and st.build_dir_len > 0 and (st.build_dir_len + 1 + flen) < 255 then
+            copy_bytes(&st.diag_target_path[0], &st.build_dir[0], st.build_dir_len)
+            st.diag_target_path[st.build_dir_len] = '/' as u8
+            copy_bytes(&st.diag_target_path[st.build_dir_len + 1], &lbuf[f0], flen)
+            dst_len = st.build_dir_len + 1 + flen
+        else
+            local cl: u32 = flen
+            if cl > 255 then cl = 255 end
+            copy_bytes(&st.diag_target_path[0], &lbuf[f0], cl)
+            dst_len = cl
+        end
+        st.diag_target_path[dst_len] = 0
+        st.diag_target_len = dst_len
+        st.diag_target_line = ln
+        st.diag_target_col = col
+        out.action = ACTION_OPEN_DIAG_FILE
     end
 
     export function load_document(st: *State, data: *const u8, len: u32)
@@ -3293,6 +3679,12 @@ region text
                 st.dirty_full = 1
                 out.action = ACTION_REPAINT
                 return
+            elseif st.build_pane_open ~= 0 then
+                st.build_pane_open = 0
+                recompute_visible_lines(st)
+                st.dirty_full = 1
+                out.action = ACTION_REPAINT
+                return
             elseif st.tab_count > 0 then
                 local tab_e: *TabDoc = cur_tab(st)
                 if tab_e.sel_anchor ~= tab_e.cursor_pos then
@@ -3382,6 +3774,29 @@ region text
             end
         end
 
+        // F7 -> Toggle Build Output pane; Shift+F7 -> Stop build (if running) or Check contracts; Ctrl+F7 -> Check contracts
+        if hid == HID_F7 and (not has_alt) then
+            if has_shift then
+                if st.build_status == BUILD_RUNNING then
+                    out.action = ACTION_STOP_BUILD
+                elseif st.tab_count > 0 then
+                    out.action = ACTION_RUN_BUILD
+                    out.aux = 1
+                end
+            elseif has_ctrl then
+                if st.tab_count > 0 then
+                    out.action = ACTION_RUN_BUILD
+                    out.aux = 1
+                end
+            else
+                if st.build_pane_open ~= 0 then st.build_pane_open = 0 else st.build_pane_open = 1 end
+                recompute_visible_lines(st)
+                st.dirty_full = 1
+                out.action = ACTION_REPAINT
+            end
+            return
+        end
+
         // F9 -> Toggle Sidebar (works even with 0 tabs)
         if hid == HID_F9 and (not has_ctrl) and (not has_alt) then
             if st.sidebar_open ~= 0 then st.sidebar_open = 0 else st.sidebar_open = 1 end
@@ -3411,7 +3826,20 @@ region text
                 open_path_bar(st, 1)
                 out.action = ACTION_REPAINT
                 return
-            elseif hid == HID_KEY_B or hid == HID_BACKSLASH then
+            elseif hid == HID_KEY_B then
+                if has_shift then
+                    if st.build_pane_open ~= 0 then st.build_pane_open = 0 else st.build_pane_open = 1 end
+                    recompute_visible_lines(st)
+                    st.dirty_full = 1
+                    out.action = ACTION_REPAINT
+                elseif st.build_status == BUILD_RUNNING then
+                    out.action = ACTION_STOP_BUILD
+                elseif st.tab_count > 0 then
+                    out.action = ACTION_RUN_BUILD
+                    out.aux = 0
+                end
+                return
+            elseif hid == HID_BACKSLASH then
                 if st.sidebar_open ~= 0 then st.sidebar_open = 0 else st.sidebar_open = 1 end
                 if st.tab_count > 0 then ensure_cursor_visible(st) end
                 st.dirty_full = 1
@@ -3828,12 +4256,13 @@ region text
 
     function hit_header_control(st: *const State, lx: i32, ly: i32): u8
         if ly < 8 or ly >= 36 then return CTRL_NONE end
-        // Start group: Close, [8pt HIG gap], Sidebar, Open, New, Save
+        // Start group: Close, [8pt HIG gap], Sidebar, Open, New, Save, Build/Stop
         if lx >= 6 and lx < 34 then return CTRL_CLOSE end
         if lx >= 46 and lx < 74 then return CTRL_SIDEBAR end
         if lx >= 78 and lx < 106 then return CTRL_OPEN end
         if lx >= 110 and lx < 138 then return CTRL_NEW end
         if st.tab_count > 0 and lx >= 142 and lx < 170 then return CTRL_SAVE end
+        if (st.tab_count > 0 or st.build_status == BUILD_RUNNING) and lx >= 174 and lx < 202 then return CTRL_BUILD end
         // End group: Maximize, Settings Menu, Find, conditional Preview
         if lx >= st.log_w - 34 and lx < st.log_w - 6 then return CTRL_MAXIMIZE end
         if lx >= st.log_w - 66 and lx < st.log_w - 38 then return CTRL_MENU end
@@ -4139,7 +4568,7 @@ region text
         if tab.line_count <= st.visible_lines then return false end
         local sc: u32 = st.scale_q16
         local body_y: i32 = math.scale_q16(editor_top_pt(st), sc)
-        local body_h: i32 = st.native_h - body_y - st.status_h_px
+        local body_h: i32 = st.native_h - body_y - st.status_h_px - build_pane_h_px(st)
         local top_px: i32 = body_y + math.scale_q16(4, sc)
         local track_h: i32 = body_h - math.scale_q16(8, sc)
         if track_h < 32 then return false end
@@ -4345,12 +4774,14 @@ region text
         local sw: i32 = sidebar_cur_w_pt(st)
         local pw: i32 = preview_cur_w_pt(st)
         local ed_top: i32 = editor_top_pt(st)
-        local ed_bot: i32 = st.log_h - STATUS_HEIGHT_PT
+        local status_top: i32 = st.log_h - STATUS_HEIGHT_PT
+        local bp_h: i32 = build_pane_h_pt(st)
+        local ed_bot: i32 = status_top - bp_h
         local ed_right: i32 = st.log_w - pw
 
         if kind == (proto.POINTER_LEAVE as u32) then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
-            if st.sb_hover ~= 0 or st.ctrl_hover ~= CTRL_NONE or st.ctrl_inside ~= 0 or st.tree_hover ~= -1 or st.tab_hover ~= 0 or st.status_hover ~= 0 or st.welcome_hover ~= -1 or st.preview_footer_hot ~= 0 then
+            if st.sb_hover ~= 0 or st.ctrl_hover ~= CTRL_NONE or st.ctrl_inside ~= 0 or st.tree_hover ~= -1 or st.tab_hover ~= 0 or st.status_hover ~= 0 or st.welcome_hover ~= -1 or st.preview_footer_hot ~= 0 or st.build_hover_row ~= -1 or st.build_close_hot ~= 0 then
                 st.sb_hover = 0
                 st.ctrl_hover = CTRL_NONE
                 st.ctrl_inside = 0
@@ -4359,6 +4790,8 @@ region text
                 st.status_hover = 0
                 st.welcome_hover = -1
                 st.preview_footer_hot = 0
+                st.build_hover_row = -1
+                st.build_close_hot = 0
                 st.dirty_full = 1
                 out.action = ACTION_REPAINT
             end
@@ -4380,7 +4813,27 @@ region text
                 return
             end
             if dy == 0 then return end
-            if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT and ly < ed_bot then
+            // Scroll Build Output pane when pointer is inside it
+            if bp_h > 0 and lx >= sw and ly >= ed_bot + BUILD_HDR_H_PT and ly < status_top then
+                local btot: u32 = 0
+                if st.build_line_count > st.build_line_first then
+                    btot = st.build_line_count - st.build_line_first
+                end
+                local bvis: u32 = build_vis_rows(st)
+                local bmax: u32 = 0
+                if btot > bvis then bmax = btot - bvis end
+                local cur_bs: i32 = st.build_scroll as i32
+                if dy > 0 then cur_bs += 3 else cur_bs -= 3 end
+                if cur_bs < 0 then cur_bs = 0 end
+                if (cur_bs as u32) > bmax then cur_bs = bmax as i32 end
+                if (cur_bs as u32) ~= st.build_scroll then
+                    st.build_scroll = cur_bs as u32
+                    st.dirty_body = 1
+                    out.action = ACTION_REPAINT
+                end
+                return
+            end
+            if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT and ly < status_top then
                 local max_tr: u32 = tree_max_scroll(st)
                 motion.scroller_set_bounds(&st.tree_scroller, 0, (max_tr as i32) * 256)
                 local delta_t: i32 = motion.wheel_delta_q8(dy, 2, 256)
@@ -4406,7 +4859,7 @@ region text
         end
 
         // Dynamic cursor shape
-        local on_side_split: bool = (sw > 0 and lx >= sw - 3 and lx <= sw + 3 and ly >= HEADER_HEIGHT_PT and ly < ed_bot)
+        local on_side_split: bool = (sw > 0 and lx >= sw - 3 and lx <= sw + 3 and ly >= HEADER_HEIGHT_PT and ly < status_top)
         local on_prev_split: bool = (pw > 0 and lx >= ed_right - 3 and lx <= ed_right + 3 and ly >= ed_top and ly < ed_bot)
         local in_sb_zone: bool = false
         local on_vex_err_foot: bool = false
@@ -4415,12 +4868,40 @@ region text
             in_sb_zone = (tab_c.line_count > st.visible_lines and lx >= ed_right - 14 and lx < ed_right and ly >= ed_top and ly < ed_bot)
             on_vex_err_foot = (pw > 0 and tab_c.vex_diag_err ~= 0 and tab_c.vex_diag_line > 0 and lx >= ed_right and lx < st.log_w and ly >= ed_bot - 28 and ly < ed_bot)
         end
+        // Build Output pane hover hit-testing (close button & clickable diagnostics)
+        local new_bclose: u8 = 0
+        local new_bhover: i32 = -1
+        if bp_h > 0 and lx >= sw and lx < st.log_w and ly >= ed_bot and ly < status_top then
+            if ly < ed_bot + BUILD_HDR_H_PT then
+                if lx >= st.log_w - 28 and lx < st.log_w - 4 then
+                    new_bclose = 1
+                end
+            elseif ly >= ed_bot + BUILD_HDR_H_PT + 4 then
+                local btot_h: u32 = 0
+                if st.build_line_count > st.build_line_first then
+                    btot_h = st.build_line_count - st.build_line_first
+                end
+                local rel_by: i32 = ly - (ed_bot + BUILD_HDR_H_PT + 4)
+                local brow: u32 = st.build_scroll + (math.divide_unsigned_64(rel_by as u64, BUILD_ROW_H_PT as u64) as u32)
+                if brow < btot_h then
+                    local hbuf: [256]u8
+                    local hlen: u32 = build_line_extract(st, brow, &hbuf[0], 255)
+                    local hf0: u32 = 0
+                    local hfl: u32 = 0
+                    local hln: u32 = 0
+                    local hcl: u32 = 0
+                    if hlen > 0 and parse_diag_from_line(&hbuf[0], hlen, &hf0, &hfl, &hln, &hcl) then
+                        new_bhover = brow as i32
+                    end
+                end
+            end
+        end
         local is_sb_drag: bool = ((st.sb_anim.flags & (motion.SB_FLAG_DRAGGING as u32)) ~= 0)
         if st.popover_mode ~= POP_NONE or is_sb_drag or in_sb_zone then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
         elseif st.sidebar_drag ~= 0 or st.preview_drag ~= 0 or on_side_split or on_prev_split then
             st.desired_cursor = proto.CURSOR_EW_RESIZE as u32
-        elseif on_vex_err_foot then
+        elseif on_vex_err_foot or new_bclose ~= 0 or new_bhover >= 0 then
             st.desired_cursor = proto.CURSOR_POINTER as u32
         elseif st.tab_count > 0 and ly >= ed_top and ly < ed_bot and math.scale_q16(lx, st.scale_q16) >= math.scale_q16(sw, st.scale_q16) + st.gutter_w_px and lx < ed_right then
             st.desired_cursor = proto.CURSOR_TEXT as u32
@@ -4542,7 +5023,7 @@ region text
                 changed = true
             end
             local new_th: i32 = -1
-            if sw > 0 and lx < sw - 3 and ly >= HEADER_HEIGHT_PT + 28 and ly < ed_bot then
+            if sw > 0 and lx < sw - 3 and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
                 local tpos_q8: i32 = st.tree_scroller.pos_q8
                 if tpos_q8 < 0 then tpos_q8 = 0 end
                 local base_tr: u32 = (tpos_q8 >> 8) as u32
@@ -4555,6 +5036,16 @@ region text
             end
             if new_th ~= st.tree_hover then
                 st.tree_hover = new_th
+                st.dirty_body = 1
+                changed = true
+            end
+            if new_bhover ~= st.build_hover_row then
+                st.build_hover_row = new_bhover
+                st.dirty_body = 1
+                changed = true
+            end
+            if new_bclose ~= st.build_close_hot then
+                st.build_close_hot = new_bclose
                 st.dirty_body = 1
                 changed = true
             end
@@ -4642,7 +5133,7 @@ region text
             end
 
             // Sidebar file click
-            if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT + 28 and ly < ed_bot then
+            if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
                 local tpos_q8: i32 = st.tree_scroller.pos_q8
                 if tpos_q8 < 0 then tpos_q8 = 0 end
                 local base_tr: u32 = (tpos_q8 >> 8) as u32
@@ -4654,6 +5145,21 @@ region text
                 if idx < st.tree_count and st.tree[idx].is_dir == 0 then
                     out.action = ACTION_OPEN_TREE_FILE
                     out.aux = idx
+                end
+                return
+            end
+
+            // Build Output pane click (header close '×' or clickable diagnostic line)
+            if bp_h > 0 and lx >= sw and lx < st.log_w and ly >= ed_bot and ly < status_top then
+                if new_bclose ~= 0 then
+                    st.build_pane_open = 0
+                    st.build_close_hot = 0
+                    st.build_hover_row = -1
+                    recompute_visible_lines(st)
+                    st.dirty_full = 1
+                    out.action = ACTION_REPAINT
+                elseif new_bhover >= 0 then
+                    handle_build_diag_click(st, new_bhover as u32, out)
                 end
                 return
             end
@@ -4962,6 +5468,16 @@ region text
                             else
                                 out.action = ACTION_SAVE
                             end
+                        else
+                            out.action = ACTION_REPAINT
+                        end
+                        return
+                    elseif pressed == CTRL_BUILD then
+                        if st.build_status == BUILD_RUNNING then
+                            out.action = ACTION_STOP_BUILD
+                        elseif st.tab_count > 0 then
+                            out.action = ACTION_RUN_BUILD
+                            out.aux = 0
                         else
                             out.action = ACTION_REPAINT
                         end
@@ -5456,6 +5972,36 @@ region text
             fl.x = x_save; fl.fg = save_fg; draw_label(surf_dst, res, &fl, "S", 1)
         end
 
+        // 5b. Build / Stop button (174..202)
+        if st.tab_count > 0 or st.build_status == BUILD_RUNNING then
+            local x_bld: i32 = math.scale_q16(174, sc)
+            local is_running: bool = (st.build_status == BUILD_RUNNING)
+            if is_running or st.ctrl_hover == CTRL_BUILD or (st.ctrl_press == CTRL_BUILD and st.ctrl_inside ~= 0) then
+                br.x = x_bld; br.rad = rad4
+                paint_hb_pill(surf_dst, &br, dark, is_running or (st.ctrl_press == CTRL_BUILD and st.ctrl_inside ~= 0))
+            end
+            ib.x = x_bld + ((btn_sz - icon_sz) >> 1)
+            if is_running then
+                ib.tint = tc.tok_error
+                if not draw_icon(surf_dst, res, "media-playback-stop-symbolic", 28, &ib) then
+                    local sq: surf.RoundedBoxSpec
+                    local ssz: i32 = math.scale_q16_min1(9, sc)
+                    sq.x = x_bld + ((btn_sz - ssz) >> 1)
+                    sq.y = btn_y + ((btn_sz - ssz) >> 1)
+                    sq.width = ssz; sq.height = ssz
+                    sq.radius_px = math.scale_q16_min1(2, sc); sq._pad = 0
+                    sq.fill_top = tc.tok_error; sq.fill_bottom = tc.tok_error
+                    sq.border_color = 0; sq.highlight_color = 0
+                    surf.draw_rounded_box(surf_dst, &sq)
+                end
+            else
+                ib.tint = tc.hb_fg
+                if not draw_icon(surf_dst, res, "media-playback-start-symbolic", 29, &ib) then
+                    fl.x = x_bld; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, ">", 1)
+                end
+            end
+        end
+
         // ---- End Group: [Preview (.vex only)][Find][Settings][Maximize] ----
         // 6. Maximize (log_w - 34 .. log_w - 6)
         local x_max: i32 = math.scale_q16(st.log_w - 34, sc)
@@ -5554,7 +6100,7 @@ region text
         end
 
         // ---- Center: 2-line Document Title + Folder Subtitle (or single-line "Code" at 0 tabs) ----
-        local title_l: i32 = math.scale_q16(178, sc)
+        local title_l: i32 = math.scale_q16(210, sc)
         local title_r: i32 = math.scale_q16(right_lim_pt - 6, sc)
         if title_r > title_l + 24 then
             blit.set_clip(surf_dst, title_l, 0, title_r, hh)
@@ -6724,7 +7270,7 @@ region text
         local sc: u32 = st.scale_q16
         local sw: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
         local top_px: i32 = math.scale_q16(editor_top_pt(st), sc)
-        local bh: i32 = st.native_h - top_px - st.status_h_px
+        local bh: i32 = st.native_h - top_px - st.status_h_px - build_pane_h_px(st)
         local cw: i32 = st.native_w - sw
         if bh <= 0 or cw <= 0 then return end
 
@@ -6826,7 +7372,7 @@ region text
         local pw: i32 = math.scale_q16(pw_pt, sc)
         local px: i32 = st.native_w - pw
         local py: i32 = math.scale_q16(editor_top_pt(st), sc)
-        local ph: i32 = st.native_h - py - st.status_h_px
+        local ph: i32 = st.native_h - py - st.status_h_px - build_pane_h_px(st)
         if ph <= 40 then return end
         local sep: i32 = math.scale_q16_min1(1, sc)
         local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
@@ -7839,6 +8385,7 @@ region text
                 paint_path_bar(st, surf_dst, res, tc)
             end
             paint_welcome(st, surf_dst, res, tc)
+            paint_build_pane(st, surf_dst, res, tc)
             return
         end
 
@@ -7858,9 +8405,10 @@ region text
         local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
         local pw: i32 = math.scale_q16(preview_cur_w_pt(st), sc)
         local body_y: i32 = math.scale_q16(editor_top_pt(st), sc)
-        local body_h: i32 = st.native_h - body_y - st.status_h_px
+        local body_h: i32 = st.native_h - body_y - st.status_h_px - build_pane_h_px(st)
         local ed_r: i32 = st.native_w - pw
         if body_h <= 0 or ed_r <= sx then
+            paint_build_pane(st, surf_dst, res, tc)
             return
         end
 
@@ -8075,6 +8623,173 @@ region text
 
         // Right-edge overlay vertical scrollbar inside editor viewport
         paint_editor_scrollbar(st, surf_dst, tc, ed_r)
+        blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
+
+        // Collapsible bottom Build Output pane (when open)
+        paint_build_pane(st, surf_dst, res, tc)
+    end
+
+    function paint_build_pane(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+        local bp_pt: i32 = build_pane_h_pt(st)
+        if bp_pt <= 0 then return end
+        local sc: u32 = st.scale_q16
+        local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
+        local bp_h: i32 = build_pane_h_px(st)
+        local bp_y: i32 = st.native_h - st.status_h_px - bp_h
+        local bp_w: i32 = st.native_w - sx
+        if bp_w <= 20 or bp_h <= 20 then return end
+        local sep: i32 = math.scale_q16_min1(1, sc)
+        local hdr_h: i32 = math.scale_q16_min1(BUILD_HDR_H_PT, sc)
+        local row_h: i32 = math.scale_q16_min1(BUILD_ROW_H_PT, sc)
+
+        blit.set_clip(surf_dst, sx, bp_y, st.native_w, bp_y + bp_h)
+        // Top border + header strip + output canvas
+        blit.fill_rect(surf_dst, sx, bp_y, bp_w, sep, tc.side_sep)
+        blit.fill_rect(surf_dst, sx, bp_y + sep, bp_w, hdr_h - sep, tc.tab_bar_bg)
+        blit.fill_rect(surf_dst, sx, bp_y + hdr_h - sep, bp_w, sep, tc.side_sep)
+        blit.fill_rect(surf_dst, sx, bp_y + hdr_h, bp_w, bp_h - hdr_h, tc.canvas_bg)
+
+        // Header title: "Build Output" + active tool pill + status badge
+        local ls_h: LabelSpec
+        ls_h.face = font.FACE_SANS_SEMIBOLD as u32
+        ls_h.ppem_q6 = ((11 * sc) + 512) >> 10
+        ls_h.x = sx + math.scale_q16(10, sc)
+        ls_h.y = bp_y
+        ls_h.w = math.scale_q16(96, sc)
+        ls_h.h = hdr_h
+        ls_h.fg = tc.tab_fg
+        ls_h.align = 0
+        draw_label(surf_dst, res, &ls_h, "Build Output", 12)
+
+        local cur_x: i32 = sx + math.scale_q16(104, sc)
+        if st.build_tool == BUILD_TOOL_SAPPHIRE then
+            ls_h.face = font.FACE_MONO_REGULAR as u32
+            ls_h.x = cur_x
+            ls_h.w = math.scale_q16(72, sc)
+            ls_h.fg = tc.tab_fg_dim
+            draw_label(surf_dst, res, &ls_h, "sapphire", 8)
+            cur_x += math.scale_q16(76, sc)
+        elseif st.build_tool == BUILD_TOOL_HYDRO then
+            ls_h.face = font.FACE_MONO_REGULAR as u32
+            ls_h.x = cur_x
+            ls_h.w = math.scale_q16(52, sc)
+            ls_h.fg = tc.tab_fg_dim
+            draw_label(surf_dst, res, &ls_h, "hydro", 5)
+            cur_x += math.scale_q16(56, sc)
+        end
+
+        // Status badge pill (Running... / Passed / Failed)
+        if st.build_status ~= BUILD_IDLE then
+            local badge_bg: u32 = resolve_accent(st, color.SHADE_500 as u32)
+            local badge_w: i32 = math.scale_q16(66, sc)
+            if st.build_status == BUILD_PASSED then
+                if tc.dark ~= 0 then badge_bg = 0xFF3A944A else badge_bg = 0xFF28853A end
+                badge_w = math.scale_q16(56, sc)
+            elseif st.build_status == BUILD_FAILED then
+                badge_bg = tc.tok_error
+                badge_w = math.scale_q16(52, sc)
+            end
+            local badge_h: i32 = math.scale_q16_min1(18, sc)
+            local badge_y: i32 = bp_y + ((hdr_h - badge_h) >> 1)
+            local bpill: surf.RoundedBoxSpec
+            bpill.x = cur_x; bpill.y = badge_y; bpill.width = badge_w; bpill.height = badge_h
+            bpill.radius_px = math.scale_q16_min1(9, sc); bpill._pad = 0
+            bpill.fill_top = badge_bg; bpill.fill_bottom = badge_bg
+            bpill.border_color = 0; bpill.highlight_color = 0
+            surf.draw_rounded_box(surf_dst, &bpill)
+
+            ls_h.face = font.FACE_SANS_SEMIBOLD as u32
+            ls_h.ppem_q6 = ((10 * sc) + 512) >> 10
+            ls_h.x = cur_x; ls_h.y = badge_y; ls_h.w = badge_w; ls_h.h = badge_h
+            ls_h.fg = color.contrast_ink(badge_bg)
+            ls_h.align = 1
+            if st.build_status == BUILD_RUNNING then
+                draw_label(surf_dst, res, &ls_h, "Running...", 10)
+            elseif st.build_status == BUILD_PASSED then
+                draw_label(surf_dst, res, &ls_h, "Passed", 6)
+            else
+                draw_label(surf_dst, res, &ls_h, "Failed", 6)
+            end
+        end
+
+        // Close '×' button on right of header strip
+        local cb_sz: i32 = math.scale_q16_min1(20, sc)
+        local cb_x: i32 = st.native_w - math.scale_q16(26, sc)
+        local cb_y: i32 = bp_y + ((hdr_h - cb_sz) >> 1)
+        if st.build_close_hot ~= 0 then
+            local cbox: surf.RoundedBoxSpec
+            cbox.x = cb_x; cbox.y = cb_y; cbox.width = cb_sz; cbox.height = cb_sz
+            cbox.radius_px = math.scale_q16_min1(4, sc); cbox._pad = 0
+            if tc.dark ~= 0 then cbox.fill_top = 0x24FFFFFF else cbox.fill_top = 0x1A000000 end
+            cbox.fill_bottom = cbox.fill_top; cbox.border_color = 0; cbox.highlight_color = 0
+            surf.draw_rounded_box(surf_dst, &cbox)
+        end
+        ls_h.face = font.FACE_SANS_SEMIBOLD as u32
+        ls_h.ppem_q6 = ((12 * sc) + 512) >> 10
+        ls_h.x = cb_x; ls_h.y = cb_y; ls_h.w = cb_sz; ls_h.h = cb_sz
+        ls_h.fg = tc.tab_fg; ls_h.align = 1
+        draw_label(surf_dst, res, &ls_h, "x", 1)
+
+        // Scrollable monospace output lines with semantic color coding & diagnostic hover highlight
+        local out_y: i32 = bp_y + hdr_h + math.scale_q16(4, sc)
+        local out_x: i32 = sx + math.scale_q16(10, sc)
+        local total: u32 = 0
+        if st.build_line_count > st.build_line_first then
+            total = st.build_line_count - st.build_line_first
+        end
+        if total == 0 then
+            ls_h.face = font.FACE_SANS_REGULAR as u32
+            ls_h.ppem_q6 = ((11 * sc) + 512) >> 10
+            ls_h.x = out_x; ls_h.y = out_y; ls_h.w = bp_w - math.scale_q16(20, sc); ls_h.h = row_h
+            ls_h.fg = tc.tab_fg_dim; ls_h.align = 0
+            draw_label(surf_dst, res, &ls_h, "Press Ctrl+B to build or Ctrl+F7 to check contracts.", 52)
+            blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
+            return
+        end
+
+        local ok_col: u32 = 0xFF28853A
+        local warn_col: u32 = 0xFFB87000
+        local hov_bg: u32 = 0x163689E6
+        if tc.dark ~= 0 then
+            ok_col = 0xFF68B723
+            warn_col = 0xFFF9C440
+            hov_bg = 0x2664BAFF
+        end
+
+        local lbuf: [256]u8
+        local vis: u32 = build_vis_rows(st) + 1
+        local r: u32 = 0
+        while r < vis do
+            local idx: u32 = st.build_scroll + r
+            if idx >= total then break end
+            local ry: i32 = out_y + ((r as i32) * row_h)
+            if ry >= bp_y + bp_h then break end
+            if (idx as i32) == st.build_hover_row then
+                blit.fill_rect(surf_dst, sx + math.scale_q16(4, sc), ry, bp_w - math.scale_q16(8, sc), row_h, hov_bg)
+            end
+            local llen: u32 = build_line_extract(st, idx, &lbuf[0], 255)
+            if llen > 0 and (res.fonts as u64) ~= 0 then
+                local fg: u32 = tc.canvas_fg
+                if line_contains(&lbuf[0], llen, "error:", 6) or line_contains(&lbuf[0], llen, "[VIOLATED]", 10) or line_contains(&lbuf[0], llen, "failed", 6) then
+                    fg = tc.tok_error
+                elseif line_contains(&lbuf[0], llen, "[PROVEN]", 8) or line_contains(&lbuf[0], llen, "succeeded", 9) then
+                    fg = ok_col
+                elseif line_contains(&lbuf[0], llen, "warning:", 8) then
+                    fg = warn_col
+                end
+                local dp_b: font.DrawParams
+                dp_b.face = font.FACE_MONO_REGULAR as u32
+                dp_b.ppem_q6 = ((9 * sc) + 512) >> 10
+                dp_b.x_q6 = out_x << 6
+                dp_b.base_y = ry + math.scale_q16(12, sc)
+                dp_b.fg_argb = fg
+                dp_b.flags = font.FLAG_LCD_RGB as u32
+                dp_b.cell_w = 0
+                dp_b._pad = 0
+                font.draw_text(res.fonts, surf_dst, &dp_b, &lbuf[0], llen as u64)
+            end
+            r += 1
+        end
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 

@@ -9,6 +9,8 @@
 import "l0/types.asm" as typ
 import "l0/mm_types.asm" as mm
 import "l0/ipc_types.asm" as ipc
+import "l0/sys_types.asm" as st
+import "l0/trap_types.asm" as tt
 import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "std/mem.asm" as mem
@@ -166,15 +168,79 @@ contract open_path_file
     stack_net 0
 end
 
-contract dispatch_outcome
+contract close_handle_if_valid
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 128
+    stack_net 0
+end
+
+contract load_sealed_exe_from_gfs
     inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 6656
+    stack_net 0
+end
+
+contract build_args_vmo
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract build_cleanup_handles
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 256
+    stack_net 0
+end
+
+contract stop_build
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract drain_build_stream
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract on_build_proc_terminated
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract start_build
+    inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
     stack_max 9216
     stack_net 0
 end
 
-contract handle_window_event
+contract open_diag_file
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract dispatch_outcome
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
@@ -182,16 +248,36 @@ contract handle_window_event
     stack_net 0
 end
 
+contract handle_window_event
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 11264
+    stack_net 0
+end
+
 // ============================================================================
 // Constants & Runtime State Layout
 // ============================================================================
 
-HANDLE_STORAGE_DIR = (1 << 16) | 8
-KEY_WINDOW         = 1
-KEY_ANIM_TIMER     = 2
-ANIM_FRAME_NS      = 16000000
-FONT_CACHE_BYTES   = 262144                 // >= font.MIN_CACHE_BYTES (192,512 B)
-VEC_SCRATCH_BYTES  = 2097152                // 2 MiB VEX v1 Retina live preview & icon rasterizer scratch
+HANDLE_STORAGE_DIR  = (1 << 16) | 8
+KEY_WINDOW          = 1
+KEY_ANIM_TIMER      = 2
+KEY_BUILD_STREAM    = 3
+KEY_BUILD_PROC      = 4
+ANIM_FRAME_NS       = 16000000
+FONT_CACHE_BYTES    = 262144                // >= font.MIN_CACHE_BYTES (192,512 B)
+VEC_SCRATCH_BYTES   = 2097152               // 2 MiB VEX v1 Retina live preview & icon rasterizer scratch
+BUILD_MEM_LIMIT     = 67108864              // 64 MiB isolated compiler child Job quota
+BUILD_MAX_HANDLES   = 32
+BUILD_STACK_BYTES   = 262144                // 256 KiB stack for sapphire.exe / hydro.exe
+BUILD_STREAM_CAP    = 16384                 // 16 KiB stdout/stderr ByteStream
+BUILD_MAX_IMG_BYTES = 16777216              // 16 MiB hard cap per EXE1 compiler image
+GFS_RIGHTS_RO       = typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT | typ.RIGHT_ENUMERATE
+GFS_RIGHTS_RW       = GFS_RIGHTS_RO | typ.RIGHT_WRITE | typ.RIGHT_FLUSH
+CHAN_IPC_RIGHTS     = typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT | typ.RIGHT_INSPECT | typ.RIGHT_TRANSFER
+STREAM_WR_RIGHTS    = typ.RIGHT_WRITE | typ.RIGHT_WAIT | typ.RIGHT_INSPECT
+VMO_RO_RIGHTS       = typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
 
 struct RuntimeState, layout=c
     pool:             rt.SurfacePool        // +0x000 (368 B: backing VmObj, old pool, native_w/h, cursor, frame pacing, prev_dirty_rects)
@@ -209,8 +295,13 @@ struct RuntimeState, layout=c
     custom_font_va:   u64                   // +0x1B8
     custom_font_mlen: u64                   // +0x1C0
     anim_timer:       rt.AnimTimer          // +0x1C8 (24 B)
+    build_job_h:      u64                   // +0x1E0  isolated child Job for sapphire.exe / hydro.exe
+    build_proc_h:     u64                   // +0x1E8  in-flight compiler Proc bound to port_h (KEY_BUILD_PROC)
+    build_stream_rx:  u64                   // +0x1F0  ByteStream read-end bound to port_h (KEY_BUILD_STREAM)
+    build_active:     u32                   // +0x1F8  1 while compiler child is running
+    build_pad:        u32                   // +0x1FC
 end
-assert RuntimeState.SIZE == 0x1E0
+assert RuntimeState.SIZE == 0x200
 assert RuntimeState.ALIGN == 8
 
 // ============================================================================
@@ -226,12 +317,43 @@ STR_RO_FILE_LEN    = 25
 STR_RO_DIR_LEN     = 16
 STR_CUT_LIM_LEN    = 28
 STR_COPY_LIM_LEN   = 30
-STR_OPENED_DIR_LEN = 13
+STR_OPENED_DIR_LEN  = 13
+STR_BLD_UNSUP_LEN   = 36
+STR_BLD_NOSAVE_LEN  = 25
+STR_BLD_ERR_LEN     = 26
+STR_BLD_NOTOOL_LEN  = 31
 
 region rodata, alloc, align=8
     str_init_title:   byte "startup.lua - Code", 0
     str_app_id:       byte "ruby.code", 0
     str_home_dir:     byte "Home", 0
+    str_temp_dir:     byte "Temp", 0
+    str_std_dir:      byte "System/Toolchain/std", 0
+    str_sapphire_exe: byte "System/Toolchain/sapphire.exe", 0
+    str_hydro_exe:    byte "System/Toolchain/hydro.exe", 0
+    str_tc_sapphire:  byte "sapphire", 0
+    str_tc_hydro:     byte "hydro", 0
+    str_tc_build:     byte "build", 0
+    str_tc_check:     byte "check", 0
+    str_tc_compile:   byte "compile", 0
+    str_tc_emit:      byte "--emit", 0
+    str_tc_exe:       byte "exe", 0
+    str_tc_contracts: byte "--contracts", 0
+    str_tc_target:    byte "--target", 0
+    str_tc_both_tgt:  byte "sysv_x64,aapcs64", 0
+if_arch x86
+    str_tc_host_tgt:  byte "sysv_x64", 0
+    TC_HOST_TGT_LEN   = 9
+elseif_arch aarch64
+    str_tc_host_tgt:  byte "aapcs64", 0
+    TC_HOST_TGT_LEN   = 8
+end
+    str_tc_tflag:     byte "-t", 0
+    str_tc_portable:  byte "portable", 0
+    str_tc_oflag:     byte "-o", 0
+    str_ext_exe:      byte ".exe", 0
+    str_ext_asm:      byte ".asm", 0
+    str_bld_proc_nm:  byte "code-build", 0
     str_home_lbl:     byte "/Home", 0
     str_settings_dir: byte "Settings", 0
     str_settings_lbl: byte "/Settings", 0
@@ -267,6 +389,18 @@ region rodata, alloc, align=8
     str_opened_dir:   byte "Opened folder"
     assert $ - str_opened_dir == STR_OPENED_DIR_LEN
     byte 0
+    str_bld_unsup:    byte "Build supports .asm and .hydro files"
+    assert $ - str_bld_unsup == STR_BLD_UNSUP_LEN
+    byte 0
+    str_bld_nosave:   byte "Save file before building"
+    assert $ - str_bld_nosave == STR_BLD_NOSAVE_LEN
+    byte 0
+    str_bld_err:      byte "Could not start build task"
+    assert $ - str_bld_err == STR_BLD_ERR_LEN
+    byte 0
+    str_bld_notool:   byte "Toolchain binary not found (RO)"
+    assert $ - str_bld_notool == STR_BLD_NOTOOL_LEN
+    byte 0
 
     emit unicode.rodata
     emit deflate.rodata
@@ -296,6 +430,8 @@ region bss, write, nobits, align=16
     clip_buf:        reserve u8[1024]
     dir_list_buf:    reserve u8[3840]
     path_scratch:    reserve u8[256]
+    build_ring_buf:  reserve u8[core.BUILD_RING_CAP]
+    build_rx_buf:    reserve u8[2048]
 end
 
 // ============================================================================
@@ -1449,6 +1585,1171 @@ region text, exec, align=16
             ret
         end
 
+    // close_handle_if_valid(arg0=handle)
+    align 4
+    close_handle_if_valid:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            if a0 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                a1 := a0
+                a0 = sc.SYS_HANDLE_CLOSE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // load_sealed_exe_from_gfs(arg0=path_ptr, arg1=path_len, arg2=out_vmo) -> ret0=err
+    // Opens an EXE1 image from GFS, copies to a fresh anonymous VmObj, and seals with VMO_F_SEALED_EXEC.
+    align 4
+    load_sealed_exe_from_gfs:
+        do
+            let out_p @ abi.s0, fvmo @ abi.s1, src_va @ abi.s2, exec_vmo @ abi.s3, dst_va @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(aln: u64, fsize: u64, vtmp: u64, err_st: i64, oinfo: u8[sproto.ObjectInfo.SIZE]), align 16
+                out_p := a2
+                fvmo = 0
+                src_va = 0
+                exec_vmo = 0
+                dst_va = 0
+                t0 = 0
+                mem64[stack + frame.aln] = t0
+                mem64[out_p] = t0
+                movi @t0, err.ERR_INVAL
+                mem64[stack + frame.err_st] = t0
+
+                a3 := a0
+                a4 := a1
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                addr_stack @a5, frame.oinfo
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    mem64[stack + frame.err_st] = r0
+                    goto .fail
+                end
+
+                addr_stack @t0, frame.oinfo
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 ~= sproto.OBJECT_KIND_FILE then
+                    goto .fail
+                end
+                t1 = mem64[t0 + sproto.ObjectInfo.size_bytes]
+                if t1 <u 64 then
+                    goto .fail
+                end
+                movi @a4, BUILD_MAX_IMG_BYTES
+                if t1 >u a4 then
+                    movi @t0, err.ERR_RANGE
+                    mem64[stack + frame.err_st] = t0
+                    goto .fail
+                end
+                mem64[stack + frame.fsize] = t1
+
+                // Align up to 4 KiB page size
+                t1 += 4095
+                movi @t0, typ.PAGE_MASK
+                t1 &= t0
+                mem64[stack + frame.aln] = t1
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                addr_stack @t1, frame.oinfo
+                a2 = mem64[t1 + sproto.ObjectInfo.object_id]
+                addr_stack @a3, frame.vtmp
+                invoke storage.map_file_as_memory
+                if r0 ~= err.OK then
+                    mem64[stack + frame.err_st] = r0
+                    goto .fail
+                end
+                fvmo = mem64[stack + frame.vtmp]
+
+                movi @a0, proto.HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := fvmo
+                a3 = 0
+                a4 = mem64[stack + frame.aln]
+                a5 = mm.VM_PROT_READ
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    mem64[stack + frame.err_st] = r1
+                    goto .fail
+                end
+                src_va := r0
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, proto.HANDLE_SELF_JOB
+                a2 = mem64[stack + frame.aln]
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    mem64[stack + frame.err_st] = r1
+                    goto .fail
+                end
+                exec_vmo := r0
+
+                movi @a0, proto.HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := exec_vmo
+                a3 = 0
+                a4 = mem64[stack + frame.aln]
+                a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    mem64[stack + frame.err_st] = r1
+                    goto .fail
+                end
+                dst_va := r0
+
+                a0 := dst_va
+                a1 := src_va
+                a2 = mem64[stack + frame.fsize]
+                invoke mem.copy
+
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, proto.HANDLE_SELF_SPACE
+                a2 := dst_va
+                a3 = mem64[stack + frame.aln]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                dst_va = 0
+
+                a0 := fvmo
+                a1 := src_va
+                a2 = mem64[stack + frame.aln]
+                invoke rt.free_vmo
+                fvmo = 0
+                src_va = 0
+
+                a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                a1 := exec_vmo
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    mem64[stack + frame.err_st] = r1
+                    goto .fail
+                end
+
+                mem64[out_p] = exec_vmo
+                r0 = err.OK
+                goto .done
+
+            .fail:
+                a0 := exec_vmo
+                a1 := dst_va
+                a2 = mem64[stack + frame.aln]
+                invoke rt.free_vmo
+                a0 := fvmo
+                a1 := src_va
+                a2 = mem64[stack + frame.aln]
+                invoke rt.free_vmo
+                r0 = mem64[stack + frame.err_st]
+            .done:
+            end
+            ret
+        end
+
+    // build_args_vmo(arg0=mode(0=sapphire build, 1=sapphire check, 2=hydro compile), arg1=leaf_p, arg2=leaf_n, arg3=out_vmo) -> ret0=err
+    // Builds sealed RO 4 KiB H_TC_ARGS_VMO (u64 argc + NUL-packed UTF-8 argv strings).
+    align 4
+    build_args_vmo:
+        do
+            let mode @ abi.s0, leaf_p @ abi.s1, leaf_n @ abi.s2, vmo_h @ abi.s3, va @ abi.s4, off @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(out_p: u64, stem_n: u64, err_st: i64), align 16
+                mode := a0
+                leaf_p := a1
+                leaf_n := a2
+                mem64[stack + frame.out_p] = a3
+                vmo_h = 0
+                va = 0
+                t0 = 0
+                mem64[a3] = t0
+
+                if leaf_n == 0 then
+                    movi @r0, err.ERR_INVAL
+                    goto .done
+                end
+                if leaf_n >u 240 then
+                    movi @r0, err.ERR_RANGE
+                    goto .done
+                end
+
+                // Compute stem length by stripping last '.' extension
+                t0 := leaf_n
+                t1 := leaf_n
+                while t0 >u 0 do
+                    t0 -= 1
+                    a0 = mem8[leaf_p + t0]
+                    if a0 == '.' then
+                        if t0 >u 0 then
+                            t1 := t0
+                        end
+                        break
+                    end
+                end
+                mem64[stack + frame.stem_n] = t1
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, proto.HANDLE_SELF_JOB
+                movi @a2, typ.PAGE_SIZE
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    r0 := r1
+                    goto .done
+                end
+                vmo_h := r0
+
+                movi @a0, proto.HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := vmo_h
+                a3 = 0
+                movi @a4, typ.PAGE_SIZE
+                a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    mem64[stack + frame.err_st] = r1
+                    goto .fail
+                end
+                va := r0
+                off = 8
+
+                if mode == 0 then
+                    // ["sapphire", "build", "--emit", "exe", "--target", <host>, "-o", "<stem>.exe", "<leaf>"]
+                    t0 = 9
+                    mem64[va] = t0
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_sapphire
+                    a2 = 9
+                    invoke mem.copy
+                    off += 9
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_build
+                    a2 = 6
+                    invoke mem.copy
+                    off += 6
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_emit
+                    a2 = 7
+                    invoke mem.copy
+                    off += 7
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_exe
+                    a2 = 4
+                    invoke mem.copy
+                    off += 4
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_target
+                    a2 = 9
+                    invoke mem.copy
+                    off += 9
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_host_tgt
+                    movi @a2, TC_HOST_TGT_LEN
+                    invoke mem.copy
+                    off += TC_HOST_TGT_LEN
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_oflag
+                    a2 = 3
+                    invoke mem.copy
+                    off += 3
+
+                    // "<stem>.exe\0"
+                    t1 = mem64[stack + frame.stem_n]
+                    a0 := va
+                    a0 += off
+                    a1 := leaf_p
+                    a2 := t1
+                    invoke mem.copy
+                    t1 = mem64[stack + frame.stem_n]
+                    off += t1
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_ext_exe
+                    a2 = 5
+                    invoke mem.copy
+                    off += 5
+
+                    // "<leaf>\0"
+                    a0 := va
+                    a0 += off
+                    a1 := leaf_p
+                    a2 := leaf_n
+                    invoke mem.copy
+                    off += leaf_n
+                    t0 = 0
+                    mem8[va + off] = t0
+                elseif mode == 1 then
+                    // ["sapphire", "check", "--contracts", "--target", "sysv_x64,aapcs64", "<leaf>"]
+                    t0 = 6
+                    mem64[va] = t0
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_sapphire
+                    a2 = 9
+                    invoke mem.copy
+                    off += 9
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_check
+                    a2 = 6
+                    invoke mem.copy
+                    off += 6
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_contracts
+                    a2 = 12
+                    invoke mem.copy
+                    off += 12
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_target
+                    a2 = 9
+                    invoke mem.copy
+                    off += 9
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_both_tgt
+                    a2 = 17
+                    invoke mem.copy
+                    off += 17
+
+                    a0 := va
+                    a0 += off
+                    a1 := leaf_p
+                    a2 := leaf_n
+                    invoke mem.copy
+                    off += leaf_n
+                    t0 = 0
+                    mem8[va + off] = t0
+                else
+                    // ["hydro", "compile", "-t", "portable", "<leaf>", "-o", "<stem>.asm"]
+                    t0 = 7
+                    mem64[va] = t0
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_hydro
+                    a2 = 6
+                    invoke mem.copy
+                    off += 6
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_compile
+                    a2 = 8
+                    invoke mem.copy
+                    off += 8
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_tflag
+                    a2 = 3
+                    invoke mem.copy
+                    off += 3
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_portable
+                    a2 = 9
+                    invoke mem.copy
+                    off += 9
+
+                    a0 := va
+                    a0 += off
+                    a1 := leaf_p
+                    a2 := leaf_n
+                    invoke mem.copy
+                    off += leaf_n
+                    t0 = 0
+                    mem8[va + off] = t0
+                    off += 1
+
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_tc_oflag
+                    a2 = 3
+                    invoke mem.copy
+                    off += 3
+
+                    // "<stem>.asm\0"
+                    t1 = mem64[stack + frame.stem_n]
+                    a0 := va
+                    a0 += off
+                    a1 := leaf_p
+                    a2 := t1
+                    invoke mem.copy
+                    t1 = mem64[stack + frame.stem_n]
+                    off += t1
+                    a0 := va
+                    a0 += off
+                    addr @a1, str_ext_asm
+                    a2 = 5
+                    invoke mem.copy
+                end
+
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, proto.HANDLE_SELF_SPACE
+                a2 := va
+                movi @a3, typ.PAGE_SIZE
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                va = 0
+
+                t0 = mem64[stack + frame.out_p]
+                mem64[t0] = vmo_h
+                r0 = err.OK
+                goto .done
+
+            .fail:
+                a0 := vmo_h
+                a1 := va
+                movi @a2, typ.PAGE_SIZE
+                invoke rt.free_vmo
+                r0 = mem64[stack + frame.err_st]
+            .done:
+            end
+            ret
+        end
+
+    // build_cleanup_handles() — unbinds and closes build_stream_rx / build_proc_h / build_job_h (zero handle leaks)
+    align 4
+    build_cleanup_handles:
+        do
+            let h @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, align 16
+                addr @t0, rstate
+                h = mem64[t0 + RuntimeState.build_stream_rx]
+                if h ~= 0 then
+                    t1 = 0
+                    mem64[t0 + RuntimeState.build_stream_rx] = t1
+                    a1 = mem64[t0 + RuntimeState.port_h]
+                    if a1 ~= 0 then
+                        a0 = sc.SYS_PORT_BIND
+                        a2 := h
+                        a3 = 0
+                        a4 = 0
+                        a5 = ipc.PORT_BIND_UNBIND
+                        invoke usys.u_syscall5
+                    end
+                    a0 := h
+                    invoke close_handle_if_valid
+                end
+
+                addr @t0, rstate
+                h = mem64[t0 + RuntimeState.build_proc_h]
+                if h ~= 0 then
+                    t1 = 0
+                    mem64[t0 + RuntimeState.build_proc_h] = t1
+                    a1 = mem64[t0 + RuntimeState.port_h]
+                    if a1 ~= 0 then
+                        a0 = sc.SYS_PORT_BIND
+                        a2 := h
+                        a3 = 0
+                        a4 = 0
+                        a5 = ipc.PORT_BIND_UNBIND
+                        invoke usys.u_syscall5
+                    end
+                    a0 := h
+                    invoke close_handle_if_valid
+                end
+
+                addr @t0, rstate
+                h = mem64[t0 + RuntimeState.build_job_h]
+                if h ~= 0 then
+                    t1 = 0
+                    mem64[t0 + RuntimeState.build_job_h] = t1
+                    a0 := h
+                    invoke close_handle_if_valid
+                end
+
+                addr @t0, rstate
+                t1 = 0
+                mem32[t0 + RuntimeState.build_active] = t1:32
+            end
+            ret
+        end
+
+    // stop_build() — kills in-flight build_job_h via SYS_JOB_KILL, unbinds & closes all handles immediately
+    align 4
+    stop_build:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, align 16
+                addr @t0, rstate
+                a1 = mem64[t0 + RuntimeState.build_job_h]
+                if a1 ~= 0 then
+                    a0 = sc.SYS_JOB_KILL
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                invoke build_cleanup_handles
+                addr @a0, code_state
+                invoke core.build_on_stopped
+            end
+            ret
+        end
+
+    // drain_build_stream() — non-blockingly drains SYS_STREAM_READ into CodeState's bounded 64 KiB ring buffer
+    align 4
+    drain_build_stream:
+        do
+            let h @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+
+            frame save abi.lr, abi.s0, align 16
+                addr @t0, rstate
+                h = mem64[t0 + RuntimeState.build_stream_rx]
+                if h == 0 then
+                    goto .done
+                end
+
+            .read_more:
+                a0 = sc.SYS_STREAM_READ
+                a1 := h
+                addr @a2, build_rx_buf
+                movi @a3, 2048
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .done
+                end
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                if r0 == 0 then
+                    goto .done
+                end
+                a2 := r0
+                addr @a0, code_state
+                addr @a1, build_rx_buf
+                invoke core.build_append_bytes
+                goto .read_more
+
+            .done:
+            end
+            ret
+        end
+
+    // on_build_proc_terminated() — drains final output, reads exit code via SYS_PROC_FAULT_INFO, cleans up handles
+    align 4
+    on_build_proc_terminated:
+        do
+            let rc @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, locals(frec: u8[tt.FaultRecord.SIZE]), align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.build_active]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                invoke drain_build_stream
+
+                rc = -1
+                addr @t0, rstate
+                a1 = mem64[t0 + RuntimeState.build_proc_h]
+                if a1 ~= 0 then
+                    a0 = sc.SYS_PROC_FAULT_INFO
+                    addr_stack @a2, frame.frec
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    if r1 == err.OK then
+                        addr_stack @t0, frame.frec
+                        t1:32 = mem32[t0 + tt.FaultRecord.reason]
+                        if t1:32 == tt.FAULT_NONE then
+                            rc = smem32[t0 + tt.FaultRecord.exit_status]
+                        end
+                    end
+                end
+
+                invoke build_cleanup_handles
+
+                addr @a0, code_state
+                a1:32 := rc:32
+                invoke core.build_on_finished
+
+                if rc == 0 then
+                    invoke populate_file_tree
+                end
+            .done:
+            end
+            ret
+        end
+
+    // start_build(arg0=check_only) — auto-saves if dirty, spawns isolated sapphire.exe / hydro.exe child Job, binds to Port
+    align 4
+    start_build:
+        do
+            let chk @ abi.s0, ch_std @ abi.s1, ch_src @ abi.s2, ch_out @ abi.s3, sjob_h @ abi.s4, proc_h @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(plen32: u32, tool: u32, mode: u32, pad0: u32, pptr: u64, plen: u64, par_p: u64, par_n: u64, leaf_p: u64, leaf_n: u64, std_oid: u64, src_oid: u64, out_oid: u64, img_vmo: u64, args_vmo: u64, st_rx: u64, st_tx: u64, pair_ends: u64[2], oinfo: u8[sproto.ObjectInfo.SIZE], quota: u8[st.JobQuotaDesc.SIZE], grants: u8[5 * st.HandleGrant.SIZE], sdesc: u8[st.ProcSpawnDesc.SIZE]), align 16
+                chk:32 := a0:32
+                ch_std = 0
+                ch_src = 0
+                ch_out = 0
+                sjob_h = 0
+                proc_h = 0
+                t0 = 0
+                mem64[stack + frame.img_vmo] = t0
+                mem64[stack + frame.args_vmo] = t0
+                mem64[stack + frame.st_rx] = t0
+                mem64[stack + frame.st_tx] = t0
+
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.build_active]
+                if t1:32 ~= 0 then
+                    goto .done
+                end
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    addr @a0, code_state
+                    addr @a1, str_no_gfs
+                    a2 = STR_NO_GFS_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+
+                // Check active file path & language
+                addr @a0, code_state
+                addr_stack @a1, frame.plen32
+                invoke core.get_active_path
+                t1:32 = mem32[stack + frame.plen32]
+                if t1:32 == 0 then
+                    addr @a0, code_state
+                    addr @a1, str_bld_nosave
+                    a2 = STR_BLD_NOSAVE_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+                mem64[stack + frame.pptr] = r0
+                mem64[stack + frame.plen] = t1
+
+                addr @a0, code_state
+                invoke core.active_lang
+                if r0 == core.LANG_ASM then
+                    t0 = core.BUILD_TOOL_SAPPHIRE
+                    mem32[stack + frame.tool] = t0:32
+                    if chk ~= 0 then
+                        t0 = 1
+                    else
+                        t0 = 0
+                    end
+                    mem32[stack + frame.mode] = t0:32
+                elseif r0 == core.LANG_HYDRO then
+                    t0 = core.BUILD_TOOL_HYDRO
+                    mem32[stack + frame.tool] = t0:32
+                    t0 = 2
+                    mem32[stack + frame.mode] = t0:32
+                else
+                    addr @a0, code_state
+                    addr @a1, str_bld_unsup
+                    a2 = STR_BLD_UNSUP_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+
+                // Auto-save active tab if modified before spawning compiler
+                addr @a0, code_state
+                invoke core.active_is_modified
+                if r0 ~= 0 then
+                    invoke gfs_save_file
+                end
+
+                // Strip slashes and split into (parent_dir, leaf_name)
+                a0 = mem64[stack + frame.pptr]
+                a1 = mem64[stack + frame.plen]
+                invoke storage.strip_slashes
+                mem64[stack + frame.pptr] = r0
+                mem64[stack + frame.plen] = r1
+                if r1 == 0 then
+                    goto .fail_msg
+                end
+
+                a0 := r0
+                a1 := r1
+                invoke storage.split_parent_leaf
+                // r0 = parent_len, r1 = leaf_ptr (if parent_len == 0, leaf is entire path)
+                if r0 == 0 then
+                    addr @t0, str_home_dir
+                    mem64[stack + frame.par_p] = t0
+                    t0 = 4
+                    mem64[stack + frame.par_n] = t0
+                    t0 = mem64[stack + frame.pptr]
+                    mem64[stack + frame.leaf_p] = t0
+                    t0 = mem64[stack + frame.plen]
+                    mem64[stack + frame.leaf_n] = t0
+                else
+                    t0 = mem64[stack + frame.pptr]
+                    mem64[stack + frame.par_p] = t0
+                    mem64[stack + frame.par_n] = r0
+                    mem64[stack + frame.leaf_p] = r1
+                    t1 = mem64[stack + frame.pptr]
+                    a0 = mem64[stack + frame.plen]
+                    t1 += a0
+                    t1 -= r1
+                    mem64[stack + frame.leaf_n] = t1
+                end
+
+                // 1. Resolve System/Toolchain/std, parent dir (src/out), and optional Temp fallback
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                addr @a3, str_std_dir
+                a4 = 20
+                addr_stack @a5, frame.oinfo
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    goto .fail_notool
+                end
+                addr_stack @t0, frame.oinfo
+                t1 = mem64[t0 + sproto.ObjectInfo.object_id]
+                mem64[stack + frame.std_oid] = t1
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                a3 = mem64[stack + frame.par_p]
+                a4 = mem64[stack + frame.par_n]
+                addr_stack @a5, frame.oinfo
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    goto .fail_msg
+                end
+                addr_stack @t0, frame.oinfo
+                t1 = mem64[t0 + sproto.ObjectInfo.object_id]
+                mem64[stack + frame.src_oid] = t1
+                mem64[stack + frame.out_oid] = t1
+
+                // 2. Load sealed EXE1 compiler image from /System/Toolchain/
+                t0:32 = mem32[stack + frame.tool]
+                if t0:32 == core.BUILD_TOOL_SAPPHIRE then
+                    addr @a0, str_sapphire_exe
+                    a1 = 29
+                else
+                    addr @a0, str_hydro_exe
+                    a1 = 26
+                end
+                addr_stack @a2, frame.img_vmo
+                invoke load_sealed_exe_from_gfs
+                if r0 ~= err.OK then
+                    goto .fail_notool
+                end
+
+                // 3. Build sealed RO H_TC_ARGS_VMO
+                a0:32 = mem32[stack + frame.mode]
+                a1 = mem64[stack + frame.leaf_p]
+                a2 = mem64[stack + frame.leaf_n]
+                addr_stack @a3, frame.args_vmo
+                invoke build_args_vmo
+                if r0 ~= err.OK then
+                    goto .fail_msg
+                end
+
+                // 4. Derive scoped GFS channels: std RO, src RO, out RW (fallback to Temp if parent is RO)
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = mem64[stack + frame.std_oid]
+                movi @a3, GFS_RIGHTS_RO
+                invoke storage.derive_root
+                if r1 ~= err.OK then
+                    goto .fail_msg
+                end
+                ch_std := r0
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = mem64[stack + frame.src_oid]
+                movi @a3, GFS_RIGHTS_RO
+                invoke storage.derive_root
+                if r1 ~= err.OK then
+                    goto .fail_msg
+                end
+                ch_src := r0
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = mem64[stack + frame.out_oid]
+                movi @a3, GFS_RIGHTS_RW
+                invoke storage.derive_root
+                if r1 ~= err.OK then
+                    // Fallback to Temp RW if source folder is read-only
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, rstate
+                    a1 += RuntimeState.fs_port_h
+                    a2 = 0
+                    addr @a3, str_temp_dir
+                    a4 = 4
+                    addr_stack @a5, frame.oinfo
+                    invoke storage.open_path
+                    if r0 ~= err.OK then
+                        goto .fail_msg
+                    end
+                    addr_stack @t0, frame.oinfo
+                    a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, rstate
+                    a1 += RuntimeState.fs_port_h
+                    movi @a3, GFS_RIGHTS_RW
+                    invoke storage.derive_root
+                    if r1 ~= err.OK then
+                        goto .fail_msg
+                    end
+                end
+                ch_out := r0
+
+                // 5. Create 16 KiB ByteStream pair for H_TC_CONSOLE
+                a0 = sc.SYS_STREAM_CREATE
+                movi @a1, proto.HANDLE_SELF_JOB
+                movi @a2, BUILD_STREAM_CAP
+                a3 = 0
+                addr_stack @a4, frame.pair_ends
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail_msg
+                end
+                addr_stack @t0, frame.pair_ends
+                t1 = mem64[t0 + 0]
+                mem64[stack + frame.st_rx] = t1
+                t1 = mem64[t0 + 8]
+                mem64[stack + frame.st_tx] = t1
+
+                // 6. Create isolated 64 MiB child Job (max_handles = 32)
+                a0 = sc.SYS_JOB_CREATE
+                movi @a1, proto.HANDLE_SELF_JOB
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail_msg
+                end
+                sjob_h := r0
+
+                addr_stack @t0, frame.quota
+                movi @t1, BUILD_MEM_LIMIT
+                mem64[t0 + st.JobQuotaDesc.mem_limit] = t1
+                t1 = 100
+                mem32[t0 + st.JobQuotaDesc.cpu_weight] = t1:32
+                t1 = BUILD_MAX_HANDLES
+                mem32[t0 + st.JobQuotaDesc.max_handles] = t1:32
+                t1 = 0
+                mem64[t0 + st.JobQuotaDesc.cpu_mask] = t1
+                mem64[t0 + st.JobQuotaDesc.flags] = t1
+
+                a0 = sc.SYS_JOB_SET_QUOTA
+                a1 := sjob_h
+                addr_stack @a2, frame.quota
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail_msg
+                end
+
+                // 7. Populate HandleGrants (Slots 3..7, GRANT_MOVE)
+                addr_stack @t0, frame.grants
+                // Slot 3: H_TC_STD_DIR
+                mem64[t0 + st.HandleGrant.src_handle] = ch_std
+                t1 = 3
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, CHAN_IPC_RIGHTS
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // Slot 4: H_TC_SRC_DIR
+                t0 += st.HandleGrant.SIZE
+                mem64[t0 + st.HandleGrant.src_handle] = ch_src
+                t1 = 4
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, CHAN_IPC_RIGHTS
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // Slot 5: H_TC_OUT_DIR
+                t0 += st.HandleGrant.SIZE
+                mem64[t0 + st.HandleGrant.src_handle] = ch_out
+                t1 = 5
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, CHAN_IPC_RIGHTS
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // Slot 6: H_TC_CONSOLE (ByteStream write-end)
+                t0 += st.HandleGrant.SIZE
+                t1 = mem64[stack + frame.st_tx]
+                mem64[t0 + st.HandleGrant.src_handle] = t1
+                t1 = 6
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, STREAM_WR_RIGHTS
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // Slot 7: H_TC_ARGS_VMO (sealed RO VMO)
+                t0 += st.HandleGrant.SIZE
+                t1 = mem64[stack + frame.args_vmo]
+                mem64[t0 + st.HandleGrant.src_handle] = t1
+                t1 = 7
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, VMO_RO_RIGHTS
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // 8. Spawn compiler process suspended (256 KiB stack)
+                addr_stack @t0, frame.sdesc
+                addr_stack @t1, frame.grants
+                mem64[t0 + st.ProcSpawnDesc.grants_ptr] = t1
+                t1 = 5
+                mem32[t0 + st.ProcSpawnDesc.grants_len] = t1:32
+                t1 = st.SPAWN_SUSPENDED
+                mem32[t0 + st.ProcSpawnDesc.flags] = t1:32
+                t1 = 0
+                mem64[t0 + st.ProcSpawnDesc.entry_arg] = t1
+                movi @t1, BUILD_STACK_BYTES
+                mem64[t0 + st.ProcSpawnDesc.stack_bytes] = t1
+                t1 = 0
+                mem64[t0 + st.ProcSpawnDesc.bootstrap_vmo] = t1
+                mem64[t0 + st.ProcSpawnDesc.exception_port] = t1
+                addr @t1, str_bld_proc_nm
+                mem64[t0 + st.ProcSpawnDesc.name_ptr] = t1
+                t1 = 10
+                mem32[t0 + st.ProcSpawnDesc.name_len] = t1:32
+                t1 = 0
+                mem32[t0 + st.ProcSpawnDesc.pad] = t1:32
+
+                a0 = sc.SYS_PROC_SPAWN
+                a1 := sjob_h
+                a2 = mem64[stack + frame.img_vmo]
+                addr_stack @a3, frame.sdesc
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail_msg
+                end
+                proc_h := r0
+                // GRANT_MOVE handles consumed atomically on SYS_PROC_SPAWN success!
+                ch_std = 0
+                ch_src = 0
+                ch_out = 0
+                t0 = 0
+                mem64[stack + frame.st_tx] = t0
+                mem64[stack + frame.args_vmo] = t0
+
+                // Close parent's reference to img_vmo immediately (child holds its own ref)
+                a0 = mem64[stack + frame.img_vmo]
+                invoke close_handle_if_valid
+                t0 = 0
+                mem64[stack + frame.img_vmo] = t0
+
+                // 9. Bind BOTH build_stream_rx & build_proc_h onto main Port BEFORE SYS_PROC_START (race-free!)
+                addr @t0, rstate
+                a1 = mem64[t0 + RuntimeState.port_h]
+                a0 = sc.SYS_PORT_BIND
+                a2 = mem64[stack + frame.st_rx]
+                a3 = ipc.SIG_READABLE | ipc.SIG_PEER_CLOSED
+                a4 = KEY_BUILD_STREAM
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail_kill
+                end
+
+                addr @t0, rstate
+                a1 = mem64[t0 + RuntimeState.port_h]
+                a0 = sc.SYS_PORT_BIND
+                a2 := proc_h
+                a3 = ipc.SIG_PROC_TERMINATED
+                a4 = KEY_BUILD_PROC
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail_kill
+                end
+
+                // 10. Commit handles to rstate and start process asynchronously!
+                addr @t0, rstate
+                mem64[t0 + RuntimeState.build_job_h] = sjob_h
+                mem64[t0 + RuntimeState.build_proc_h] = proc_h
+                t1 = mem64[stack + frame.st_rx]
+                mem64[t0 + RuntimeState.build_stream_rx] = t1
+                t1 = 1
+                mem32[t0 + RuntimeState.build_active] = t1:32
+
+                a0 = sc.SYS_PROC_START
+                a1 := proc_h
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    invoke stop_build
+                    goto .fail_msg_only
+                end
+
+                addr @a0, code_state
+                a1:32 = mem32[stack + frame.tool]
+                a2 = mem64[stack + frame.par_p]
+                a3 = mem64[stack + frame.par_n]
+                a4 = mem64[stack + frame.leaf_p]
+                a5 = mem64[stack + frame.leaf_n]
+                invoke core.build_on_started
+                goto .done
+
+            .fail_kill:
+                a0 = sc.SYS_JOB_KILL
+                a1 := sjob_h
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+            .fail_msg:
+                a0 := proc_h
+                invoke close_handle_if_valid
+                a0 := sjob_h
+                invoke close_handle_if_valid
+                a0 = mem64[stack + frame.st_rx]
+                invoke close_handle_if_valid
+                a0 = mem64[stack + frame.st_tx]
+                invoke close_handle_if_valid
+                a0 = mem64[stack + frame.args_vmo]
+                invoke close_handle_if_valid
+                a0 = mem64[stack + frame.img_vmo]
+                invoke close_handle_if_valid
+                a0 := ch_out
+                invoke close_handle_if_valid
+                a0 := ch_src
+                invoke close_handle_if_valid
+                a0 := ch_std
+                invoke close_handle_if_valid
+            .fail_msg_only:
+                addr @a0, code_state
+                addr @a1, str_bld_err
+                a2 = STR_BLD_ERR_LEN
+                invoke core.set_status
+                goto .done
+
+            .fail_notool:
+                a0 = mem64[stack + frame.img_vmo]
+                invoke close_handle_if_valid
+                addr @a0, code_state
+                addr @a1, str_bld_notool
+                a2 = STR_BLD_NOTOOL_LEN
+                invoke core.set_status
+            .done:
+            end
+            ret
+        end
+
+    // open_diag_file() — opens clicked diagnostic file from Build Output pane and jumps to (line, col)
+    align 4
+    open_diag_file:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0
+            frame save abi.lr, locals(plen: u32), align 16
+                addr @a0, code_state
+                addr_stack @a1, frame.plen
+                invoke core.get_diag_target
+                a0 := r0
+                a1:32 = mem32[stack + frame.plen]
+                a2 = 1
+                invoke gfs_load_path
+                if r0 ~= 0 then
+                    addr @a0, code_state
+                    invoke core.apply_pending_diag_jump
+                else
+                    addr @a0, code_state
+                    addr @a1, str_open_err
+                    a2 = STR_OPEN_ERR_LEN
+                    invoke core.set_status
+                end
+            end
+            ret
+        end
+
     // dispatch_outcome(action, aux, press_serial)
     align 4
     dispatch_outcome:
@@ -1463,6 +2764,7 @@ region text, exec, align=16
                 pser:32 := a2:32
 
                 if act:32 == core.ACTION_CLOSE then
+                    invoke stop_build
                     movi @a0, proto.HANDLE_WINDOW
                     invoke window.close
                     addr @t0, rstate
@@ -1548,6 +2850,13 @@ region text, exec, align=16
                     invoke open_tree_file
                 elseif act:32 == core.ACTION_OPEN_PATH then
                     invoke open_path_file
+                elseif act:32 == core.ACTION_RUN_BUILD then
+                    a0 := aux_v
+                    invoke start_build
+                elseif act:32 == core.ACTION_STOP_BUILD then
+                    invoke stop_build
+                elseif act:32 == core.ACTION_OPEN_DIAG_FILE then
+                    invoke open_diag_file
                 end
             .done_act:
             end
@@ -1759,6 +3068,7 @@ region text, exec, align=16
                     addr @a0, code_state
                     invoke core.on_close_requested
                     if r0 ~= 0 then
+                        invoke stop_build
                         movi @a0, proto.HANDLE_WINDOW
                         invoke window.close
                         addr @t0, rstate
@@ -1785,12 +3095,16 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            // 1. Initialize multi-tab editor state, load optional RO fonts/icons, and probe GFS storage
+            // 1. Initialize multi-tab editor state, build ring, load optional RO fonts/icons, and probe GFS storage
             addr @a0, code_state
             addr @a1, all_texts
             addr @a2, all_lines
             addr @a3, all_undos
             invoke core.init
+            addr @a0, code_state
+            addr @a1, build_ring_buf
+            movi @a2, core.BUILD_RING_CAP
+            invoke core.init_build_ring
             invoke init_assets
             invoke init_storage
             invoke gfs_handle_launch_arg
@@ -1937,6 +3251,10 @@ region text, exec, align=16
                         addr @a0, code_state
                         invoke core.on_anim_tick
                     end
+                elseif ev_key == KEY_BUILD_STREAM then
+                    invoke drain_build_stream
+                elseif ev_key == KEY_BUILD_PROC then
+                    invoke on_build_proc_terminated
                 end
                 ev_idx += 1
             end
@@ -1973,6 +3291,7 @@ region text, exec, align=16
             goto .wait_loop
 
         .exit_now:
+            invoke stop_build
             addr @t0, rstate
             a0 = mem64[t0 + RuntimeState.pool + rt.SurfacePool.vmo_h]
             a1 = mem64[t0 + RuntimeState.pool + rt.SurfacePool.vmo_va]
