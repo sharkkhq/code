@@ -6,6 +6,7 @@ import "std/unicode.asm" as unicode
 import "std/gfx/blit.asm" as blit
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/motion.asm" as motion
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
@@ -24,6 +25,7 @@ export const UNDO_CAP: u32          = 64
 export const UNDO_DATA_MAX: u32     = 128
 export const MAX_TREE_ITEMS: u32    = 64
 export const CLOSED_HISTORY_CAP: u32 = 16
+export const KEY_ANIM_TIMER: u32     = 2
 
 export const HEADER_HEIGHT_PT: i32  = 44
 export const TABBAR_HEIGHT_PT: i32  = 32
@@ -304,6 +306,15 @@ export struct ClosedTabEntry
 end
 const assert(sizeof(ClosedTabEntry) == 68)
 
+struct FadeAnim
+    alpha_q16: u32
+    from_q16:  u32
+    target:    u32
+    active:    u32
+    dur_ns:    u64
+    start_ns:  u64
+end
+
 export struct TabDoc
     text_buf:       *u8
     line_starts:    *u32
@@ -405,9 +416,23 @@ export struct State
     bracket_mismatch:    u8
     _pad_br0:            u8
     _pad_br1:            u16
-    // Editor vertical scrollbar drag
+    // Editor vertical scrollbar drag & motion state (0% idle CPU when settled)
     sb_dragging:         u32
     sb_drag_offset_y:    i32
+    editor_scroller:     motion.SmoothScroller
+    tree_scroller:       motion.SmoothScroller
+    pop_fade:            FadeAnim
+    closing_popover_mode: u8
+    configured_once:     u8
+    reduce_motion:       u8
+    sb_hover:            u8
+    prev_accent:         u32
+    accent_anim_q16:     u32
+    accent_anim_active:  u32
+    accent_start_ns:     u64
+    anim_last_ns:        u64
+    sb_width_q16:        i32
+    sb_alpha_q16:        i32
     // Editor interaction
     mouse_selecting:     u32
     visible_lines:       u32
@@ -822,6 +847,353 @@ region text
         return e
     end
 
+    // ========================================================================
+    // Motion, Smooth Scrolling, Popover Fades & 160 ms Accent Morphing
+    // ========================================================================
+
+    function resolve_accent(st: *const State, shade: u32): u32
+        if st.accent_anim_active == 0 or st.accent_anim_q16 >= (motion.Q16_ONE as u32) or st.prev_accent == st.accent then
+            return color.accent_shade(st.accent, shade)
+        end
+        return color.lerp_accent_shade(st.prev_accent, st.accent, shade, st.accent_anim_q16)
+    end
+
+    function fade_init(f: *FadeAnim)
+        f.alpha_q16 = 0
+        f.from_q16 = 0
+        f.target = 0
+        f.active = 0
+        f.dur_ns = 0
+        f.start_ns = 0
+    end
+
+    function fade_set(f: *FadeAnim, open: bool, dur_ms: u32, now_ns: u64, reduce_motion: u32)
+        local tgt: u32 = 0
+        if open then tgt = motion.Q16_ONE as u32 end
+        if reduce_motion ~= 0 then
+            f.alpha_q16 = tgt
+            f.from_q16 = tgt
+            f.target = tgt
+            f.active = 0
+            f.start_ns = 0
+            return
+        end
+        if f.active ~= 0 and f.target == tgt then return end
+        if f.active == 0 and f.alpha_q16 == tgt then return end
+        f.from_q16 = f.alpha_q16
+        f.target = tgt
+        f.dur_ns = (dur_ms as u64) * 1000000
+        f.start_ns = now_ns
+        f.active = 1
+    end
+
+    function fade_snap(f: *FadeAnim)
+        f.alpha_q16 = f.target
+        f.from_q16 = f.target
+        f.active = 0
+        f.start_ns = 0
+    end
+
+    function fade_step(f: *FadeAnim, now_ns: u64, reduce_motion: u32): bool
+        if f.active == 0 then return false end
+        if reduce_motion ~= 0 then
+            f.alpha_q16 = f.target
+            f.active = 0
+            f.start_ns = 0
+            return true
+        end
+        if f.start_ns == 0 then
+            if now_ns > (motion.FRAME_NS as u64) then
+                f.start_ns = now_ns - (motion.FRAME_NS as u64)
+            else
+                f.start_ns = 1
+            end
+        end
+        local elapsed: u64 = 0
+        if now_ns > f.start_ns then elapsed = now_ns - f.start_ns end
+        local raw_t: u32 = motion.progress_q16(elapsed, f.dur_ns)
+        local eased_t: u32 = motion.ease_out_cubic(raw_t)
+        local next_a: u32 = motion.lerp_u32(f.from_q16, f.target, eased_t)
+        local changed: bool = (next_a ~= f.alpha_q16)
+        f.alpha_q16 = next_a
+        if raw_t >= (motion.Q16_ONE as u32) then
+            f.alpha_q16 = f.target
+            f.active = 0
+            changed = true
+        end
+        return changed
+    end
+
+    function fade_alpha_u8(f: *const FadeAnim): u32
+        if f.alpha_q16 == 0 then return 0 end
+        if f.alpha_q16 >= (motion.Q16_ONE as u32) then return 255 end
+        local a: u32 = ((f.alpha_q16 * 255) + 32768) >> 16
+        if a > 255 then a = 255 end
+        return a
+    end
+
+    function wheel_delta_q8(dy: i32, lines_per_notch: i32): i32
+        if dy == 0 then return 0 end
+        local neg: bool = (dy < 0)
+        local abs_dy: u64 = dy as u64
+        if neg then abs_dy = (-dy) as u64 end
+        local mag: i32 = math.divide_unsigned_64(abs_dy * ((lines_per_notch * 256) as u64), 120) as i32
+        if mag < 256 then mag = 256 end
+        if neg then return -mag end
+        return mag
+    end
+
+    function editor_max_scroll_line(st: *const State): u32
+        if st.tab_count == 0 then return 0 end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if tab.line_count > st.visible_lines then
+            return tab.line_count - st.visible_lines
+        end
+        return 0
+    end
+
+    function tree_max_scroll(st: *const State): u32
+        local avail_pt: i32 = st.log_h - HEADER_HEIGHT_PT - STATUS_HEIGHT_PT - 28
+        if avail_pt < TREE_ROW_H_PT then avail_pt = TREE_ROW_H_PT end
+        local vis: u32 = math.divide_unsigned_64(avail_pt as u64, TREE_ROW_H_PT as u64) as u32
+        if vis < 1 then vis = 1 end
+        if st.tree_count > vis then
+            return st.tree_count - vis
+        end
+        return 0
+    end
+
+    function sync_editor_scroller_bounds(st: *State)
+        local max_l: u32 = editor_max_scroll_line(st)
+        motion.scroller_set_bounds(&st.editor_scroller, 0, (max_l as i32) * 256)
+        if st.tab_count > 0 then
+            local pos_q8: i32 = st.editor_scroller.pos_q8
+            if pos_q8 < 0 then pos_q8 = 0 end
+            local ln: u32 = ((pos_q8 + 128) >> 8) as u32
+            if ln > max_l then ln = max_l end
+            st.tabs[st.active_tab].scroll_line = ln
+        end
+    end
+
+    function jump_editor_scroll(st: *State, line: u32)
+        local max_l: u32 = editor_max_scroll_line(st)
+        local ln: u32 = line
+        if ln > max_l then ln = max_l end
+        motion.scroller_set_bounds(&st.editor_scroller, 0, (max_l as i32) * 256)
+        motion.scroller_jump(&st.editor_scroller, (ln as i32) * 256)
+        if st.tab_count > 0 then
+            st.tabs[st.active_tab].scroll_line = ln
+        end
+    end
+
+    function jump_tree_scroll(st: *State, row: u32)
+        local max_r: u32 = tree_max_scroll(st)
+        local r: u32 = row
+        if r > max_r then r = max_r end
+        motion.scroller_set_bounds(&st.tree_scroller, 0, (max_r as i32) * 256)
+        motion.scroller_jump(&st.tree_scroller, (r as i32) * 256)
+        st.tree_scroll = r
+    end
+
+    function set_popover_mode(st: *State, new_mode: u8, now_ns: u64)
+        local rm: u32 = st.reduce_motion as u32
+        if new_mode == st.popover_mode then return end
+        if new_mode == POP_NONE then
+            if st.popover_mode ~= POP_NONE then
+                st.closing_popover_mode = st.popover_mode
+                st.popover_mode = POP_NONE
+                st.popover_hover = -1
+                fade_set(&st.pop_fade, false, 85, now_ns, rm)
+                if st.pop_fade.alpha_q16 == 0 then
+                    st.closing_popover_mode = POP_NONE
+                end
+            end
+        else
+            st.popover_mode = new_mode
+            st.closing_popover_mode = POP_NONE
+            st.popover_hover = -1
+            st.pop_fade.alpha_q16 = 0
+            st.pop_fade.from_q16 = 0
+            st.pop_fade.active = 0
+            fade_set(&st.pop_fade, true, 110, now_ns, rm)
+        end
+    end
+
+    function sb_target_width_q16(st: *const State): i32
+        if st.tab_count == 0 or st.tabs[st.active_tab].line_count <= st.visible_lines then
+            return 4 << 16
+        end
+        if st.sb_hover ~= 0 or st.sb_dragging ~= 0 then
+            return 7 << 16
+        end
+        return 4 << 16
+    end
+
+    function sb_target_alpha_q16(st: *const State): i32
+        if st.tab_count == 0 or st.tabs[st.active_tab].line_count <= st.visible_lines then
+            return 22937
+        end
+        if st.sb_dragging ~= 0 then return 65536 end
+        if st.sb_hover ~= 0 or st.editor_scroller.active ~= 0 then return 52428 end
+        return 22937
+    end
+
+    function snap_all_animations(st: *State)
+        if st.editor_scroller.active ~= 0 then
+            motion.scroller_jump(&st.editor_scroller, st.editor_scroller.target_q8)
+            sync_editor_scroller_bounds(st)
+        end
+        if st.tree_scroller.active ~= 0 then
+            motion.scroller_jump(&st.tree_scroller, st.tree_scroller.target_q8)
+            st.tree_scroll = (st.tree_scroller.pos_q8 >> 8) as u32
+        end
+        fade_snap(&st.pop_fade)
+        if st.popover_mode == POP_NONE and st.pop_fade.alpha_q16 == 0 then
+            st.closing_popover_mode = POP_NONE
+        end
+        st.sb_width_q16 = sb_target_width_q16(st)
+        st.sb_alpha_q16 = sb_target_alpha_q16(st)
+        if st.accent_anim_active ~= 0 then
+            st.prev_accent = st.accent
+            st.accent_anim_q16 = motion.Q16_ONE as u32
+            st.accent_anim_active = 0
+        end
+    end
+
+    export function is_animating(st: *const State): u32
+        if st.editor_scroller.active ~= 0 or st.tree_scroller.active ~= 0 then return 1 end
+        if st.pop_fade.active ~= 0 then return 1 end
+        if st.accent_anim_active ~= 0 then return 1 end
+        if st.sb_width_q16 ~= sb_target_width_q16(st) or st.sb_alpha_q16 ~= sb_target_alpha_q16(st) then
+            return 1
+        end
+        return 0
+    end
+
+    export function on_anim_tick(st: *State, now_ns: u64): u32
+        local dirty: bool = false
+        local rm: u32 = st.reduce_motion as u32
+
+        local dt_ms: u32 = 16
+        if st.anim_last_ns ~= 0 and now_ns > st.anim_last_ns then
+            local d_ns: u64 = now_ns - st.anim_last_ns
+            dt_ms = math.divide_unsigned_64(d_ns, 1000000) as u32
+            if dt_ms < 1 then dt_ms = 1 end
+            if dt_ms > 100 then dt_ms = 100 end
+        end
+        st.anim_last_ns = now_ns
+
+        // 1. Editor smooth scroller
+        if st.editor_scroller.active ~= 0 then
+            local old_pos: i32 = st.editor_scroller.pos_q8
+            if rm ~= 0 then
+                motion.scroller_jump(&st.editor_scroller, st.editor_scroller.target_q8)
+            else
+                motion.scroller_step(&st.editor_scroller, now_ns)
+            end
+            if st.tab_count > 0 then
+                local max_l: u32 = editor_max_scroll_line(st)
+                local ln: u32 = ((st.editor_scroller.pos_q8 + 128) >> 8) as u32
+                if ln > max_l then ln = max_l end
+                st.tabs[st.active_tab].scroll_line = ln
+            end
+            if st.editor_scroller.pos_q8 ~= old_pos or st.editor_scroller.active == 0 then
+                st.dirty_body = 1
+                dirty = true
+            end
+        end
+
+        // 2. Sidebar file tree smooth scroller
+        if st.tree_scroller.active ~= 0 then
+            local old_tp: i32 = st.tree_scroller.pos_q8
+            if rm ~= 0 then
+                motion.scroller_jump(&st.tree_scroller, st.tree_scroller.target_q8)
+            else
+                motion.scroller_step(&st.tree_scroller, now_ns)
+            end
+            st.tree_scroll = (st.tree_scroller.pos_q8 >> 8) as u32
+            if st.tree_scroller.pos_q8 ~= old_tp or st.tree_scroller.active == 0 then
+                st.dirty_body = 1
+                dirty = true
+            end
+        end
+
+        // 3. Popover fade-in/out (110 ms open, 85 ms close)
+        if fade_step(&st.pop_fade, now_ns, rm) then
+            if st.popover_mode == POP_NONE and st.pop_fade.alpha_q16 == 0 then
+                st.closing_popover_mode = POP_NONE
+            end
+            st.dirty_full = 1
+            dirty = true
+        end
+
+        // 4. 160 ms desktop accent color morph
+        if st.accent_anim_active ~= 0 then
+            if rm ~= 0 then
+                st.prev_accent = st.accent
+                st.accent_anim_q16 = motion.Q16_ONE as u32
+                st.accent_anim_active = 0
+                st.dirty_full = 1
+                dirty = true
+            else
+                if st.accent_start_ns == 0 then
+                    if now_ns > (motion.FRAME_NS as u64) then
+                        st.accent_start_ns = now_ns - (motion.FRAME_NS as u64)
+                    else
+                        st.accent_start_ns = 1
+                    end
+                end
+                local el: u64 = 0
+                if now_ns > st.accent_start_ns then el = now_ns - st.accent_start_ns end
+                local raw_a: u32 = motion.progress_q16(el, 160000000)
+                st.accent_anim_q16 = motion.ease_out_cubic(raw_a)
+                if raw_a >= (motion.Q16_ONE as u32) then
+                    st.prev_accent = st.accent
+                    st.accent_anim_q16 = motion.Q16_ONE as u32
+                    st.accent_anim_active = 0
+                end
+                st.dirty_full = 1
+                dirty = true
+            end
+        end
+
+        // 5. Editor scrollbar thumb hover/drag width (4 pt <-> 7 pt) & opacity transition
+        local tgt_w: i32 = sb_target_width_q16(st)
+        if st.sb_width_q16 ~= tgt_w then
+            if rm ~= 0 then
+                st.sb_width_q16 = tgt_w
+            else
+                local nw: i32 = motion.step_toward_q16(st.sb_width_q16, tgt_w, dt_ms, 35)
+                local dw: i32 = nw - tgt_w
+                if dw < 0 then dw = -dw end
+                if dw <= 1024 then nw = tgt_w end
+                st.sb_width_q16 = nw
+            end
+            st.dirty_body = 1
+            dirty = true
+        end
+        local tgt_a: i32 = sb_target_alpha_q16(st)
+        if st.sb_alpha_q16 ~= tgt_a then
+            if rm ~= 0 then
+                st.sb_alpha_q16 = tgt_a
+            else
+                local na: i32 = motion.step_toward_q16(st.sb_alpha_q16, tgt_a, dt_ms, 50)
+                local da: i32 = na - tgt_a
+                if da < 0 then da = -da end
+                if da <= 512 then na = tgt_a end
+                st.sb_alpha_q16 = na
+            end
+            st.dirty_body = 1
+            dirty = true
+        end
+
+        if is_animating(st) == 0 then
+            st.anim_last_ns = 0
+        end
+        if dirty then return 1 end
+        return 0
+    end
+
     function recompute_visible_lines(st: *State)
         local top_px: i32 = math.scale_q16(editor_top_pt(st), st.scale_q16)
         local body_h: i32 = st.native_h - top_px - st.status_h_px - (st.pad_y_px * 2)
@@ -829,6 +1201,9 @@ region text
         local vis: u32 = math.divide_unsigned_64(body_h as u64, st.cell_h_px as u64) as u32
         if vis < 1 then vis = 1 end
         st.visible_lines = vis
+        sync_editor_scroller_bounds(st)
+        motion.scroller_set_bounds(&st.tree_scroller, 0, (tree_max_scroll(st) as i32) * 256)
+        st.tree_scroll = (st.tree_scroller.pos_q8 >> 8) as u32
     end
 
     function visible_cols(st: *const State): u32
@@ -956,10 +1331,10 @@ region text
         local vis: u32 = st.visible_lines
         if vis < 1 then vis = 1 end
         if tab.cursor_line < tab.scroll_line then
-            tab.scroll_line = tab.cursor_line
+            jump_editor_scroll(st, tab.cursor_line)
             st.dirty_body = 1
         elseif tab.cursor_line >= tab.scroll_line + vis then
-            tab.scroll_line = (tab.cursor_line - vis) + 1
+            jump_editor_scroll(st, (tab.cursor_line - vis) + 1)
             st.dirty_body = 1
         end
         local vcols: u32 = visible_cols(st)
@@ -1323,8 +1698,7 @@ region text
             k += 1
         end
         st.closed_count = (cnt - 1) as u8
-        st.popover_mode = POP_NONE
-        st.popover_hover = -1
+        set_popover_mode(st, POP_NONE, 0)
         st.dirty_full = 1
         out.action = ACTION_OPEN_PATH
         return true
@@ -1333,15 +1707,16 @@ region text
     function switch_tab(st: *State, idx: u32)
         if idx >= st.tab_count then return end
         st.active_tab = idx
-        st.popover_mode = POP_NONE
-        st.popover_hover = -1
+        set_popover_mode(st, POP_NONE, 0)
         st.sb_dragging = 0
+        st.sb_hover = 0
         if st.tabs[idx].lang == LANG_VEX then
             st.preview_open = st.tabs[idx].preview_wanted as u32
         else
             st.preview_open = 0
         end
         recompute_visible_lines(st)
+        jump_editor_scroll(st, st.tabs[idx].scroll_line)
         rebuild_title(st)
         ensure_cursor_visible(st)
         st.dirty_full = 1
@@ -1363,10 +1738,10 @@ region text
         init_tab_doc(st, &st.tabs[idx], bid, &nb[0], p)
         st.active_tab = idx
         st.preview_open = 0
-        st.popover_mode = POP_NONE
-        st.popover_hover = -1
+        set_popover_mode(st, POP_NONE, 0)
         st.path_bar_mode = 0
         recompute_visible_lines(st)
+        jump_editor_scroll(st, 0)
         rebuild_title(st)
         ensure_cursor_visible(st)
         set_status(st, "New scratch file", 16)
@@ -1384,12 +1759,12 @@ region text
             st.preview_open = 0
             st.find_mode = 0
             st.path_bar_mode = 0
-            st.popover_mode = POP_NONE
-            st.popover_hover = -1
+            set_popover_mode(st, POP_NONE, 0)
             st.bracket_pos_a = -1
             st.bracket_pos_b = -1
             st.bracket_mismatch = 0
             recompute_visible_lines(st)
+            jump_editor_scroll(st, 0)
             rebuild_title(st)
             set_status(st, "Ready", 5)
             st.dirty_full = 1
@@ -1412,6 +1787,7 @@ region text
             st.preview_open = 0
         end
         recompute_visible_lines(st)
+        jump_editor_scroll(st, st.tabs[st.active_tab].scroll_line)
         rebuild_title(st)
         ensure_cursor_visible(st)
         st.dirty_full = 1
@@ -1435,9 +1811,9 @@ region text
             st.close_after_save = 0
             st.find_mode = 0
             st.path_bar_mode = 0
-            st.popover_mode = POP_NONE
-            st.popover_hover = -1
+            set_popover_mode(st, POP_NONE, 0)
             recompute_visible_lines(st)
+            jump_editor_scroll(st, st.tabs[idx].scroll_line)
             rebuild_title(st)
             st.dirty_full = 1
             return
@@ -1454,9 +1830,9 @@ region text
             st.close_after_save = 0
             st.find_mode = 0
             st.path_bar_mode = 0
-            st.popover_mode = POP_NONE
-            st.popover_hover = -1
+            set_popover_mode(st, POP_NONE, 0)
             recompute_visible_lines(st)
+            jump_editor_scroll(st, st.tabs[mod_i as u32].scroll_line)
             rebuild_title(st)
             st.dirty_full = 1
             return false
@@ -1509,8 +1885,7 @@ region text
         st.find_mode = 0
         st.close_confirm_tab = -1
         st.close_confirm_win = 0
-        st.popover_mode = POP_NONE
-        st.popover_hover = -1
+        set_popover_mode(st, POP_NONE, 0)
         st.path_bar_mode = mode
         if mode == 2 then
             local tab: *TabDoc = cur_tab(st)
@@ -1559,6 +1934,7 @@ region text
             // Save As
             if st.tab_count == 0 then
                 st.path_bar_mode = 0
+                st.dirty_full = 1
                 out.action = ACTION_REPAINT
                 return
             end
@@ -1626,6 +2002,7 @@ region text
         st.tree_count = 0
         st.tree_scroll = 0
         st.tree_hover = -1
+        motion.scroller_init(&st.tree_scroller, 0, 0)
     end
 
     // flags_indent: (is_dir << 8) | indent
@@ -1713,8 +2090,7 @@ region text
             end
         end
         st.active_tab = target
-        st.popover_mode = POP_NONE
-        st.popover_hover = -1
+        set_popover_mode(st, POP_NONE, 0)
         load_document(st, data, dlen)
         if st.tabs[target].lang == LANG_VEX then
             st.tabs[target].preview_wanted = 1
@@ -1809,6 +2185,20 @@ region text
         st._pad_br1 = 0
         st.sb_dragging = 0
         st.sb_drag_offset_y = 0
+        motion.scroller_init(&st.editor_scroller, 0, 0)
+        motion.scroller_init(&st.tree_scroller, 0, 0)
+        fade_init(&st.pop_fade)
+        st.closing_popover_mode = POP_NONE
+        st.configured_once = 0
+        st.reduce_motion = 0
+        st.sb_hover = 0
+        st.prev_accent = color.ACCENT_BLUE as u32
+        st.accent_anim_q16 = motion.Q16_ONE as u32
+        st.accent_anim_active = 0
+        st.accent_start_ns = 0
+        st.anim_last_ns = 0
+        st.sb_width_q16 = 4 << 16
+        st.sb_alpha_q16 = 22937
         st.mouse_selecting = 0
         st.visible_lines = 22
         st.title_changed = 0
@@ -1886,6 +2276,7 @@ region text
             k += 1
         end
         rebuild_lines(tab)
+        jump_editor_scroll(st, 0)
         parse_vex_canvas(tab)
         update_bracket_match(st)
         rebuild_title(st)
@@ -1921,6 +2312,7 @@ region text
                     st.close_confirm_tab = next_mod
                     st.close_confirm_win = 1
                     recompute_visible_lines(st)
+                    jump_editor_scroll(st, st.tabs[next_mod as u32].scroll_line)
                     rebuild_title(st)
                     st.dirty_full = 1
                     return 0
@@ -1935,7 +2327,7 @@ region text
         return 0
     end
 
-    export function configure(st: *State, cfg: *const proto.ConfigureEvent, fonts: *font.Service)
+    export function configure(st: *State, cfg: *const proto.ConfigureEvent, fonts: *font.Service, now_ns: u64)
         local sc: u32 = cfg.scale_q16
         if sc < 32768 then sc = math.SCALE_ONE as u32 end
         st.log_w = cfg.width as i32
@@ -1944,7 +2336,24 @@ region text
         st.native_h = cfg.native_height as i32
         st.scale_q16 = sc
         st.theme = cfg.theme
-        st.accent = cfg.accent
+        if (cfg.flags & (proto.CFG_FLAG_REDUCE_MOTION as u32)) ~= 0 then
+            st.reduce_motion = 1
+        else
+            st.reduce_motion = 0
+        end
+        if st.configured_once == 0 or st.reduce_motion ~= 0 then
+            st.prev_accent = cfg.accent
+            st.accent = cfg.accent
+            st.accent_anim_q16 = motion.Q16_ONE as u32
+            st.accent_anim_active = 0
+        elseif cfg.accent ~= st.accent then
+            st.prev_accent = st.accent
+            st.accent = cfg.accent
+            st.accent_anim_q16 = 4096
+            st.accent_start_ns = now_ns
+            st.accent_anim_active = 1
+        end
+        st.configured_once = 1
         if (cfg.states & (proto.STATE_FOCUSED as u32)) ~= 0 then st.focused = 1 else st.focused = 0 end
         if (cfg.states & (proto.STATE_MAXIMIZED as u32)) ~= 0 then st.maximized = 1 else st.maximized = 0 end
 
@@ -1956,6 +2365,9 @@ region text
         st.pad_y_px = math.scale_q16(TEXT_PAD_Y_PT, sc)
 
         recompute_font_metrics(st, fonts)
+        if st.reduce_motion ~= 0 then
+            snap_all_animations(st)
+        end
 
         st.dirty_full = 1
         st.dirty_header = 1
@@ -1969,8 +2381,7 @@ region text
         if st.focused ~= f then
             st.focused = f
             if f == 0 and st.popover_mode ~= POP_NONE then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, 0)
                 st.dirty_full = 1
             end
             st.dirty_header = 1
@@ -2906,21 +3317,20 @@ region text
         tab.desired_col = tab.cursor_col
         // Center target line in viewport
         local half: u32 = st.visible_lines >> 1
+        local tgt_sc: u32 = 0
         if ln > half then
-            tab.scroll_line = ln - half
-        else
-            tab.scroll_line = 0
+            tgt_sc = ln - half
         end
+        jump_editor_scroll(st, tgt_sc)
         ensure_cursor_visible(st)
         st.dirty_body = 1
         st.dirty_status = 1
     end
 
-    function open_goto_popover(st: *State)
+    function open_goto_popover(st: *State, now_ns: u64)
         if st.tab_count == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
-        st.popover_mode = POP_GOTO_LINE
-        st.popover_hover = -1
+        set_popover_mode(st, POP_GOTO_LINE, now_ns)
         local p: u32 = append_u32(&st.goto_buf[0], 0, 15, tab.cursor_line + 1)
         p = append_str(&st.goto_buf[0], p, 15, ".", 1)
         p = append_u32(&st.goto_buf[0], p, 15, tab.cursor_col + 1)
@@ -2929,9 +3339,8 @@ region text
         st.dirty_full = 1
     end
 
-    function commit_goto_line(st: *State)
-        st.popover_mode = POP_NONE
-        st.popover_hover = -1
+    function commit_goto_line(st: *State, now_ns: u64)
+        set_popover_mode(st, POP_NONE, now_ns)
         if st.tab_count == 0 or st.goto_len == 0 then
             st.dirty_full = 1
             return
@@ -2985,8 +3394,7 @@ region text
         // Esc closes any Popover, Confirm Banner, Path Bar, Find & Replace bar, or clears selection
         if hid == HID_ESC then
             if st.popover_mode ~= POP_NONE then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, ev.timestamp_ns)
                 st.dirty_full = 1
                 out.action = ACTION_REPAINT
                 return
@@ -3025,7 +3433,7 @@ region text
         // Go To Line popover input capture
         if st.popover_mode == POP_GOTO_LINE and (not has_ctrl) and (not has_alt) then
             if hid == HID_ENTER or hid == HID_KP_ENTER then
-                commit_goto_line(st)
+                commit_goto_line(st, ev.timestamp_ns)
                 out.action = ACTION_REPAINT
                 return
             elseif hid == HID_BACKSPACE then
@@ -3174,7 +3582,7 @@ region text
                 st.path_bar_mode = 0
                 st.close_confirm_tab = -1
                 st.close_confirm_win = 0
-                st.popover_mode = POP_NONE
+                set_popover_mode(st, POP_NONE, ev.timestamp_ns)
                 st.find_mode = 1
                 st.find_focus = 0
                 recompute_visible_lines(st)
@@ -3186,7 +3594,7 @@ region text
                 st.path_bar_mode = 0
                 st.close_confirm_tab = -1
                 st.close_confirm_win = 0
-                st.popover_mode = POP_NONE
+                set_popover_mode(st, POP_NONE, ev.timestamp_ns)
                 st.find_mode = 2
                 st.find_focus = 0
                 recompute_visible_lines(st)
@@ -3204,7 +3612,7 @@ region text
                 if has_shift then
                     jump_matching_bracket(st)
                 else
-                    open_goto_popover(st)
+                    open_goto_popover(st, ev.timestamp_ns)
                 end
                 out.action = ACTION_REPAINT
                 return
@@ -3789,10 +4197,14 @@ region text
         local top_px: i32 = math.scale_q16(editor_top_pt(st), st.scale_q16)
         local px: i32 = math.scale_q16(lx, st.scale_q16)
         local py: i32 = math.scale_q16(ly, st.scale_q16)
-        local rel_y: i32 = py - top_px - st.pad_y_px
+        local pos_q8: i32 = st.editor_scroller.pos_q8
+        if pos_q8 < 0 then pos_q8 = 0 end
+        local base_line: u32 = (pos_q8 >> 8) as u32
+        local frac_px: i32 = ((pos_q8 & 255) * st.cell_h_px) >> 8
+        local rel_y: i32 = py - top_px - st.pad_y_px + frac_px
         if rel_y < 0 then rel_y = 0 end
         local clicked_row: u32 = math.divide_unsigned_64(rel_y as u64, st.cell_h_px as u64) as u32
-        local target_ln: u32 = tab.scroll_line + clicked_row
+        local target_ln: u32 = base_line + clicked_row
         if target_ln >= tab.line_count then target_ln = tab.line_count - 1 end
 
         local rel_x: i32 = px - sx_px - st.gutter_w_px - st.pad_x_px + (st.cell_w_px >> 1)
@@ -3846,9 +4258,11 @@ region text
         local travel: i32 = track_h - thumb_h
         local thumb_y: i32 = top_px
         if max_sc > 0 then
-            local cur_s: u32 = tab.scroll_line
-            if cur_s > max_sc then cur_s = max_sc end
-            thumb_y = top_px + (math.divide_unsigned_64((travel as u64) * (cur_s as u64), max_sc as u64) as i32)
+            local max_q8: u64 = (max_sc as u64) * 256
+            local pos_q8: u64 = 0
+            if st.editor_scroller.pos_q8 > 0 then pos_q8 = st.editor_scroller.pos_q8 as u64 end
+            if pos_q8 > max_q8 then pos_q8 = max_q8 end
+            thumb_y = top_px + (math.divide_unsigned_64((travel as u64) * pos_q8, max_q8) as i32)
         end
         out_top[0] = top_px
         out_track_h[0] = track_h
@@ -3874,21 +4288,21 @@ region text
         local rel: u64 = (ny - top_px) as u64
         local new_sc: u32 = math.divide_unsigned_64(rel * (max_sc as u64) + ((travel as u64) >> 1), travel as u64) as u32
         if new_sc > max_sc then new_sc = max_sc end
-        if new_sc ~= tab.scroll_line then
-            tab.scroll_line = new_sc
+        local new_q8: i32 = (new_sc as i32) * 256
+        if new_sc ~= tab.scroll_line or new_q8 ~= st.editor_scroller.pos_q8 then
+            jump_editor_scroll(st, new_sc)
             st.dirty_body = 1
             return true
         end
         return false
     end
 
-    function handle_popover_click(st: *State, lx: i32, ly: i32, out: *Outcome)
+    function handle_popover_click(st: *State, lx: i32, ly: i32, now_ns: u64, out: *Outcome)
         local pm: u8 = st.popover_mode
         if pm == POP_SETTINGS then
             local it: i8 = hit_settings_popover(st, lx, ly)
             if it < 0 then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, now_ns)
                 st.dirty_full = 1
                 out.action = ACTION_REPAINT
                 return
@@ -3913,13 +4327,11 @@ region text
                 if st.smart_cut_copy ~= 0 then st.smart_cut_copy = 0 else st.smart_cut_copy = 1 end
                 st.dirty_full = 1
             elseif it == 10 then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, now_ns)
                 if st.tab_count > 0 then open_path_bar(st, 2) end
                 st.dirty_full = 1
             elseif it == 11 then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, now_ns)
                 st.dirty_full = 1
                 if st.tab_count > 0 then
                     out.action = ACTION_RELOAD
@@ -3933,18 +4345,16 @@ region text
             if it >= 0 and it < 16 then
                 if reopen_closed_tab(st, it as u32, out) then return end
             end
-            st.popover_mode = POP_NONE
-            st.popover_hover = -1
+            set_popover_mode(st, POP_NONE, now_ns)
             st.dirty_full = 1
             out.action = ACTION_REPAINT
             return
         elseif pm == POP_GOTO_LINE then
             local it: i8 = hit_goto_popover(st, lx, ly)
             if it == 1 then
-                commit_goto_line(st)
+                commit_goto_line(st, now_ns)
             elseif it < 0 then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, now_ns)
                 st.dirty_full = 1
             end
             out.action = ACTION_REPAINT
@@ -3952,21 +4362,20 @@ region text
         elseif pm == POP_INDENT then
             local it: i8 = hit_indent_popover(st, lx, ly)
             if it < 0 then
-                st.popover_mode = POP_NONE
-                st.popover_hover = -1
+                set_popover_mode(st, POP_NONE, now_ns)
             elseif st.tab_count > 0 then
                 local tab: *TabDoc = cur_tab(st)
                 if it == 0 then
                     if tab.indent_spaces ~= 0 then tab.indent_spaces = 0 else tab.indent_spaces = 1 end
                 elseif it == 1 then
                     tab.indent_width = 2
-                    st.popover_mode = POP_NONE
+                    set_popover_mode(st, POP_NONE, now_ns)
                 elseif it == 2 then
                     tab.indent_width = 4
-                    st.popover_mode = POP_NONE
+                    set_popover_mode(st, POP_NONE, now_ns)
                 elseif it == 3 then
                     tab.indent_width = 8
-                    st.popover_mode = POP_NONE
+                    set_popover_mode(st, POP_NONE, now_ns)
                 end
             end
             st.dirty_full = 1
@@ -3974,8 +4383,7 @@ region text
             return
         elseif pm == POP_LANG_PICKER then
             local it: i8 = hit_lang_popover(st, lx, ly)
-            st.popover_mode = POP_NONE
-            st.popover_hover = -1
+            set_popover_mode(st, POP_NONE, now_ns)
             if it >= 0 and it < 8 and st.tab_count > 0 then
                 local tab: *TabDoc = cur_tab(st)
                 tab.lang = it as u32
@@ -3992,8 +4400,7 @@ region text
             return
         elseif pm == POP_CTX_MENU then
             local item: i8 = hit_ctx_menu(st, lx, ly)
-            st.popover_mode = POP_NONE
-            st.popover_hover = -1
+            set_popover_mode(st, POP_NONE, now_ns)
             st.dirty_full = 1
             if st.tab_count == 0 then
                 out.action = ACTION_REPAINT
@@ -4052,7 +4459,8 @@ region text
 
         if kind == (proto.POINTER_LEAVE as u32) then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
-            if st.ctrl_hover ~= CTRL_NONE or st.ctrl_inside ~= 0 or st.tree_hover ~= -1 or st.tab_hover ~= 0 or st.status_hover ~= 0 or st.welcome_hover ~= -1 or st.preview_footer_hot ~= 0 then
+            if st.sb_hover ~= 0 or st.ctrl_hover ~= CTRL_NONE or st.ctrl_inside ~= 0 or st.tree_hover ~= -1 or st.tab_hover ~= 0 or st.status_hover ~= 0 or st.welcome_hover ~= -1 or st.preview_footer_hot ~= 0 then
+                st.sb_hover = 0
                 st.ctrl_hover = CTRL_NONE
                 st.ctrl_inside = 0
                 st.tree_hover = -1
@@ -4079,30 +4487,28 @@ region text
                 end
                 return
             end
+            if dy == 0 then return end
             if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT and ly < ed_bot then
-                if dy < 0 then
-                    if st.tree_scroll > 0 then st.tree_scroll -= 1 end
-                elseif dy > 0 then
-                    if st.tree_scroll + 4 < st.tree_count then st.tree_scroll += 1 end
-                end
+                local max_tr: u32 = tree_max_scroll(st)
+                motion.scroller_set_bounds(&st.tree_scroller, 0, (max_tr as i32) * 256)
+                local delta_t: i32 = wheel_delta_q8(dy, 2)
+                motion.scroller_impulse(&st.tree_scroller, delta_t, now_ns, st.reduce_motion as u32)
+                st.tree_scroll = (st.tree_scroller.pos_q8 >> 8) as u32
                 st.dirty_body = 1
                 out.action = ACTION_REPAINT
                 return
             end
             if st.tab_count == 0 then return end
             local tab: *TabDoc = cur_tab(st)
-            if dy < 0 then
-                if tab.scroll_line > 3 then tab.scroll_line -= 3 else tab.scroll_line = 0 end
-                st.dirty_body = 1
-                out.action = ACTION_REPAINT
-            elseif dy > 0 then
-                local max_sc: u32 = 0
-                if tab.line_count > st.visible_lines then max_sc = tab.line_count - st.visible_lines end
-                tab.scroll_line += 3
-                if tab.scroll_line > max_sc then tab.scroll_line = max_sc end
-                st.dirty_body = 1
-                out.action = ACTION_REPAINT
-            end
+            local max_sc: u32 = editor_max_scroll_line(st)
+            motion.scroller_set_bounds(&st.editor_scroller, 0, (max_sc as i32) * 256)
+            local delta_e: i32 = wheel_delta_q8(dy, 3)
+            motion.scroller_impulse(&st.editor_scroller, delta_e, now_ns, st.reduce_motion as u32)
+            local ln: u32 = ((st.editor_scroller.pos_q8 + 128) >> 8) as u32
+            if ln > max_sc then ln = max_sc end
+            tab.scroll_line = ln
+            st.dirty_body = 1
+            out.action = ACTION_REPAINT
             return
         end
 
@@ -4232,10 +4638,23 @@ region text
                     changed = true
                 end
             end
+            local sb_h: u8 = 0
+            if in_sb_zone then sb_h = 1 end
+            if st.sb_hover ~= sb_h then
+                st.sb_hover = sb_h
+                st.dirty_body = 1
+                changed = true
+            end
             local new_th: i32 = -1
             if sw > 0 and lx < sw - 3 and ly >= HEADER_HEIGHT_PT + 28 and ly < ed_bot then
-                local row_i: u32 = math.divide_unsigned_64((ly - HEADER_HEIGHT_PT - 28) as u64, TREE_ROW_H_PT as u64) as u32
-                local idx: u32 = st.tree_scroll + row_i
+                local tpos_q8: i32 = st.tree_scroller.pos_q8
+                if tpos_q8 < 0 then tpos_q8 = 0 end
+                local base_tr: u32 = (tpos_q8 >> 8) as u32
+                local tfrac_pt: i32 = ((tpos_q8 & 255) * TREE_ROW_H_PT) >> 8
+                local rel_ty: i32 = (ly - HEADER_HEIGHT_PT - 28) + tfrac_pt
+                if rel_ty < 0 then rel_ty = 0 end
+                local row_i: u32 = math.divide_unsigned_64(rel_ty as u64, TREE_ROW_H_PT as u64) as u32
+                local idx: u32 = base_tr + row_i
                 if idx < st.tree_count then new_th = idx as i32 end
             end
             if new_th ~= st.tree_hover then
@@ -4270,10 +4689,9 @@ region text
                 if cy + CTX_H_PT > ed_bot - 2 then cy = ed_bot - CTX_H_PT - 2 end
                 if cx < 6 then cx = 6 end
                 if cy < ed_top + 2 then cy = ed_top + 2 end
-                st.popover_mode = POP_CTX_MENU
-                st.popover_hover = -1
                 st.ctx_x = cx
                 st.ctx_y = cy
+                set_popover_mode(st, POP_CTX_MENU, now_ns)
                 st.dirty_full = 1
                 out.action = ACTION_REPAINT
             end
@@ -4283,7 +4701,7 @@ region text
         if kind == (proto.POINTER_DOWN as u32) and button == 1 then
             // Active popover intercepts click
             if st.popover_mode ~= POP_NONE then
-                handle_popover_click(st, lx, ly, out)
+                handle_popover_click(st, lx, ly, now_ns, out)
                 return
             end
 
@@ -4329,8 +4747,14 @@ region text
 
             // Sidebar file click
             if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT + 28 and ly < ed_bot then
-                local row_i: u32 = math.divide_unsigned_64((ly - HEADER_HEIGHT_PT - 28) as u64, TREE_ROW_H_PT as u64) as u32
-                local idx: u32 = st.tree_scroll + row_i
+                local tpos_q8: i32 = st.tree_scroller.pos_q8
+                if tpos_q8 < 0 then tpos_q8 = 0 end
+                local base_tr: u32 = (tpos_q8 >> 8) as u32
+                local tfrac_pt: i32 = ((tpos_q8 & 255) * TREE_ROW_H_PT) >> 8
+                local rel_ty: i32 = (ly - HEADER_HEIGHT_PT - 28) + tfrac_pt
+                if rel_ty < 0 then rel_ty = 0 end
+                local row_i: u32 = math.divide_unsigned_64(rel_ty as u64, TREE_ROW_H_PT as u64) as u32
+                local idx: u32 = base_tr + row_i
                 if idx < st.tree_count and st.tree[idx].is_dir == 0 then
                     out.action = ACTION_OPEN_TREE_FILE
                     out.aux = idx
@@ -4341,14 +4765,12 @@ region text
             // Interactive StatusBar pill clicks
             if shit ~= 0 then
                 if shit == 1 then
-                    open_goto_popover(st)
+                    open_goto_popover(st, now_ns)
                 elseif shit == 2 then
-                    st.popover_mode = POP_INDENT
-                    st.popover_hover = -1
+                    set_popover_mode(st, POP_INDENT, now_ns)
                     st.dirty_full = 1
                 elseif shit == 3 then
-                    st.popover_mode = POP_LANG_PICKER
-                    st.popover_hover = -1
+                    set_popover_mode(st, POP_LANG_PICKER, now_ns)
                     st.dirty_full = 1
                 elseif shit == 4 and st.tab_count > 0 then
                     local tab_e: *TabDoc = cur_tab(st)
@@ -4373,8 +4795,7 @@ region text
                     return
                 elseif thit == 21 then
                     if st.closed_count > 0 then
-                        st.popover_mode = POP_CLOSED_TABS
-                        st.popover_hover = -1
+                        set_popover_mode(st, POP_CLOSED_TABS, now_ns)
                         st.dirty_full = 1
                     else
                         set_status(st, "No recently closed tabs", 23)
@@ -4654,7 +5075,7 @@ region text
                                 st.path_bar_mode = 0
                                 st.close_confirm_tab = -1
                                 st.close_confirm_win = 0
-                                st.popover_mode = POP_NONE
+                                set_popover_mode(st, POP_NONE, now_ns)
                                 st.find_mode = 1
                                 st.find_focus = 0
                                 count_find_matches(st)
@@ -4666,11 +5087,10 @@ region text
                         return
                     elseif pressed == CTRL_MENU then
                         if st.popover_mode == POP_SETTINGS then
-                            st.popover_mode = POP_NONE
+                            set_popover_mode(st, POP_NONE, now_ns)
                         else
-                            st.popover_mode = POP_SETTINGS
+                            set_popover_mode(st, POP_SETTINGS, now_ns)
                         end
-                        st.popover_hover = -1
                         st.dirty_full = 1
                         out.action = ACTION_REPAINT
                         return
@@ -4780,8 +5200,8 @@ region text
             tc.check_b = 0xFFDCDCDC
         end
 
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent300: u32 = color.accent_shade(st.accent, color.SHADE_300 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local accent300: u32 = resolve_accent(st, color.SHADE_300 as u32)
 
         // Exact 4 elementary OS 8 Code color scheme matrices
         if scheme == SCHEME_ELEM_LIGHT then
@@ -4984,9 +5404,9 @@ region text
         local btn_y: i32 = (hh - btn_sz) >> 1
         local icon_sz: i32 = math.scale_q16_min1(16, sc)
         local rad4: i32 = math.scale_q16_min1(4, sc)
-        local a500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local a700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
-        local a900: u32 = color.accent_shade(st.accent, color.SHADE_900 as u32)
+        local a500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local a700: u32 = resolve_accent(st, color.SHADE_700 as u32)
+        local a900: u32 = resolve_accent(st, color.SHADE_900 as u32)
         local dim_fg: u32 = 0x58222222
         if dark then dim_fg = 0x58F2F2F2 end
         local ib: IconBox
@@ -5587,16 +6007,20 @@ region text
         draw_label(surf_dst, res, &ls_h, "PROJECT FILES", 13)
 
         local row_h: i32 = math.scale_q16_min1(TREE_ROW_H_PT, sc)
-        local accent100: u32 = color.accent_shade(st.accent, color.SHADE_100 as u32)
-        local accent300: u32 = color.accent_shade(st.accent, color.SHADE_300 as u32)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
+        local accent100: u32 = resolve_accent(st, color.SHADE_100 as u32)
+        local accent300: u32 = resolve_accent(st, color.SHADE_300 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
         local pill_pad: i32 = math.scale_q16(6, sc)
         local pill_rad: i32 = math.scale_q16_min1(4, sc)
         local ppem: u32 = ((12 * sc) + 512) >> 10
 
-        local idx: u32 = st.tree_scroll
-        local ry: i32 = by + hdr_h
+        local tpos_q8: i32 = st.tree_scroller.pos_q8
+        if tpos_q8 < 0 then tpos_q8 = 0 end
+        local idx: u32 = (tpos_q8 >> 8) as u32
+        local tfrac_px: i32 = ((tpos_q8 & 255) * row_h) >> 8
+        local ry: i32 = by + hdr_h - tfrac_px
+        blit.set_clip(surf_dst, 0, by + hdr_h, sw - sep_w, by + bh)
         while idx < st.tree_count and ry < by + bh do
             local it: *const TreeItem = &st.tree[idx]
             local is_open: bool = false
@@ -5681,7 +6105,7 @@ region text
         local ty: i32 = st.header_h_px
         local th: i32 = st.tabbar_h_px
         local sep: i32 = math.scale_q16_min1(1, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local lead_w: i32 = math.scale_q16_min1(30, sc)
         local trail_x: i32 = st.native_w - lead_w
 
@@ -5870,9 +6294,9 @@ region text
         local fh: i32 = math.scale_q16_min1(BANNER_H_PT, sc)
         local sep: i32 = math.scale_q16_min1(1, sc)
         local rad4: i32 = math.scale_q16_min1(4, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
-        local accent900: u32 = color.accent_shade(st.accent, color.SHADE_900 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
+        local accent900: u32 = resolve_accent(st, color.SHADE_900 as u32)
         local theme: u32 = color.THEME_LIGHT as u32
         if tc.dark ~= 0 then theme = color.THEME_DARK as u32 end
         local fill_hi: u32 = color.fill_highlight(theme)
@@ -6009,8 +6433,8 @@ region text
         local fh: i32 = math.scale_q16_min1(BANNER_H_PT, sc)
         local sep: i32 = math.scale_q16_min1(1, sc)
         local rad4: i32 = math.scale_q16_min1(4, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
 
         blit.fill_rect(surf_dst, sx, fy, st.native_w - sx, fh, tc.tab_bar_bg)
         fill_linear_rect(surf_dst, sx, fy + fh - sep, st.native_w - sx, sep, tc.hb_border)
@@ -6168,7 +6592,7 @@ region text
         local fy: i32 = st.header_h_px + st.tabbar_h_px
         local fh: i32 = math.scale_q16_min1(fh_pt, sc)
         local sep: i32 = math.scale_q16_min1(1, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local rad4: i32 = math.scale_q16_min1(4, sc)
 
         blit.fill_rect(surf_dst, sx, fy, st.native_w - sx, fh, tc.tab_bar_bg)
@@ -6491,7 +6915,7 @@ region text
         local ph: i32 = st.native_h - py - st.status_h_px
         if ph <= 40 then return end
         local sep: i32 = math.scale_q16_min1(1, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
 
         blit.set_clip(surf_dst, px, py, st.native_w, py + ph)
         blit.fill_rect(surf_dst, px, py, sep, ph, tc.gutter_sep)
@@ -6748,15 +7172,23 @@ region text
         local thumb_h: i32 = 0
         if not ed_scrollbar_geom(st, &top_px, &track_h, &thumb_y, &thumb_h) then return end
         local sc: u32 = st.scale_q16
-        local sb_w_pt: i32 = 5
-        if st.sb_dragging ~= 0 then sb_w_pt = 7 end
-        local sb_w: i32 = math.scale_q16_min1(sb_w_pt, sc)
+        local w_q16: i32 = st.sb_width_q16
+        if w_q16 < (4 << 16) then w_q16 = 4 << 16 end
+        local sb_w: i32 = ((((w_q16 as u64) * (sc as u64)) + 0x80000000) >> 32) as i32
+        if sb_w < 1 then sb_w = 1 end
         local sb_x: i32 = ed_r - sb_w - math.scale_q16_min1(3, sc)
-        local sb_col: u32 = 0x48000000
-        if tc.dark ~= 0 then sb_col = 0x58FFFFFF end
-        if st.sb_dragging ~= 0 then
-            if tc.dark ~= 0 then sb_col = 0xB8FFFFFF else sb_col = 0x98000000 end
-        end
+
+        local a_q16: i32 = st.sb_alpha_q16
+        if a_q16 < 0 then a_q16 = 0 end
+        if a_q16 > 65536 then a_q16 = 65536 end
+        local max_alpha: u32 = 160
+        if tc.dark ~= 0 then max_alpha = 184 end
+        local alpha_u8: u32 = (((a_q16 as u32) * max_alpha) + 32768) >> 16
+        if alpha_u8 == 0 then return end
+        local base_col: u32 = 0xFF000000
+        if tc.dark ~= 0 then base_col = 0xFFFFFFFF end
+        local sb_col: u32 = color.scale_alpha(base_col, alpha_u8)
+
         local sbox: surf.RoundedBoxSpec
         sbox.x = sb_x; sbox.y = thumb_y; sbox.width = sb_w; sbox.height = thumb_h
         sbox.radius_px = sb_w >> 1; sbox._pad = 0
@@ -6768,32 +7200,39 @@ region text
     // Anchored Popovers (Settings, Closed Tabs, Go To Line, Indent, Language, Context)
     // ========================================================================
 
-    function paint_pop_frame(surf_dst: *blit.BlitSurface, tc: *const ThemeColors, sc: u32, br: *const BoxRect)
+    function paint_pop_frame(surf_dst: *blit.BlitSurface, tc: *const ThemeColors, sc: u32, br: *const BoxRect, alpha_u8: u32)
         local rad6: i32 = math.scale_q16_min1(6, sc)
         local sh: effects.ShadowSpec
         sh.x = br.x; sh.y = br.y; sh.width = br.w; sh.height = br.h
         sh.corner_radius = rad6
         sh.offset_y = math.scale_q16_min1(4, sc)
         sh.spread = math.scale_q16_min1(12, sc)
-        if tc.dark ~= 0 then sh.alpha = 200 else sh.alpha = 148 end
+        local base_a: u32 = 148
+        if tc.dark ~= 0 then base_a = 200 end
+        sh.alpha = (base_a * alpha_u8) >> 8
         effects.draw_elevation_shadow(surf_dst, &sh)
 
+        local hi_col: u32 = 0xCCFFFFFF
+        if tc.dark ~= 0 then hi_col = 0x14B0B0B0 end
         local bevel_mask: u32 = (math.scale_q16_min1(1, sc) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local mbox: surf.CornerBoxSpec = {
             x = br.x, y = br.y, width = br.w, height = br.h,
             radius_tl = rad6, radius_tr = rad6, radius_br = rad6, radius_bl = rad6,
-            fill_top_argb = tc.pop_bg, fill_bottom_argb = tc.pop_bg,
-            border_argb = tc.pop_border, border_width_px = 1,
+            fill_top_argb = color.scale_alpha(tc.pop_bg, alpha_u8),
+            fill_bottom_argb = color.scale_alpha(tc.pop_bg, alpha_u8),
+            border_argb = color.scale_alpha(tc.pop_border, alpha_u8), border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask,
-            inner_highlight_argb = 0xCCFFFFFF,
+            inner_highlight_argb = color.scale_alpha(hi_col, alpha_u8),
         }
-        if tc.dark ~= 0 then mbox.inner_highlight_argb = 0x14B0B0B0 end
         surf.draw_bordered_box_ex(surf_dst, &mbox)
     end
 
-    function paint_switch_pill(st: *const State, surf_dst: *blit.BlitSurface, tc: *const ThemeColors, x: i32, y: i32, on: bool)
+    function paint_switch_pill(st: *const State, surf_dst: *blit.BlitSurface, tc: *const ThemeColors, x: i32, y: i32, flags: u32)
+        local on: bool = (flags & 1) ~= 0
+        local alpha_u8: u32 = (flags >> 8) & 0xFF
+        if alpha_u8 == 0 then alpha_u8 = 255 end
         local sc: u32 = st.scale_q16
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local w: i32 = math.scale_q16_min1(34, sc)
         local h: i32 = math.scale_q16_min1(18, sc)
         local tr_rad: i32 = h >> 1
@@ -6803,19 +7242,24 @@ region text
         local b: surf.CornerBoxSpec = {
             x = x, y = y, width = w, height = h,
             radius_tl = tr_rad, radius_tr = tr_rad, radius_br = tr_rad, radius_bl = tr_rad,
-            border_argb = bdr, border_width_px = 1,
+            border_argb = color.scale_alpha(bdr, alpha_u8), border_width_px = 1,
             ..0,
         }
         if on then
-            b.fill_top_argb = accent500; b.fill_bottom_argb = accent500
+            b.fill_top_argb = color.scale_alpha(accent500, alpha_u8)
+            b.fill_bottom_argb = color.scale_alpha(accent500, alpha_u8)
             b.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask
-            if tc.dark ~= 0 then b.inner_highlight_argb = 0x12B0B0B0 else b.inner_highlight_argb = 0x28FFFFFF end
+            if tc.dark ~= 0 then b.inner_highlight_argb = color.scale_alpha(0x12B0B0B0, alpha_u8) else b.inner_highlight_argb = color.scale_alpha(0x28FFFFFF, alpha_u8) end
         else
             b.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_INSET_RIM as u32) | bevel_mask
             if tc.dark ~= 0 then
-                b.fill_top_argb = 0xFF282828; b.fill_bottom_argb = 0xFF333333; b.inner_highlight_argb = 0x28000000
+                b.fill_top_argb = color.scale_alpha(0xFF282828, alpha_u8)
+                b.fill_bottom_argb = color.scale_alpha(0xFF333333, alpha_u8)
+                b.inner_highlight_argb = color.scale_alpha(0x28000000, alpha_u8)
             else
-                b.fill_top_argb = 0xFFDCDCDC; b.fill_bottom_argb = 0xFFE6E6E6; b.inner_highlight_argb = 0x20000000
+                b.fill_top_argb = color.scale_alpha(0xFFDCDCDC, alpha_u8)
+                b.fill_bottom_argb = color.scale_alpha(0xFFE6E6E6, alpha_u8)
+                b.inner_highlight_argb = color.scale_alpha(0x20000000, alpha_u8)
             end
         end
         surf.draw_bordered_box_ex(surf_dst, &b)
@@ -6828,52 +7272,62 @@ region text
         local ky: i32 = y + pad2
         local k_rad: i32 = ksz >> 1
 
+        local ksh_a: u32 = 110
+        if tc.dark ~= 0 then ksh_a = 160 end
         local ksh: effects.ShadowSpec = {
             x = kx, y = ky, width = ksz, height = ksz,
             corner_radius = k_rad,
             offset_y = math.scale_q16_min1(1, sc),
             spread = math.scale_q16_min1(2, sc),
-            alpha = 110,
+            alpha = (ksh_a * alpha_u8) >> 8,
         }
-        if tc.dark ~= 0 then ksh.alpha = 160 end
         effects.draw_elevation_shadow(surf_dst, &ksh)
 
         local k: surf.CornerBoxSpec = {
             x = kx, y = ky, width = ksz, height = ksz,
             radius_tl = k_rad, radius_tr = k_rad, radius_br = k_rad, radius_bl = k_rad,
-            fill_top_argb = 0xFFFFFFFF, fill_bottom_argb = 0xFFF2F2F2,
-            border_argb = bdr, border_width_px = 1,
+            fill_top_argb = color.scale_alpha(0xFFFFFFFF, alpha_u8),
+            fill_bottom_argb = color.scale_alpha(0xFFF2F2F2, alpha_u8),
+            border_argb = color.scale_alpha(bdr, alpha_u8), border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask,
-            inner_highlight_argb = 0xCCFFFFFF,
+            inner_highlight_argb = color.scale_alpha(0xCCFFFFFF, alpha_u8),
         }
         if tc.dark ~= 0 then
-            k.fill_top_argb = 0xFFF4F4F4; k.fill_bottom_argb = 0xFFE6E6E6
+            k.fill_top_argb = color.scale_alpha(0xFFF4F4F4, alpha_u8)
+            k.fill_bottom_argb = color.scale_alpha(0xFFE6E6E6, alpha_u8)
         end
         surf.draw_bordered_box_ex(surf_dst, &k)
     end
 
-    function paint_settings_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_settings_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
         local px_pt: i32 = st.log_w - SETTINGS_W_PT - 8
         local py_pt: i32 = HEADER_HEIGHT_PT + 4
         local x: i32 = math.scale_q16(px_pt, sc)
-        local y: i32 = math.scale_q16(py_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
         local w: i32 = math.scale_q16_min1(SETTINGS_W_PT, sc)
         local h: i32 = math.scale_q16_min1(SETTINGS_H_PT, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
+        local a500_s: u32 = color.scale_alpha(accent500, alpha_u8)
+        local a700_s: u32 = color.scale_alpha(accent700, alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
+        local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
         local rad4: i32 = math.scale_q16_min1(4, sc)
         local sep_h: i32 = math.scale_q16_min1(1, sc)
         local pop_sep: u32 = 0x58000000
         if tc.dark ~= 0 then pop_sep = 0x24B0B0B0 end
+        pop_sep = color.scale_alpha(pop_sep, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_SETTINGS)
 
         local fr: BoxRect
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
-        paint_pop_frame(surf_dst, tc, sc, &fr)
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
         // Row 1: Zoom linked 3-segment capsule [ - | 100% | + ] with per-corner radii (clean hover inside rounded ends)
         local zx: i32 = math.scale_q16(px_pt + 12, sc)
-        local zy: i32 = math.scale_q16(py_pt + 12, sc)
+        local zy: i32 = math.scale_q16(py_pt + 12, sc) + dy_px
         local zw: i32 = math.scale_q16_min1(SETTINGS_W_PT - 24, sc)
         local zh: i32 = math.scale_q16_min1(28, sc)
         local seg_w: i32 = math.divide_unsigned_64(zw as u64, 3) as i32
@@ -6883,7 +7337,7 @@ region text
             local sx_z: i32 = zx + (zsi * seg_w)
             local sw_z: i32 = seg_w
             if zsi == 2 then sw_z = zw - (seg_w * 2) end
-            local z_hov: bool = (st.popover_hover == (zsi as i8))
+            local z_hov: bool = (is_open and st.popover_hover == (zsi as i8))
             local zb: surf.CornerBoxSpec = {
                 x = sx_z, y = zy, width = sw_z, height = zh,
                 border_width_px = 1,
@@ -6913,6 +7367,10 @@ region text
                 end
                 zb.inner_highlight_argb = 0x12B0B0B0
             end
+            zb.fill_top_argb = color.scale_alpha(zb.fill_top_argb, alpha_u8)
+            zb.fill_bottom_argb = color.scale_alpha(zb.fill_bottom_argb, alpha_u8)
+            zb.border_argb = color.scale_alpha(zb.border_argb, alpha_u8)
+            zb.inner_highlight_argb = color.scale_alpha(zb.inner_highlight_argb, alpha_u8)
             surf.draw_bordered_box_ex(surf_dst, &zb)
             zsi += 1
         end
@@ -6923,12 +7381,12 @@ region text
         local lz: LabelSpec
         lz.face = font.FACE_SANS_SEMIBOLD as u32
         lz.ppem_q6 = ((12 * sc) + 512) >> 10
-        lz.y = zy; lz.h = zh; lz.fg = tc.hb_fg; lz.align = 1
+        lz.y = zy; lz.h = zh; lz.fg = fg_main; lz.align = 1
         local zico_sz: i32 = math.scale_q16_min1(16, sc)
         local zib: IconBox
         zib.y = zy + ((zh - zico_sz) >> 1)
         zib.size = zico_sz
-        zib.tint = tc.hb_fg
+        zib.tint = fg_main
         zib.x = zx + ((seg_w - zico_sz) >> 1)
         if not draw_icon(surf_dst, res, "zoom-out-symbolic", 17, &zib) then
             lz.x = zx; lz.w = seg_w
@@ -6952,25 +7410,27 @@ region text
         row_lbl.x = math.scale_q16(px_pt + 12, sc)
         row_lbl.w = w - math.scale_q16(66, sc)
         row_lbl.h = math.scale_q16_min1(28, sc)
-        row_lbl.fg = tc.hb_fg
+        row_lbl.fg = fg_main
         row_lbl.align = 0
 
-        local r2_y: i32 = math.scale_q16(py_pt + 50, sc)
-        if st.popover_hover == 3 then
+        local r2_y: i32 = math.scale_q16(py_pt + 50, sc) + dy_px
+        if is_open and st.popover_hover == 3 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + math.scale_q16(6, sc), y = r2_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
-                radius_px = rad4, fill_top = tc.side_hov, fill_bottom = tc.side_hov, ..0,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
         row_lbl.y = r2_y
         draw_label(surf_dst, res, &row_lbl, "Follow System Style", 19)
-        paint_switch_pill(st, surf_dst, tc, sw_x, r2_y + math.scale_q16(5, sc), st.follow_system_style ~= 0)
+        local sw_f: u32 = alpha_u8 << 8
+        if st.follow_system_style ~= 0 then sw_f |= 1 end
+        paint_switch_pill(st, surf_dst, tc, sw_x, r2_y + math.scale_q16(5, sc), sw_f)
 
         // Row 3: 4 Circular Color Scheme Swatches (elementary Light, Solarized Light, elementary Dark, Solarized Dark)
         local sw_sz: i32 = math.scale_q16_min1(24, sc)
         local dot_sz: i32 = math.scale_q16_min1(8, sc)
-        local sw_y: i32 = math.scale_q16(py_pt + 87, sc)
+        local sw_y: i32 = math.scale_q16(py_pt + 87, sc) + dy_px
         local si: u32 = 0
         while si < 4 do
             local sx_i: i32 = math.scale_q16(px_pt + 34 + ((si as i32) * 50), sc)
@@ -6987,15 +7447,15 @@ region text
                 ring.x = sx_i - pad2; ring.y = sw_y - pad2
                 ring.width = sw_sz + (pad2 * 2); ring.height = sw_sz + (pad2 * 2)
                 ring.radius_px = (sw_sz + (pad2 * 2)) >> 1; ring._pad = 0
-                ring.fill_top = accent500; ring.fill_bottom = accent500
-                ring.border_color = accent700; ring.highlight_color = 0
+                ring.fill_top = a500_s; ring.fill_bottom = a500_s
+                ring.border_color = a700_s; ring.highlight_color = 0
                 surf.draw_bordered_box(surf_dst, &ring)
             end
             local circ: surf.RoundedBoxSpec
             circ.x = sx_i; circ.y = sw_y; circ.width = sw_sz; circ.height = sw_sz
             circ.radius_px = sw_sz >> 1; circ._pad = 0
-            circ.fill_top = bg_c; circ.fill_bottom = bg_c
-            if tc.dark ~= 0 then circ.border_color = 0x8C000000 else circ.border_color = 0x64000000 end
+            circ.fill_top = color.scale_alpha(bg_c, alpha_u8); circ.fill_bottom = color.scale_alpha(bg_c, alpha_u8)
+            if tc.dark ~= 0 then circ.border_color = color.scale_alpha(0x8C000000, alpha_u8) else circ.border_color = color.scale_alpha(0x64000000, alpha_u8) end
             circ.highlight_color = 0
             surf.draw_bordered_box(surf_dst, &circ)
 
@@ -7003,70 +7463,75 @@ region text
             cdot.x = sx_i + ((sw_sz - dot_sz) >> 1)
             cdot.y = sw_y + ((sw_sz - dot_sz) >> 1)
             cdot.width = dot_sz; cdot.height = dot_sz; cdot.radius_px = dot_sz >> 1; cdot._pad = 0
-            cdot.fill_top = fg_c; cdot.fill_bottom = fg_c; cdot.border_color = 0; cdot.highlight_color = 0
+            cdot.fill_top = color.scale_alpha(fg_c, alpha_u8); cdot.fill_bottom = color.scale_alpha(fg_c, alpha_u8)
+            cdot.border_color = 0; cdot.highlight_color = 0
             surf.draw_rounded_box(surf_dst, &cdot)
             si += 1
         end
 
         // Separator 1
-        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 122, sc), w - math.scale_q16(20, sc), sep_h, pop_sep)
+        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 122, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
 
         // Row 4: Show Line Width Guide (80)
-        local r4_y: i32 = math.scale_q16(py_pt + 128, sc)
-        if st.popover_hover == 8 then
+        local r4_y: i32 = math.scale_q16(py_pt + 128, sc) + dy_px
+        if is_open and st.popover_hover == 8 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + math.scale_q16(6, sc), y = r4_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
-                radius_px = rad4, fill_top = tc.side_hov, fill_bottom = tc.side_hov, ..0,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
         row_lbl.y = r4_y
         draw_label(surf_dst, res, &row_lbl, "Line Width Guide (80)", 21)
-        paint_switch_pill(st, surf_dst, tc, sw_x, r4_y + math.scale_q16(5, sc), st.show_margin_80 ~= 0)
+        sw_f = alpha_u8 << 8
+        if st.show_margin_80 ~= 0 then sw_f |= 1 end
+        paint_switch_pill(st, surf_dst, tc, sw_x, r4_y + math.scale_q16(5, sc), sw_f)
 
         // Row 5: Smart Cut/Copy Lines
-        local r5_y: i32 = math.scale_q16(py_pt + 158, sc)
-        if st.popover_hover == 9 then
+        local r5_y: i32 = math.scale_q16(py_pt + 158, sc) + dy_px
+        if is_open and st.popover_hover == 9 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + math.scale_q16(6, sc), y = r5_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
-                radius_px = rad4, fill_top = tc.side_hov, fill_bottom = tc.side_hov, ..0,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
         row_lbl.y = r5_y
         draw_label(surf_dst, res, &row_lbl, "Smart Cut/Copy Lines", 20)
-        paint_switch_pill(st, surf_dst, tc, sw_x, r5_y + math.scale_q16(5, sc), st.smart_cut_copy ~= 0)
+        sw_f = alpha_u8 << 8
+        if st.smart_cut_copy ~= 0 then sw_f |= 1 end
+        paint_switch_pill(st, surf_dst, tc, sw_x, r5_y + math.scale_q16(5, sc), sw_f)
 
         // Separator 2
-        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 192, sc), w - math.scale_q16(20, sc), sep_h, pop_sep)
+        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 192, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
 
         // Row 6 & 7: Save As... / Reload File
         local act_h: i32 = math.scale_q16_min1(26, sc)
-        local r6_y: i32 = math.scale_q16(py_pt + 198, sc)
-        local r7_y: i32 = math.scale_q16(py_pt + 226, sc)
+        local r6_y: i32 = math.scale_q16(py_pt + 198, sc) + dy_px
+        local r7_y: i32 = math.scale_q16(py_pt + 226, sc) + dy_px
         local ls_r: LabelSpec
         ls_r.face = font.FACE_SANS_REGULAR as u32
         ls_r.ppem_q6 = ((10 * sc) + 512) >> 10
         ls_r.x = row_lbl.x; ls_r.w = w - math.scale_q16(24, sc); ls_r.h = act_h; ls_r.align = 2
         row_lbl.h = act_h
 
-        if st.popover_hover == 10 then
+        if is_open and st.popover_hover == 10 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + math.scale_q16(6, sc), y = r6_y, width = w - math.scale_q16(12, sc), height = act_h,
-                radius_px = rad4, fill_top = tc.side_hov, fill_bottom = tc.side_hov, ..0,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
         row_lbl.y = r6_y; ls_r.y = r6_y
-        if st.tab_count > 0 then row_lbl.fg = tc.hb_fg else row_lbl.fg = tc.tab_fg_dim end
-        ls_r.fg = tc.tab_fg_dim
+        if st.tab_count > 0 then row_lbl.fg = fg_main else row_lbl.fg = fg_dim end
+        ls_r.fg = fg_dim
         draw_label(surf_dst, res, &row_lbl, "Save As...", 10)
         draw_label(surf_dst, res, &ls_r, "Ctrl+Shift+S", 12)
 
-        if st.popover_hover == 11 then
+        if is_open and st.popover_hover == 11 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + math.scale_q16(6, sc), y = r7_y, width = w - math.scale_q16(12, sc), height = act_h,
-                radius_px = rad4, fill_top = tc.side_hov, fill_bottom = tc.side_hov, ..0,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
@@ -7075,7 +7540,7 @@ region text
         draw_label(surf_dst, res, &ls_r, "Ctrl+R", 6)
     end
 
-    function paint_closed_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_closed_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
         local px_pt: i32 = 0
         local py_pt: i32 = 0
@@ -7083,15 +7548,16 @@ region text
         local rows: u32 = 0
         closed_pop_geom(st, &px_pt, &py_pt, &ph_pt, &rows)
         local x: i32 = math.scale_q16(px_pt, sc)
-        local y: i32 = math.scale_q16(py_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
         local w: i32 = math.scale_q16_min1(CLOSED_W_PT, sc)
         local h: i32 = math.scale_q16_min1(ph_pt, sc)
         local pad: i32 = math.scale_q16(6, sc)
         local row_h: i32 = math.scale_q16_min1(26, sc)
+        local is_open: bool = (st.popover_mode == POP_CLOSED_TABS)
 
         local fr: BoxRect
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
-        paint_pop_frame(surf_dst, tc, sc, &fr)
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
         local ls: LabelSpec
         ls.face = font.FACE_SANS_REGULAR as u32
         ls.ppem_q6 = ((12 * sc) + 512) >> 10
@@ -7102,16 +7568,18 @@ region text
 
         if rows == 0 then
             ls.y = y + pad
-            ls.fg = tc.tab_fg_dim
+            ls.fg = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
             draw_label(surf_dst, res, &ls, "No recently closed files", 24)
             return
         end
         local menu_hov: u32 = 0x2A000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0 end
+        menu_hov = color.scale_alpha(menu_hov, alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
         local i: u32 = 0
         while i < rows do
             local ry: i32 = y + pad + ((i as i32) * row_h)
-            local hov: bool = (st.popover_hover == (i as i8))
+            local hov: bool = (is_open and st.popover_hover == (i as i8))
             if hov then
                 local hb: surf.RoundedBoxSpec
                 hb.x = x + pad; hb.y = ry; hb.width = w - (pad * 2); hb.height = row_h
@@ -7120,7 +7588,7 @@ region text
                 surf.draw_rounded_box(surf_dst, &hb)
             end
             ls.y = ry
-            ls.fg = tc.hb_fg
+            ls.fg = fg_main
             blit.set_clip(surf_dst, ls.x, ry, ls.x + ls.w, ry + row_h)
             draw_label(surf_dst, res, &ls, &st.closed_tabs[i].path[0], st.closed_tabs[i].path_len as u64)
             blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
@@ -7128,28 +7596,28 @@ region text
         end
     end
 
-    function paint_goto_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_goto_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
         local px_pt: i32 = 8
         local py_pt: i32 = st.log_h - STATUS_HEIGHT_PT - GOTO_H_PT - 4
         local x: i32 = math.scale_q16(px_pt, sc)
-        local y: i32 = math.scale_q16(py_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
         local w: i32 = math.scale_q16_min1(GOTO_W_PT, sc)
         local h: i32 = math.scale_q16_min1(GOTO_H_PT, sc)
         local rad4: i32 = math.scale_q16_min1(4, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent700: u32 = color.accent_shade(st.accent, color.SHADE_700 as u32)
+        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
+        local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
 
         local fr: BoxRect
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
-        paint_pop_frame(surf_dst, tc, sc, &fr)
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
         local ls: LabelSpec
         ls.face = font.FACE_SANS_SEMIBOLD as u32
         ls.ppem_q6 = ((11 * sc) + 512) >> 10
         ls.x = x + math.scale_q16(10, sc)
         ls.y = y; ls.w = math.scale_q16_min1(46, sc); ls.h = h
-        ls.fg = tc.hb_fg; ls.align = 0
+        ls.fg = color.scale_alpha(tc.hb_fg, alpha_u8); ls.align = 0
         draw_label(surf_dst, res, &ls, "Go To:", 6)
 
         local in_x: i32 = x + math.scale_q16(54, sc)
@@ -7159,8 +7627,9 @@ region text
         local ib: surf.RoundedBoxSpec
         ib.x = in_x; ib.y = in_y; ib.width = in_w; ib.height = in_h
         ib.radius_px = rad4; ib._pad = 0
-        ib.fill_top = tc.canvas_bg; ib.fill_bottom = tc.canvas_bg
-        ib.border_color = accent500; ib.highlight_color = 0
+        ib.fill_top = color.scale_alpha(tc.canvas_bg, alpha_u8)
+        ib.fill_bottom = color.scale_alpha(tc.canvas_bg, alpha_u8)
+        ib.border_color = color.scale_alpha(accent500, alpha_u8); ib.highlight_color = 0
         surf.draw_bordered_box(surf_dst, &ib)
 
         local l_in: LabelSpec
@@ -7170,10 +7639,10 @@ region text
         l_in.w = in_w - math.scale_q16(10, sc); l_in.h = in_h
         l_in.align = 0
         if st.goto_len > 0 then
-            l_in.fg = tc.canvas_fg
+            l_in.fg = color.scale_alpha(tc.canvas_fg, alpha_u8)
             draw_label(surf_dst, res, &l_in, &st.goto_buf[0], st.goto_len as u64)
         else
-            l_in.fg = tc.tab_fg_dim
+            l_in.fg = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
             draw_label(surf_dst, res, &l_in, "ln:col", 6)
         end
 
@@ -7187,17 +7656,19 @@ region text
         local gb: surf.CornerBoxSpec = {
             x = bx, y = in_y, width = bw, height = in_h,
             radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
-            fill_top_argb = accent500, fill_bottom_argb = accent700,
-            border_argb = accent700, border_width_px = 1,
+            fill_top_argb = color.scale_alpha(accent500, alpha_u8),
+            fill_bottom_argb = color.scale_alpha(accent700, alpha_u8),
+            border_argb = color.scale_alpha(accent700, alpha_u8), border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask,
-            inner_highlight_argb = go_hi,
+            inner_highlight_argb = color.scale_alpha(go_hi, alpha_u8),
         }
         surf.draw_bordered_box_ex(surf_dst, &gb)
-        ls.x = bx; ls.y = in_y; ls.w = bw; ls.h = in_h; ls.fg = color.contrast_ink(accent500); ls.align = 1
+        ls.x = bx; ls.y = in_y; ls.w = bw; ls.h = in_h
+        ls.fg = color.scale_alpha(color.contrast_ink(accent500), alpha_u8); ls.align = 1
         draw_label(surf_dst, res, &ls, "Go", 2)
     end
 
-    function paint_indent_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_indent_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
         if st.tab_count == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local sc: u32 = st.scale_q16
@@ -7209,7 +7680,7 @@ region text
         local ph_pt: i32 = 125
         local py_pt: i32 = st.log_h - STATUS_HEIGHT_PT - ph_pt - 4
         local x: i32 = math.scale_q16(px_pt, sc)
-        local y: i32 = math.scale_q16(py_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
         local w: i32 = math.scale_q16_min1(INDENT_W_PT, sc)
         local h: i32 = math.scale_q16_min1(ph_pt, sc)
         local pad: i32 = math.scale_q16(6, sc)
@@ -7219,30 +7690,37 @@ region text
         local menu_hov: u32 = 0x2A000000
         local pop_sep: u32 = 0x58000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0; pop_sep = 0x24B0B0B0 end
+        menu_hov = color.scale_alpha(menu_hov, alpha_u8)
+        pop_sep = color.scale_alpha(pop_sep, alpha_u8)
+        local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_INDENT)
 
         local fr: BoxRect
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
-        paint_pop_frame(surf_dst, tc, sc, &fr)
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
         local ls: LabelSpec
         ls.face = font.FACE_SANS_REGULAR as u32
         ls.ppem_q6 = ((12 * sc) + 512) >> 10
         ls.x = x + pad + math.scale_q16(8, sc)
         ls.w = w - (pad * 2) - math.scale_q16(48, sc)
-        ls.h = row_h; ls.fg = tc.hb_fg; ls.align = 0
+        ls.h = row_h; ls.fg = fg_main; ls.align = 0
 
         // Row 0: Insert Spaces switch
         local r0_y: i32 = y + pad
-        if st.popover_hover == 0 then
+        if is_open and st.popover_hover == 0 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + pad, y = r0_y, width = w - (pad * 2), height = row_h,
-                radius_px = rad4, fill_top = tc.side_hov, fill_bottom = tc.side_hov, ..0,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
         ls.y = r0_y
         draw_label(surf_dst, res, &ls, "Insert Spaces", 13)
-        paint_switch_pill(st, surf_dst, tc, x + w - math.scale_q16_min1(44, sc), r0_y + math.scale_q16(4, sc), tab.indent_spaces ~= 0)
+        local sw_f: u32 = alpha_u8 << 8
+        if tab.indent_spaces ~= 0 then sw_f |= 1 end
+        paint_switch_pill(st, surf_dst, tc, x + w - math.scale_q16_min1(44, sc), r0_y + math.scale_q16(4, sc), sw_f)
 
         // Separator
         fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), r0_y + row_h + (sep_h >> 1), w - math.scale_q16(20, sc), math.scale_q16_min1(1, sc), pop_sep)
@@ -7254,7 +7732,7 @@ region text
             local ry: i32 = r0_y + row_h + sep_h + (((wi - 1) as i32) * row_h)
             local wval: u8 = 2
             if wi == 2 then wval = 4 elseif wi == 3 then wval = 8 end
-            local hov: bool = (st.popover_hover == wi)
+            local hov: bool = (is_open and st.popover_hover == wi)
             if hov then
                 local hb: surf.RoundedBoxSpec
                 hb.x = x + pad; hb.y = ry; hb.width = w - (pad * 2); hb.height = row_h
@@ -7263,7 +7741,7 @@ region text
                 surf.draw_rounded_box(surf_dst, &hb)
             end
             ls.y = ry
-            ls.fg = tc.hb_fg
+            ls.fg = fg_main
             if tab.indent_width == wval then ls.face = font.FACE_SANS_SEMIBOLD as u32 else ls.face = font.FACE_SANS_REGULAR as u32 end
             if wi == 1 then draw_label(surf_dst, res, &ls, "Tab Width: 2", 12)
             elseif wi == 2 then draw_label(surf_dst, res, &ls, "Tab Width: 4", 12)
@@ -7272,7 +7750,7 @@ region text
         end
     end
 
-    function paint_lang_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_lang_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
         if st.tab_count == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local sc: u32 = st.scale_q16
@@ -7284,16 +7762,18 @@ region text
         local ph_pt: i32 = 12 + (8 * 26)
         local py_pt: i32 = st.log_h - STATUS_HEIGHT_PT - ph_pt - 4
         local x: i32 = math.scale_q16(px_pt, sc)
-        local y: i32 = math.scale_q16(py_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
         local w: i32 = math.scale_q16_min1(LANG_W_PT, sc)
         local h: i32 = math.scale_q16_min1(ph_pt, sc)
         local pad: i32 = math.scale_q16(6, sc)
         local row_h: i32 = math.scale_q16_min1(26, sc)
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local accent500: u32 = color.scale_alpha(resolve_accent(st, color.SHADE_500 as u32), alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_LANG_PICKER)
 
         local fr: BoxRect
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
-        paint_pop_frame(surf_dst, tc, sc, &fr)
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
         local ls: LabelSpec
         ls.ppem_q6 = ((12 * sc) + 512) >> 10
@@ -7303,10 +7783,11 @@ region text
 
         local menu_hov: u32 = 0x2A000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0 end
+        menu_hov = color.scale_alpha(menu_hov, alpha_u8)
         local li: u32 = 0
         while li < 8 do
             local ry: i32 = y + pad + ((li as i32) * row_h)
-            local hov: bool = (st.popover_hover == (li as i8))
+            local hov: bool = (is_open and st.popover_hover == (li as i8))
             local is_cur: bool = (tab.lang == li)
             if hov then
                 local hb: surf.RoundedBoxSpec
@@ -7326,7 +7807,7 @@ region text
                 surf.draw_rounded_box(surf_dst, &db)
             end
             ls.y = ry
-            ls.fg = tc.hb_fg
+            ls.fg = fg_main
             if is_cur then ls.face = font.FACE_SANS_SEMIBOLD as u32 else ls.face = font.FACE_SANS_REGULAR as u32 end
             if li == LANG_PLAIN then draw_label(surf_dst, res, &ls, "Plain Text", 10)
             elseif li == LANG_LUA then draw_label(surf_dst, res, &ls, "Lua", 3)
@@ -7340,24 +7821,29 @@ region text
         end
     end
 
-    function paint_ctx_menu(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
-        if st.popover_mode ~= POP_CTX_MENU or st.tab_count == 0 then return end
+    function paint_ctx_menu(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
+        if st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
         local x: i32 = math.scale_q16(st.ctx_x, sc)
-        local y: i32 = math.scale_q16(st.ctx_y, sc)
+        local y: i32 = math.scale_q16(st.ctx_y, sc) + dy_px
         local w: i32 = math.scale_q16_min1(CTX_W_PT, sc)
         local row_h: i32 = math.scale_q16_min1(CTX_ROW_H_PT, sc)
         local sep_h: i32 = math.scale_q16_min1(CTX_SEP_H_PT, sc)
         local pad: i32 = math.scale_q16(CTX_PAD_PT, sc)
         local h: i32 = (7 * row_h) + (2 * sep_h) + (pad * 2)
+        local is_open: bool = (st.popover_mode == POP_CTX_MENU)
 
         local fr: BoxRect
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
-        paint_pop_frame(surf_dst, tc, sc, &fr)
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
         local menu_hov: u32 = 0x2A000000
         local pop_sep: u32 = 0x58000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0; pop_sep = 0x24B0B0B0 end
+        menu_hov = color.scale_alpha(menu_hov, alpha_u8)
+        pop_sep = color.scale_alpha(pop_sep, alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
         local ppem: u32 = ((12 * sc) + 512) >> 10
         local spem: u32 = ((10 * sc) + 512) >> 10
         local tab: *const TabDoc = &st.tabs[st.active_tab]
@@ -7372,7 +7858,7 @@ region text
                 local sy: i32 = ry - (sep_h >> 1)
                 fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), sy, w - math.scale_q16(20, sc), math.scale_q16_min1(1, sc), pop_sep)
             end
-            local hov: bool = (st.popover_hover == (idx as i8))
+            local hov: bool = (is_open and st.popover_hover == (idx as i8))
             if hov then
                 local hbox: surf.RoundedBoxSpec
                 hbox.x = x + pad; hbox.y = ry; hbox.width = w - (pad * 2); hbox.height = row_h
@@ -7380,9 +7866,9 @@ region text
                 hbox.fill_top = menu_hov; hbox.fill_bottom = menu_hov; hbox.border_color = 0; hbox.highlight_color = 0
                 surf.draw_rounded_box(surf_dst, &hbox)
             end
-            local fg_l: u32 = tc.hb_fg
-            local fg_s: u32 = tc.tab_fg_dim
-            if ro and (idx == 0 or idx == 2 or idx == 3 or idx == 4) then fg_l = tc.tab_fg_dim end
+            local fg_l: u32 = fg_main
+            local fg_s: u32 = fg_dim
+            if ro and (idx == 0 or idx == 2 or idx == 3 or idx == 4) then fg_l = fg_dim end
 
             local ls_l: LabelSpec
             ls_l.face = font.FACE_SANS_REGULAR as u32; ls_l.ppem_q6 = ppem
@@ -7416,13 +7902,18 @@ region text
 
     function paint_active_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
         local pm: u8 = st.popover_mode
-        if pm == POP_NONE then return
-        elseif pm == POP_SETTINGS then paint_settings_popover(st, surf_dst, res, tc)
-        elseif pm == POP_CLOSED_TABS then paint_closed_popover(st, surf_dst, res, tc)
-        elseif pm == POP_GOTO_LINE then paint_goto_popover(st, surf_dst, res, tc)
-        elseif pm == POP_INDENT then paint_indent_popover(st, surf_dst, res, tc)
-        elseif pm == POP_LANG_PICKER then paint_lang_popover(st, surf_dst, res, tc)
-        elseif pm == POP_CTX_MENU then paint_ctx_menu(st, surf_dst, res, tc)
+        if pm == POP_NONE then pm = st.closing_popover_mode end
+        if pm == POP_NONE then return end
+        local alpha_u8: u32 = fade_alpha_u8(&st.pop_fade)
+        if alpha_u8 == 0 then return end
+        local slide_px: i32 = math.scale_q16(motion.lerp_i32(4, 0, st.pop_fade.alpha_q16), st.scale_q16)
+
+        if pm == POP_SETTINGS then paint_settings_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
+        elseif pm == POP_CLOSED_TABS then paint_closed_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
+        elseif pm == POP_GOTO_LINE then paint_goto_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
+        elseif pm == POP_INDENT then paint_indent_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
+        elseif pm == POP_LANG_PICKER then paint_lang_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
+        elseif pm == POP_CTX_MENU then paint_ctx_menu(st, surf_dst, res, tc, alpha_u8, -slide_px)
         end
     end
 
@@ -7490,13 +7981,25 @@ region text
             vex_err_ln = (tab.vex_diag_line - 1) as i32
         end
 
+        local pos_q8: i32 = st.editor_scroller.pos_q8
+        if pos_q8 < 0 then pos_q8 = 0 end
+        local base_line: u32 = (pos_q8 >> 8) as u32
+        local frac_px: i32 = ((pos_q8 & 255) * st.cell_h_px) >> 8
+
         local lnum_buf: [16]u8
-        local row: u32 = 0
-        while row <= st.visible_lines do
-            local ln: u32 = tab.scroll_line + row
+        local row: i32 = 0
+        if base_line > 0 and frac_px < st.pad_y_px then
+            row = -1
+        end
+        while row <= (st.visible_lines as i32) + 1 do
+            local ln: u32 = ((base_line as i32) + row) as u32
             if ln >= tab.line_count then break end
-            local ry: i32 = body_y + st.pad_y_px + ((row as i32) * st.cell_h_px)
+            local ry: i32 = body_y + st.pad_y_px + (row * st.cell_h_px) - frac_px
             if ry >= body_y + body_h then break end
+            if ry + st.cell_h_px <= body_y then
+                row += 1
+                continue
+            end
 
             if ln == tab.cursor_line and not has_sel then
                 blit.fill_rect(surf_dst, sx + gw + sep_w, ry, ed_r - (sx + gw + sep_w), st.cell_h_px, tc.cur_line_bg)
@@ -7821,8 +8324,15 @@ region text
         end
     end
 
+    export function has_dirty(st: *const State): u32
+        if st.dirty_full ~= 0 or st.dirty_header ~= 0 or st.dirty_body ~= 0 or st.dirty_status ~= 0 or st.font_metrics_dirty ~= 0 then
+            return 1
+        end
+        return 0
+    end
+
     export function needs_full_repaint(st: *const State): u32
-        if st.dirty_full ~= 0 or st.popover_mode ~= POP_NONE or st.font_metrics_dirty ~= 0 then
+        if st.dirty_full ~= 0 or st.popover_mode ~= POP_NONE or st.closing_popover_mode ~= POP_NONE or st.font_metrics_dirty ~= 0 then
             return 1
         end
         return 0
@@ -7837,7 +8347,7 @@ region text
         local tc: ThemeColors
         resolve_theme(st, &tc)
 
-        if st.dirty_full ~= 0 or st.popover_mode ~= POP_NONE then
+        if st.dirty_full ~= 0 or st.popover_mode ~= POP_NONE or st.closing_popover_mode ~= POP_NONE then
             paint_header(st, surf_dst, res, &tc)
             paint_body(st, surf_dst, res, &tc)
             paint_status(st, surf_dst, res, &tc)

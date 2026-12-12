@@ -22,6 +22,7 @@ import "user/lib/storage.asm" as storage
 import "user/gfs/protocol/storage_protocol.asm" as sproto
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/motion.asm" as motion
 import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
@@ -117,6 +118,14 @@ contract sync_cursor
     stack_net 0
 end
 
+contract ensure_anim_timer
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 256
+    stack_net 0
+end
+
 contract open_tree_file
     inputs    abi.arg0
     outputs   none
@@ -155,26 +164,31 @@ end
 
 HANDLE_STORAGE_DIR = (1 << 16) | 8
 KEY_WINDOW         = 1
+KEY_ANIM_TIMER     = 2
+ANIM_FRAME_NS      = 16000000
 FONT_CACHE_BYTES   = 262144                 // >= font.MIN_CACHE_BYTES (192,512 B)
 VEC_SCRATCH_BYTES  = 2097152                // 2 MiB VEX v1 Retina live preview & icon rasterizer scratch
 
 struct RuntimeState, layout=c
-    pool:          rt.SurfacePool           // +0x00 (88 B: backing VmObj, old pool, native_w/h, cursor)
-    port_h:        u64                      // +0x58  main window event Port
-    fs_port_h:     u64                      // +0x60  optional Port slot passed to storage.*
-    fonts_va:      u64                      // +0x68 prefix-stripped Slot 4 data_ptr from rt.map_ro_asset_vmo (fallback only, never unmapped)
-    fonts_map_len: u64                      // +0x70 prefix-stripped Slot 4 data_len from rt.map_ro_asset_vmo (fallback only, never unmapped)
-    icons_va:      u64                      // +0x78
-    icons_map_len: u64                      // +0x80
-    config_serial:    u32                   // +0x88
-    has_fonts:        u32                   // +0x8C
-    has_storage:      u32                   // +0x90
-    should_exit:      u32                   // +0x94
-    custom_font_vmo:  u64                   // +0x98
-    custom_font_va:   u64                   // +0xA0
-    custom_font_mlen: u64                   // +0xA8
+    pool:          rt.SurfacePool           // +0x00 (104 B: backing VmObj, old pool, native_w/h, cursor, frame pacing)
+    port_h:        u64                      // +0x68  main window event Port
+    fs_port_h:     u64                      // +0x70  optional Port slot passed to storage.*
+    fonts_va:      u64                      // +0x78 prefix-stripped Slot 4 data_ptr from rt.map_ro_asset_vmo (fallback only, never unmapped)
+    fonts_map_len: u64                      // +0x80 prefix-stripped Slot 4 data_len from rt.map_ro_asset_vmo (fallback only, never unmapped)
+    icons_va:      u64                      // +0x88
+    icons_map_len: u64                      // +0x90
+    config_serial:    u32                   // +0x98
+    has_fonts:        u32                   // +0x9C
+    has_storage:      u32                   // +0xA0
+    should_exit:      u32                   // +0xA4
+    custom_font_vmo:  u64                   // +0xA8
+    custom_font_va:   u64                   // +0xB0
+    custom_font_mlen: u64                   // +0xB8
+    anim_timer_id:    u64                   // +0xC0
+    anim_timer_armed: u32                   // +0xC8
+    _pad_anim:        u32                   // +0xCC
 end
-assert RuntimeState.SIZE == 0xB0
+assert RuntimeState.SIZE == 0xD0
 assert RuntimeState.ALIGN == 8
 
 // ============================================================================
@@ -845,13 +859,14 @@ region text, exec, align=16
             ret
         end
 
-    // flush_frame() — repaints dirty regions and submits inline DamageRects via window.present_damage
+    // flush_frame() — repaints dirty regions into the inactive back slot (zero front-buffer writes)
+    // and submits inline DamageRects via window.present_damage under 1-frame-in-flight pacing.
     align 4
     flush_frame:
         do
-            let slot_i @ abi.s0, dmg_cnt @ abi.s1
+            let slot_i @ abi.s0, dmg_cnt @ abi.s1, now_ns @ abi.s2
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
             addr @t0, rstate
             t1 = mem64[t0 + RuntimeState.pool + rt.SurfacePool.vmo_va]
@@ -859,7 +874,7 @@ region text, exec, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, locals(surf: u8[blit.BlitSurface.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(surf: u8[blit.BlitSurface.SIZE]), align 16
                 addr @t0, code_state
                 t1:32 = mem32[t0 + core.State.title_changed]
                 if t1:32 ~= 0 then
@@ -872,20 +887,52 @@ region text, exec, align=16
                     invoke window.set_title
                 end
 
+                // Check if anything is dirty (or a newly swapped pool requires initial full paint)
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.fresh_pool]
+                if t1:32 ~= 0 then
+                    addr @t0, code_state
+                    movi @t1, core.State.dirty_full
+                    t0 += t1
+                    a0 = 1
+                    mem32[t0] = a0:32
+                else
+                    addr @a0, code_state
+                    invoke core.has_dirty
+                    if r0 == 0 then
+                        goto .done
+                    end
+                end
+
+                // 1-frame-in-flight pacing: defer WITHOUT clearing dirty flags until EVENT_FRAME_SHOWN
+                invoke usys.u_clock_monotonic
+                now_ns := r0
+                addr @a0, rstate
+                a1 := now_ns
+                invoke rt.pool_can_present
+                if r0 == 0 then
+                    goto .done
+                end
+
+                // Acquire inactive back slot: full repaint skips memcpy; incremental repaint syncs front -> back
                 addr @a0, code_state
                 invoke core.needs_full_repaint
                 addr @t0, rstate
-                slot_i:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.cur_slot]
-                if r0 ~= 0 then
-                    slot_i ^= 1
-                    mem32[t0 + RuntimeState.pool + rt.SurfacePool.cur_slot] = slot_i:32
+                t1:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.fresh_pool]
+                t1 |= r0
+                addr @a0, rstate
+                if t1 ~= 0 then
+                    invoke rt.pool_acquire_back_slot
+                else
+                    invoke rt.pool_sync_back_slot
                 end
+                if r1 == 0 then
+                    goto .done
+                end
+                slot_i := r0
 
-                a1 = mem64[t0 + RuntimeState.pool + rt.SurfacePool.vmo_va]
-                if slot_i ~= 0 then
-                    t1 = mem64[t0 + RuntimeState.pool + rt.SurfacePool.slot_stride]
-                    a1 += t1
-                end
+                addr @t0, rstate
+                a1 := r1
                 a2:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.native_w]
                 a3:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.native_h]
                 a4 := a2
@@ -920,7 +967,9 @@ region text, exec, align=16
                 invoke window.present_damage
 
                 addr @a0, rstate
-                invoke rt.retire_old_pool
+                a1 := slot_i
+                a2 := now_ns
+                invoke rt.pool_mark_presented
             .done:
             end
             ret
@@ -974,6 +1023,47 @@ region text, exec, align=16
                 addr @a0, rstate
                 movi @a1, proto.HANDLE_WINDOW
                 invoke rt.sync_cursor
+            end
+            ret
+        end
+
+    // ensure_anim_timer() — arms one-shot 16 ms KEY_ANIM_TIMER ONLY while core.is_animating != 0 (0% idle CPU)
+    align 4
+    ensure_anim_timer:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.anim_timer_armed]
+                if t1:32 ~= 0 then
+                    goto .done
+                end
+                addr @a0, code_state
+                invoke core.is_animating
+                if r0 == 0 then
+                    goto .done
+                end
+
+                invoke usys.u_clock_monotonic
+                movi @t0, ANIM_FRAME_NS
+                r0 += t0
+                a2 := r0
+                addr @t0, rstate
+                a1 = mem64[t0 + RuntimeState.port_h]
+                a0 = sc.SYS_PORT_TIMER
+                a3 = KEY_ANIM_TIMER
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, rstate
+                    mem64[t0 + RuntimeState.anim_timer_id] = r0
+                    t1 = 1
+                    mem32[t0 + RuntimeState.anim_timer_armed] = t1:32
+                end
+            .done:
             end
             ret
         end
@@ -1098,14 +1188,9 @@ region text, exec, align=16
                         addr @t0, rstate
                         t1 = 1
                         mem32[t0 + RuntimeState.should_exit] = t1:32
-                    else
-                        invoke flush_frame
                     end
                 elseif act:32 == core.ACTION_RELOAD then
                     invoke do_reload
-                    invoke flush_frame
-                elseif act:32 == core.ACTION_REPAINT then
-                    invoke flush_frame
                 elseif act:32 == core.ACTION_CLIPBOARD_COPY then
                     addr @a0, code_state
                     invoke core.selection_length
@@ -1120,7 +1205,6 @@ region text, exec, align=16
                                 addr @a1, str_ro_file
                                 a2 = STR_RO_FILE_LEN
                                 invoke core.set_status
-                                invoke flush_frame
                                 goto .done_act
                             end
                             movi @t0, 1024
@@ -1129,7 +1213,6 @@ region text, exec, align=16
                                 addr @a1, str_cut_limit
                                 a2 = STR_CUT_LIM_LEN
                                 invoke core.set_status
-                                invoke flush_frame
                                 goto .done_act
                             end
                         end
@@ -1145,7 +1228,6 @@ region text, exec, align=16
                             if aux_v ~= 0 then
                                 addr @a0, code_state
                                 invoke core.cut_delete_selection
-                                invoke flush_frame
                             else
                                 movi @t0, 1024
                                 if sel_len >u t0 then
@@ -1153,7 +1235,6 @@ region text, exec, align=16
                                     addr @a1, str_copy_limit
                                     a2 = STR_COPY_LIM_LEN
                                     invoke core.set_status
-                                    invoke flush_frame
                                 end
                             end
                         end
@@ -1164,10 +1245,8 @@ region text, exec, align=16
                 elseif act:32 == core.ACTION_OPEN_TREE_FILE then
                     a0 := aux_v
                     invoke open_tree_file
-                    invoke flush_frame
                 elseif act:32 == core.ACTION_OPEN_PATH then
                     invoke open_path_file
-                    invoke flush_frame
                 end
             .done_act:
             end
@@ -1203,6 +1282,8 @@ region text, exec, align=16
                     a1:32 = mem32[bufp + proto.Header.serial]
                     invoke window.ack_configure
 
+                    invoke usys.u_clock_monotonic
+                    a3 := r0
                     addr @a0, code_state
                     a1 := bufp
                     addr @t0, render_res
@@ -1216,9 +1297,10 @@ region text, exec, align=16
                     a4 = 64
                     a5 = 64
                     invoke rt.ensure_pool_size
-                    if r0 ~= 0 then
-                        invoke flush_frame
-                    end
+
+                elseif kind == proto.EVENT_FRAME_SHOWN then
+                    addr @a0, rstate
+                    invoke rt.pool_on_frame_shown
 
                 elseif kind == proto.EVENT_BUFFER_RELEASED then
                     addr @a0, rstate
@@ -1228,7 +1310,6 @@ region text, exec, align=16
                     addr @a0, code_state
                     a1:32 = mem32[bufp + proto.Header.aux]
                     invoke core.set_focus
-                    invoke flush_frame
 
                 elseif kind == proto.EVENT_POINTER then
                     if blen <u proto.PointerEvent.SIZE then
@@ -1240,7 +1321,6 @@ region text, exec, align=16
                     a1 := bufp
                     addr_stack @a3, frame.out
                     invoke core.on_pointer
-                    invoke sync_cursor
 
                     addr_stack @t0, frame.out
                     a0:32 = mem32[t0 + core.Outcome.action]
@@ -1277,7 +1357,6 @@ region text, exec, align=16
                             a1 += proto.Header.SIZE
                             a2 := t0
                             invoke core.paste_text
-                            invoke flush_frame
                         end
                     end
 
@@ -1306,7 +1385,6 @@ region text, exec, align=16
                                         a2 = STR_OPEN_ERR_LEN
                                         invoke core.set_status
                                     end
-                                    invoke flush_frame
                                 end
                             end
                         end
@@ -1360,7 +1438,7 @@ region text, exec, align=16
                                 mem64[t0 + RuntimeState.custom_font_mlen] = t1
                                 rxh = 0
 
-                                // Mark font metrics & full editor buffer dirty so flush_frame recomputes metrics and repaints
+                                // Mark font metrics & full editor buffer dirty so end-of-batch flush_frame recomputes metrics and repaints
                                 addr @t0, code_state
                                 movi @t1, core.State.font_metrics_dirty
                                 t0 += t1
@@ -1370,7 +1448,6 @@ region text, exec, align=16
                                 movi @t1, core.State.dirty_full
                                 t0 += t1
                                 mem32[t0] = a0:32
-                                invoke flush_frame
                             else
                                 a0 := rxh
                                 a1 = mem64[stack + frame.new_va]
@@ -1396,8 +1473,6 @@ region text, exec, align=16
                         addr @t0, rstate
                         t1 = 1
                         mem32[t0 + RuntimeState.should_exit] = t1:32
-                    else
-                        invoke flush_frame
                     end
                 end
             .done:
@@ -1415,6 +1490,7 @@ region text, exec, align=16
     align 4
     _start:
         do
+            let ev_cnt @ abi.s0, ev_idx @ abi.s1, ev_key @ abi.s2
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
@@ -1533,6 +1609,9 @@ region text, exec, align=16
                 goto .exit_now
             end
 
+            invoke ensure_anim_timer
+
+            addr @t0, rstate
             a0 = sc.SYS_PORT_WAIT
             a1 = mem64[t0 + RuntimeState.port_h]
             addr @a2, port_evs
@@ -1544,6 +1623,28 @@ region text, exec, align=16
                 goto .wait_loop
             end
 
+            // Dispatch fired one-shot 16 ms animation timer if present
+            ev_cnt := r0
+            ev_idx = 0
+            while ev_idx <u ev_cnt do
+                t0 := ev_idx
+                t0 <<= 6                    // * ipc.PortEvent.SIZE (64)
+                addr @t1, port_evs
+                t0 += t1
+                ev_key = mem64[t0 + ipc.PortEvent.user_key]
+                if ev_key == KEY_ANIM_TIMER then
+                    addr @t0, rstate
+                    t1 = 0
+                    mem64[t0 + RuntimeState.anim_timer_id] = t1
+                    mem32[t0 + RuntimeState.anim_timer_armed] = t1:32
+                    invoke usys.u_clock_monotonic
+                    a1 := r0
+                    addr @a0, code_state
+                    invoke core.on_anim_tick
+                end
+                ev_idx += 1
+            end
+
         .drain_window:
             movi @a0, proto.HANDLE_WINDOW
             addr @a1, ev_rx_buf
@@ -1552,7 +1653,7 @@ region text, exec, align=16
             invoke window.receive_event
             t0 = err.ERR_AGAIN
             if r1 == t0 then
-                goto .wait_loop
+                goto .batch_flush
             end
             if r1 ~= err.OK then
                 goto .exit_now
@@ -1568,6 +1669,12 @@ region text, exec, align=16
                 goto .exit_now
             end
             goto .drain_window
+
+        .batch_flush:
+            // Coalesce cursor & frame presentation to ONCE per wake batch
+            invoke sync_cursor
+            invoke flush_frame
+            goto .wait_loop
 
         .exit_now:
             addr @t0, rstate
@@ -1613,6 +1720,7 @@ region text, exec, align=16
     emit png.text
     emit math.text
     emit color.text
+    emit motion.text
     emit surface.text
     emit effects.text
     emit font.text
