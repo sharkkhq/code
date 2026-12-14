@@ -628,6 +628,7 @@ STR_BLD_NOTOOL_LEN  = 18
 STR_NOT_DIR_LEN     = 21
 STR_PLUG_OK_LEN     = 20
 STR_PLUG_ERR_LEN    = 19
+STR_PATH_TOO_LONG_LEN = 25
 
 region rodata, alloc, align=8
     str_init_title:   byte "Code", 0
@@ -727,6 +728,9 @@ end
     byte 0
     str_plug_err:     byte "Plugin error / fuel"
     assert $ - str_plug_err == STR_PLUG_ERR_LEN
+    byte 0
+    str_path_too_long: byte "Path too long (max 255 B)"
+    assert $ - str_path_too_long == STR_PATH_TOO_LONG_LEN
     byte 0
     str_prefs_title:  byte "Code Preferences", 0
 
@@ -5709,6 +5713,10 @@ region text, exec, align=16
                 a4 = KEY_PREFS_WIN
                 a5 = 0
                 invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    invoke close_prefs_window
+                    goto .done
+                end
 
                 // Open 760x560 resizable pure-CSD "Code Preferences" window
                 addr @a1, open_req
@@ -6367,6 +6375,10 @@ region text, exec, align=16
                 a4 = KEY_PICKER_WIN
                 a5 = 0
                 invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    invoke close_picker_window
+                    goto .fallback_bar
+                end
 
                 // Open 680x480 (min 560x380) ROLE_DIALOG parented to main Code window
                 addr @a1, open_req
@@ -6439,13 +6451,7 @@ region text, exec, align=16
                     invoke window.set_menu
                 end
 
-                // Probe sidebar Places and load initial directory entries
-                addr @a0, picker_state
-                movi @a1, HANDLE_STORAGE_DIR
-                addr @a2, rstate
-                a2 += RuntimeState.fs_port_h
-                invoke fpick.picker_probe_places
-
+                // Load initial directory entries (falling back from /Home/Projects to /Home) and probe sidebar Places
                 addr @a0, picker_state
                 movi @a1, HANDLE_STORAGE_DIR
                 addr @a2, rstate
@@ -6456,21 +6462,14 @@ region text, exec, align=16
                 if r0 ~= 0 then
                     if used_def ~= 0 then
                         // Fallback from /Home/Projects to /Home if /Home/Projects does not exist
-                        addr @t0, picker_state
-                        a0 = 5
-                        mem32[t0 + fpick.FilePickerState.cwd_len] = a0:32
-                        a0 = 0
-                        mem32[t0 + fpick.FilePickerState.error_len] = a0:32
-                        addr @a1, str_home_root
-                        a2 := t0
-                        movi @t1, fpick.FilePickerState.cwd
-                        a2 += t1
-                        a0 = 0
-                        while a0 <u 6 do
-                            t1 = mem8[a1 + a0]
-                            mem8[a2 + a0] = t1
-                            a0 += 1
-                        end
+                        addr_stack @t0, frame.spec
+                        addr @a0, str_home_root
+                        mem64[t0 + fpick.FilePickerSpec.start_dir_ptr] = a0
+                        a1 = 5
+                        mem32[t0 + fpick.FilePickerSpec.start_dir_len] = a1:32
+                        addr @a0, picker_state
+                        addr_stack @a1, frame.spec
+                        invoke fpick.picker_init
                         addr @a0, picker_state
                         movi @a1, HANDLE_STORAGE_DIR
                         addr @a2, rstate
@@ -6480,6 +6479,12 @@ region text, exec, align=16
                         invoke fpick.picker_load_storage_dir
                     end
                 end
+
+                addr @a0, picker_state
+                movi @a1, HANDLE_STORAGE_DIR
+                addr @a2, rstate
+                a2 += RuntimeState.fs_port_h
+                invoke fpick.picker_probe_places
                 goto .done
 
             .fallback_bar:
@@ -6743,7 +6748,14 @@ region text, exec, align=16
                         if pmode:32 == fpick.PICK_SAVE_FILE then
                             addr @a0, picker_path_buf
                             invoke storage.strip_slashes
-                            if r1 >u 0 then
+                            if r1 >u 255 then
+                                addr @a0, code_state
+                                invoke core.clear_close_after_save
+                                addr @a0, code_state
+                                addr @a1, str_path_too_long
+                                a2 = STR_PATH_TOO_LONG_LEN
+                                invoke core.set_status
+                            elseif r1 >u 0 then
                                 a2 := r1
                                 a1 := r0
                                 addr @a0, code_state
@@ -6762,7 +6774,17 @@ region text, exec, align=16
                         else
                             // PICK_OPEN_FILE or PICK_OPEN_FOLDER
                             addr @a0, picker_path_buf
-                            invoke gfs_open_dropped_path
+                            invoke storage.strip_slashes
+                            if r1 >u 255 then
+                                addr @a0, code_state
+                                addr @a1, str_path_too_long
+                                a2 = STR_PATH_TOO_LONG_LEN
+                                invoke core.set_status
+                            else
+                                addr @a0, picker_path_buf
+                                a1:32 = mem32[stack + frame.rlen32]
+                                invoke gfs_open_dropped_path
+                            end
                         end
                     end
 
