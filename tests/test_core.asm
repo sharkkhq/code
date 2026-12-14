@@ -3,6 +3,7 @@
 import "std/json.asm" as json
 import "kahlua/lib.asm" as klua
 import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/common/panel_ui.asm" as ui
 import "src/l0_abi/dev_types.asm" as devt
 import "user/apps/code/themes.asm" as themes
 import "user/apps/code/grammar.asm" as grammar
@@ -787,7 +788,7 @@ test_milestone_4a:
             r0 := t0
             goto .ret
             .L12:
-            addr.near @t0, _hstr_551
+            addr.near @t0, _hstr_553
             r_s3 := t0
             r_s1 = 0
             .L14:
@@ -1237,7 +1238,7 @@ test_milestone_4a:
             goto .ret
             end
             a0 := r_s0
-            addr.near @t0, _hstr_987
+            addr.near @t0, _hstr_989
             a1 := t0
             a2 = 11
             invoke core.paste_text
@@ -1403,7 +1404,7 @@ run_all_tests:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l5: u8[152], l7: u8[200], l8: u64, l9: u64, l10: u64, l11: u8[200], l12: u8[200], l13: u8[200], l14: u8[200], l15: u64, l16: u64, l17: u64, l18: u8[200], l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u8[384], l26: u64, l27: u64, l28: u8[32], l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l43: u64, l44: u64, l45: u8[128], l46: u64, l47: u8[40], l48: u64, l49: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l5: u8[152], l7: u8[200], l8: u64, l9: u64, l10: u64, l11: u8[200], l12: u8[200], l13: u8[200], l14: u8[200], l15: u64, l16: u64, l17: u64, l18: u8[200], l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u8[384], l26: u64, l27: u64, l28: u8[32], l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l43: u64, l44: u64, l45: u8[128], l46: u64, l47: u8[40], l48: u64, l49: u8[88], l50: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), align 16
             r_s3 := a0
             t0 = mem64[r_s3 + 56]
             r_s2 := t0
@@ -1551,21 +1552,21 @@ run_all_tests:
             goto .L34
             .L35:
             a0 := r_s2
-            addr.near @t0, _hstr_1293
+            addr.near @t0, _hstr_1295
             a1 := t0
             a2 = 16
             invoke themes.find_by_name_or_id
             t0 := r0
             mem64[stack + frame.l8] = t0
             a0 := r_s2
-            addr.near @t0, _hstr_1301
+            addr.near @t0, _hstr_1303
             a1 := t0
             a2 = 7
             invoke themes.find_by_name_or_id
             t0 := r0
             mem64[stack + frame.l9] = t0
             a0 := r_s2
-            addr.near @t0, _hstr_1309
+            addr.near @t0, _hstr_1311
             a1 := t0
             a2 = 15
             invoke themes.find_by_name_or_id
@@ -1678,7 +1679,7 @@ run_all_tests:
             r0 := t0
             goto .ret
             .L42:
-            addr.near @t0, _hstr_1424
+            addr.near @t0, _hstr_1426
             mem64[stack + frame.l15] = t0
             t0 = 0
             mem64[stack + frame.l16] = t0
@@ -1740,7 +1741,7 @@ run_all_tests:
             t0 = mem32[r_s2]
             mem64[stack + frame.l19] = t0
             a0 := r_s2
-            addr.near @t0, _hstr_1495
+            addr.near @t0, _hstr_1497
             a1 := t0
             a2 = 15
             invoke themes.load_toml
@@ -1787,28 +1788,28 @@ run_all_tests:
             goto .ret
             end
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1551
+            addr.near @t0, _hstr_1553
             a1 := t0
             a2 = 4
             invoke grammar.find_by_id
             t0 := r0
             mem64[stack + frame.l21] = t0
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1559
+            addr.near @t0, _hstr_1561
             a1 := t0
             a2 = 4
             invoke grammar.find_by_id
             t0 := r0
             mem64[stack + frame.l22] = t0
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1567
+            addr.near @t0, _hstr_1569
             a1 := t0
             a2 = 3
             invoke grammar.find_by_id
             t0 := r0
             mem64[stack + frame.l23] = t0
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1575
+            addr.near @t0, _hstr_1577
             a1 := t0
             a2 = 5
             invoke grammar.find_by_id
@@ -1836,7 +1837,7 @@ run_all_tests:
             goto .ret
             .L48:
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1601
+            addr.near @t0, _hstr_1603
             a1 := t0
             a2 = 7
             invoke grammar.detect_for_filename
@@ -1852,7 +1853,7 @@ run_all_tests:
             goto .ret
             end
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1615
+            addr.near @t0, _hstr_1617
             a1 := t0
             a2 = 12
             invoke grammar.detect_for_filename
@@ -1868,7 +1869,7 @@ run_all_tests:
             goto .ret
             end
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1629
+            addr.near @t0, _hstr_1631
             a1 := t0
             a2 = 8
             invoke grammar.detect_for_filename
@@ -1884,7 +1885,7 @@ run_all_tests:
             goto .ret
             end
             a0 = mem64[stack + frame.l2]
-            addr.near @t0, _hstr_1643
+            addr.near @t0, _hstr_1645
             a1 := t0
             a2 = 8
             invoke grammar.detect_for_filename
@@ -1899,7 +1900,7 @@ run_all_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_1661
+            addr.near @t0, _hstr_1663
             mem64[stack + frame.l26] = t0
             t0 = 0
             mem64[stack + frame.l27] = t0
@@ -1987,7 +1988,7 @@ run_all_tests:
             r0 := t0
             goto .ret
             .L52:
-            addr.near @t0, _hstr_1732
+            addr.near @t0, _hstr_1734
             mem64[stack + frame.l31] = t0
             t0 = 0
             mem64[stack + frame.l32] = t0
@@ -2066,7 +2067,7 @@ run_all_tests:
             r0 := t0
             goto .ret
             .L56:
-            addr.near @t0, _hstr_1799
+            addr.near @t0, _hstr_1801
             mem64[stack + frame.l35] = t0
             t0 = 0
             mem64[stack + frame.l36] = t0
@@ -2196,7 +2197,7 @@ run_all_tests:
             r0 := t0
             goto .ret
             .L64:
-            addr.near @t0, _hstr_1923
+            addr.near @t0, _hstr_1925
             mem64[stack + frame.l43] = t0
             t0 = 0
             mem64[stack + frame.l44] = t0
@@ -2226,7 +2227,7 @@ run_all_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_1961
+            addr.near @t0, _hstr_1963
             a0 := t0
             a1 = 6
             addr_stack @t0, frame.l45
@@ -2254,7 +2255,7 @@ run_all_tests:
             t0 = mem64[stack + frame.l46]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_1986
+            addr.near @t0, _hstr_1988
             a2 := t0
             a3 = 27
             a4 = 0
@@ -2267,7 +2268,7 @@ run_all_tests:
             goto .ret
             end
             a0 := r_s0
-            addr.near @t0, _hstr_2000
+            addr.near @t0, _hstr_2002
             a1 := t0
             a2 = 19
             invoke core.set_project_info
@@ -2312,11 +2313,11 @@ run_all_tests:
             t1 = 0
             t0 |= t1
             mem64[stack + frame.e1] = t0
-            addr.near @t0, _hstr_2039
+            addr.near @t0, _hstr_2041
             mem64[stack + frame.e2] = t0
             t0 = 3
             mem64[stack + frame.e3] = t0
-            addr.near @t0, _hstr_2041
+            addr.near @t0, _hstr_2043
             mem64[stack + frame.e4] = t0
             a5 = 22
             a0 = mem64[stack + frame.e0]
@@ -2327,10 +2328,10 @@ run_all_tests:
             invoke core.tree_add_item
             a0 := r_s0
             a1 = 0
-            addr.near @t0, _hstr_2049
+            addr.near @t0, _hstr_2051
             a2 := t0
             a3 = 9
-            addr.near @t0, _hstr_2051
+            addr.near @t0, _hstr_2053
             a4 := t0
             a5 = 28
             invoke core.tree_add_item
@@ -2345,20 +2346,20 @@ run_all_tests:
             a0 := r_s0
             a1 = 1
             a2 = 1
-            addr.near @t0, _hstr_2070
+            addr.near @t0, _hstr_2072
             a3 := t0
             a4 = 7
-            addr.near @t0, _hstr_2072
+            addr.near @t0, _hstr_2074
             a5 := t0
             invoke core.tree_insert_slot
             t0 := r0
             a0 := r_s0
             a1 = 2
             a2 = 1
-            addr.near @t0, _hstr_2080
+            addr.near @t0, _hstr_2082
             a3 := t0
             a4 = 6
-            addr.near @t0, _hstr_2082
+            addr.near @t0, _hstr_2084
             a5 := t0
             invoke core.tree_insert_slot
             t0 := r0
@@ -2467,12 +2468,42 @@ run_all_tests:
             addr_stack @t0, frame.l48
             a2 := t0
             invoke core.on_key
+            addr_stack @t0, frame.l48
+            t0 = mem32[t0]
+            if t0 ~= 32 then
+            t0 = 45
+            r0 := t0
+            goto .ret
+            end
+            addr_stack @t0, frame.l47
+            t0 += 24
+            mem64[stack + frame.e0] = t0
+            t0 = 4
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 := r_s0
+            addr_stack @t0, frame.l47
+            a1 := t0
+            addr_stack @t0, frame.l48
+            a2 := t0
+            invoke core.on_key
+            addr_stack @t0, frame.l48
+            t0 = mem32[t0]
+            if t0 ~= 31 then
+            t0 = 47
+            r0 := t0
+            goto .ret
+            end
+            a0 := r_s0
+            a1 = 3
+            invoke core.open_path_bar
             t0 := r_s0
             movi @t1, 159100
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 3 then
-            t0 = 45
+            t0 = 48
             r0 := t0
             goto .ret
             end
@@ -2539,6 +2570,25 @@ run_all_tests:
             r0 := t0
             goto .ret
             end
+            a0 := r_s0
+            addr_stack @t0, frame.l49
+            a1 := t0
+            invoke core.fill_picker_palette
+            addr_stack @t0, frame.l49
+            t0 = mem32[t0 + 4]
+            if t0 == 0 then
+                goto .L75
+            end
+            addr_stack @t0, frame.l49
+            t0 = mem32[t0 + 56]
+            if t0 ~= 0 then
+                goto .L74
+            end
+            .L75:
+            t0 = 49
+            r0 := t0
+            goto .ret
+            .L74:
             a0 = mem64[stack + frame.l3]
             t0 = mem64[r_s3 + 24]
             a1 := t0
@@ -2549,12 +2599,12 @@ run_all_tests:
             invoke plugins.init_host
             t0 := r0
             if t0 ~= 0 then
-                goto .L74
+                goto .L76
             end
             t0 = 50
             r0 := t0
             goto .ret
-            .L74:
+            .L76:
             a0 := r_s0
             t0 = mem64[r_s3]
             a1 := t0
@@ -2571,18 +2621,18 @@ run_all_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_2310
-            mem64[stack + frame.l49] = t0
+            addr.near @t0, _hstr_2375
+            mem64[stack + frame.l50] = t0
             a0 := r_s0
-            addr.near @t0, _hstr_2315
+            addr.near @t0, _hstr_2380
             a1 := t0
             a2 = 12
-            a3 = mem64[stack + frame.l49]
+            a3 = mem64[stack + frame.l50]
             a4 = 27
             invoke core.open_or_focus_tab
             t0 = mem32[r_s0 + 2936]
             if t0 ~= 1 then
-                goto .L76
+                goto .L78
             end
             t0 := r_s0
             t0 += 440
@@ -2599,13 +2649,13 @@ run_all_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L75
+                goto .L77
             end
-            .L76:
+            .L78:
             t0 = 52
             r0 := t0
             goto .ret
-            .L75:
+            .L77:
             a0 := r_s0
             addr_stack @t0, frame.l5
             a1 := t0
@@ -2630,7 +2680,7 @@ run_all_tests:
             t0 += t1
             t0 = mem32[t0]
             if t0 <u 8 then
-                goto .L78
+                goto .L80
             end
             t0 := r_s0
             movi @t1, 164248
@@ -2642,7 +2692,7 @@ run_all_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L78
+                goto .L80
             end
             t0 := r_s0
             movi @t1, 164248
@@ -2654,13 +2704,13 @@ run_all_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L77
+                goto .L79
             end
-            .L78:
+            .L80:
             t0 = 54
             r0 := t0
             goto .ret
-            .L77:
+            .L79:
             a0 := r_s0
             addr_stack @t0, frame.l5
             a1 := t0
@@ -2690,7 +2740,7 @@ run_all_tests:
             t0 += t1
             t0 = mem32[t0 + 36]
             if t0 ~= 24 then
-                goto .L80
+                goto .L82
             end
             t0 := r_s0
             t0 += 440
@@ -2702,17 +2752,17 @@ run_all_tests:
             t0 += t1
             t0 = mem32[t0 + 72]
             if t0 == 1 then
-                goto .L79
+                goto .L81
             end
-            .L80:
+            .L82:
             t0 = 56
             r0 := t0
             goto .ret
-            .L79:
+            .L81:
             a0 = mem64[stack + frame.l3]
             addr_stack @t0, frame.l5
             a1 := t0
-            addr.near @t0, _hstr_2443
+            addr.near @t0, _hstr_2508
             a2 := t0
             a3 = 17
             invoke plugins.eval_plugin
@@ -2747,14 +2797,14 @@ run_intel_tests:
             t0 = mem64[r_s0 + 72]
             mem64[stack + frame.l4] = t0
             a0 := r_s1
-            addr.near @t0, _hstr_2491
+            addr.near @t0, _hstr_2556
             a1 := t0
             a2 = 4
             invoke grammar.find_by_id
             t0 := r0
             mem64[stack + frame.l5] = t0
             a0 := r_s1
-            addr.near @t0, _hstr_2499
+            addr.near @t0, _hstr_2564
             a1 := t0
             a2 = 4
             invoke grammar.find_by_id
@@ -2780,12 +2830,12 @@ run_intel_tests:
             invoke intel.init_index
             t0 := r0
             if t0 ~= 0 then
-                goto .L81
+                goto .L83
             end
             t0 = 60
             r0 := t0
             goto .ret
-            .L81:
+            .L83:
             a0 := r_s4
             a1 = mem64[stack + frame.l4]
             t0 = mem64[r_s0 + 80]
@@ -2795,45 +2845,45 @@ run_intel_tests:
             t0 = mem64[r_s0 + 96]
             a4 := t0
             invoke core.bind_intel
-            addr.near @t0, _hstr_2543
+            addr.near @t0, _hstr_2608
             mem64[stack + frame.l8] = t0
             t0 = 0
             mem64[stack + frame.l9] = t0
-            .L82:
+            .L84:
             t0 = mem64[stack + frame.l9]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l8]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L83
+                goto .L85
             end
             t0 = mem64[stack + frame.l9]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l9] = t0
-            goto .L82
-            .L83:
-            addr.near @t0, _hstr_2560
+            goto .L84
+            .L85:
+            addr.near @t0, _hstr_2625
             mem64[stack + frame.l10] = t0
             t0 = 0
             mem64[stack + frame.l11] = t0
-            .L84:
+            .L86:
             t0 = mem64[stack + frame.l11]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l10]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L85
+                goto .L87
             end
             t0 = mem64[stack + frame.l11]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l11] = t0
-            goto .L84
-            .L85:
+            goto .L86
+            .L87:
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_2577
+            addr.near @t0, _hstr_2642
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 11
@@ -2859,7 +2909,7 @@ run_intel_tests:
             mem32[t1] = t0
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_2595
+            addr.near @t0, _hstr_2660
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 11
@@ -2936,7 +2986,7 @@ run_intel_tests:
             end
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_2672
+            addr.near @t0, _hstr_2737
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 11
@@ -2969,21 +3019,21 @@ run_intel_tests:
             invoke intel.goto_definition
             t0 := r0
             if t0 ~= 0 then
-                goto .L86
+                goto .L88
             end
             t0 = 66
             r0 := t0
             goto .ret
-            .L86:
+            .L88:
             addr_stack @t0, frame.l16
             t0 = mem32[t0 + 8]
             if t0 ~= 4 then
-                goto .L88
+                goto .L90
             end
             addr_stack @t0, frame.l16
             t0 = mem8[t0 + 3]
             if t0 ~= 11 then
-                goto .L88
+                goto .L90
             end
             addr_stack @t0, frame.l16
             t0 += 24
@@ -2994,7 +3044,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L88
+                goto .L90
             end
             addr_stack @t0, frame.l16
             t0 += 24
@@ -3005,7 +3055,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L88
+                goto .L90
             end
             addr_stack @t0, frame.l16
             t0 += 24
@@ -3016,13 +3066,13 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L87
+                goto .L89
             end
-            .L88:
+            .L90:
             t0 = 67
             r0 := t0
             goto .ret
-            .L87:
+            .L89:
             addr_stack @t0, frame.l15
             t0 += 28
             mem64[stack + frame.e0] = t0
@@ -3064,13 +3114,13 @@ run_intel_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_2788
+            addr.near @t0, _hstr_2853
             mem64[stack + frame.l18] = t0
             t0 = 0
             mem64[stack + frame.l19] = t0
             addr_stack @t0, frame.l20
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_2795
+            addr.near @t0, _hstr_2860
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 11
@@ -3110,11 +3160,11 @@ run_intel_tests:
             mem64[stack + frame.l21] = t0
             t0 = mem64[stack + frame.l21]
             if t0 == 0 then
-                goto .L90
+                goto .L92
             end
             t0 = mem64[stack + frame.l19]
             if t0 ~= 8 then
-                goto .L90
+                goto .L92
             end
             t0 = mem64[r_s0 + 88]
             mem64[stack + frame.e0] = t0
@@ -3125,7 +3175,7 @@ run_intel_tests:
             t0 += t1
             t0 = mem8[t0 + 1]
             if t0 ~= 11 then
-                goto .L90
+                goto .L92
             end
             t0 = mem64[r_s0 + 88]
             mem64[stack + frame.e0] = t0
@@ -3142,31 +3192,31 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L89
+                goto .L91
             end
-            .L90:
+            .L92:
             t0 = 70
             r0 := t0
             goto .ret
-            .L89:
-            addr.near @t0, _hstr_2860
+            .L91:
+            addr.near @t0, _hstr_2925
             mem64[stack + frame.l22] = t0
             t0 = 0
             mem64[stack + frame.l23] = t0
-            .L91:
+            .L93:
             t0 = mem64[stack + frame.l23]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l22]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L92
+                goto .L94
             end
             t0 = mem64[stack + frame.l23]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l23] = t0
-            goto .L91
-            .L92:
+            goto .L93
+            .L94:
             addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -3206,24 +3256,24 @@ run_intel_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_2913
+            addr.near @t0, _hstr_2978
             mem64[stack + frame.l25] = t0
             t0 = 0
             mem64[stack + frame.l26] = t0
-            .L93:
+            .L95:
             t0 = mem64[stack + frame.l26]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l25]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L94
+                goto .L96
             end
             t0 = mem64[stack + frame.l26]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l26] = t0
-            goto .L93
-            .L94:
+            goto .L95
+            .L96:
             addr_stack @t0, frame.l24
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -3247,7 +3297,7 @@ run_intel_tests:
             mem64[stack + frame.l27] = t0
             t0 = mem64[stack + frame.l27]
             if t0 <u 2 then
-                goto .L96
+                goto .L98
             end
             t0 = mem64[r_s0 + 80]
             mem64[stack + frame.e0] = t0
@@ -3258,15 +3308,15 @@ run_intel_tests:
             t0 += t1
             t0 = mem8[t0 + 10]
             if t0 == 1 then
-                goto .L95
+                goto .L97
             end
-            .L96:
+            .L98:
             t0 = 72
             r0 := t0
             goto .ret
-            .L95:
+            .L97:
             a0 := r_s1
-            addr.near @t0, _hstr_2968
+            addr.near @t0, _hstr_3033
             a1 := t0
             a2 = 4
             invoke grammar.find_by_id
@@ -3281,7 +3331,7 @@ run_intel_tests:
             addr_stack @t0, frame.l24
             t0 += 8
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_2980
+            addr.near @t0, _hstr_3045
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             addr_stack @t0, frame.l24
@@ -3312,7 +3362,7 @@ run_intel_tests:
             addr_stack @t0, frame.l24
             t0 += 8
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_3010
+            addr.near @t0, _hstr_3075
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             addr_stack @t0, frame.l24
@@ -3335,30 +3385,30 @@ run_intel_tests:
             goto .ret
             end
             a0 := r_s1
-            addr.near @t0, _hstr_3040
+            addr.near @t0, _hstr_3105
             a1 := t0
             a2 = 3
             invoke grammar.find_by_id
             t0 := r0
             mem64[stack + frame.l30] = t0
-            addr.near @t0, _hstr_3046
+            addr.near @t0, _hstr_3111
             mem64[stack + frame.l31] = t0
             t0 = 0
             mem64[stack + frame.l32] = t0
-            .L97:
+            .L99:
             t0 = mem64[stack + frame.l32]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l31]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L98
+                goto .L100
             end
             t0 = mem64[stack + frame.l32]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l32] = t0
-            goto .L97
-            .L98:
+            goto .L99
+            .L100:
             addr_stack @t0, frame.l33
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l30]
@@ -3424,7 +3474,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L100
+                goto .L102
             end
             addr_stack @t0, frame.l29
             t0 = mem8[t0 + 16]
@@ -3434,7 +3484,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L100
+                goto .L102
             end
             addr_stack @t0, frame.l29
             t0 = mem8[t0 + 17]
@@ -3444,13 +3494,13 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L99
+                goto .L101
             end
-            .L100:
+            .L102:
             t0 = 76
             r0 := t0
             goto .ret
-            .L99:
+            .L101:
             addr_stack @t0, frame.l36
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -3465,7 +3515,7 @@ run_intel_tests:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem64[t1] = t0
-            addr.near @t0, _hstr_3149
+            addr.near @t0, _hstr_3214
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem64[t1] = t0
@@ -3477,7 +3527,7 @@ run_intel_tests:
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-            addr.near @t0, _hstr_3155
+            addr.near @t0, _hstr_3220
             t1 = mem64[stack + frame.e0]
             t1 += 32
             mem64[t1] = t0
@@ -3523,7 +3573,7 @@ run_intel_tests:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem64[t1] = t0
-            addr.near @t0, _hstr_3196
+            addr.near @t0, _hstr_3261
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem64[t1] = t0
@@ -3569,7 +3619,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L102
+                goto .L104
             end
             addr_stack @t0, frame.l38
             t0 = mem8[t0 + 4]
@@ -3579,7 +3629,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L102
+                goto .L104
             end
             addr_stack @t0, frame.l38
             t0 = mem8[t0 + 5]
@@ -3589,17 +3639,17 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L101
+                goto .L103
             end
-            .L102:
+            .L104:
             t0 = 79
             r0 := t0
             goto .ret
-            .L101:
+            .L103:
             addr_stack @t0, frame.l36
             t0 += 32
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_3256
+            addr.near @t0, _hstr_3321
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             addr_stack @t0, frame.l36
@@ -3626,22 +3676,22 @@ run_intel_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_3281
+            addr.near @t0, _hstr_3346
             mem64[stack + frame.l41] = t0
             t0 = 0
             mem64[stack + frame.l42] = t0
-            .L103:
+            .L105:
             t0 = mem64[stack + frame.l42]
             t1 = mem64[stack + frame.l41]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L104
+                goto .L106
             end
             t0 = mem64[stack + frame.l42]
             t0 += 1
             mem64[stack + frame.l42] = t0
-            goto .L103
-            .L104:
+            goto .L105
+            .L106:
             a0 := r_s4
             addr_stack @t0, frame.l7
             a1 := t0
@@ -3677,7 +3727,7 @@ run_intel_tests:
             end
             t0 = mem32[r_s4 + 88]
             if t0 ~= 1 then
-                goto .L106
+                goto .L108
             end
             t0 = mem64[r_s0 + 80]
             mem64[stack + frame.e0] = t0
@@ -3688,13 +3738,13 @@ run_intel_tests:
             t0 += t1
             t0 = mem8[t0 + 10]
             if t0 == 2 then
-                goto .L105
+                goto .L107
             end
-            .L106:
+            .L108:
             t0 = 83
             r0 := t0
             goto .ret
-            .L105:
+            .L107:
             t0 = 0
             mem32[r_s4 + 100] = t0
             a0 := r_s4
@@ -3714,7 +3764,7 @@ run_intel_tests:
             end
             t0 = mem32[r_s4 + 100]
             if t0 ~= 1 then
-                goto .L108
+                goto .L110
             end
             t0 = mem64[r_s0 + 88]
             mem64[stack + frame.e0] = t0
@@ -3731,34 +3781,34 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L107
+                goto .L109
             end
-            .L108:
+            .L110:
             t0 = 85
             r0 := t0
             goto .ret
-            .L107:
-            addr.near @t0, _hstr_3407
+            .L109:
+            addr.near @t0, _hstr_3472
             mem64[stack + frame.l43] = t0
             t0 = 0
             mem64[stack + frame.l44] = t0
-            .L109:
+            .L111:
             t0 = mem64[stack + frame.l44]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l43]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L110
+                goto .L112
             end
             t0 = mem64[stack + frame.l44]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l44] = t0
-            goto .L109
-            .L110:
+            goto .L111
+            .L112:
             addr_stack @t0, frame.l45
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_3424
+            addr.near @t0, _hstr_3489
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 10
@@ -3803,20 +3853,20 @@ run_intel_tests:
             invoke intel.init_index
             t0 := r0
             if t0 ~= 0 then
-                goto .L111
+                goto .L113
             end
             t0 = 87
             r0 := t0
             goto .ret
-            .L111:
+            .L113:
             r_s2 = 0
-            addr.near @t0, _hstr_3478
+            addr.near @t0, _hstr_3543
             mem64[stack + frame.l49] = t0
-            .L112:
+            .L114:
             t1 = mem64[stack + frame.l49]
             t0 = mem8[t1 + r_s2]
             if t0 == 0 then
-                goto .L113
+                goto .L115
             end
             t1 = mem64[stack + frame.l49]
             t0 = mem8[t1 + r_s2]
@@ -3824,12 +3874,12 @@ run_intel_tests:
             mem8[t1 + r_s2] = t0
             r_s2 += 1
             r_s2:32 := r_s2:32
-            goto .L112
-            .L113:
+            goto .L114
+            .L115:
             r_s3 = 0
-            .L114:
+            .L116:
             if r_s3 >=u 600 then
-                goto .L115
+                goto .L117
             end
             addr_stack @t0, frame.l47
             mem64[stack + frame.e0] = t0
@@ -3957,7 +4007,7 @@ run_intel_tests:
             mem8[t1] = t0
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_3549
+            addr.near @t0, _hstr_3614
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 7
@@ -3999,12 +4049,12 @@ run_intel_tests:
             end
             r_s3 += 1
             r_s3:32 := r_s3:32
-            goto .L114
-            .L115:
+            goto .L116
+            .L117:
             addr_stack @t0, frame.l46
             t0 = mem32[t0 + 112]
             if t0 ~= 2 then
-                goto .L117
+                goto .L119
             end
             addr_stack @t0, frame.l46
             t0 = mem32[t0 + 108]
@@ -4014,16 +4064,16 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
-                goto .L116
+                goto .L118
             end
-            .L117:
+            .L119:
             t0 = 89
             r0 := t0
             goto .ret
-            .L116:
+            .L118:
             addr_stack @t0, frame.l52
             mem64[stack + frame.e0] = t0
-            addr.near @t0, _hstr_3602
+            addr.near @t0, _hstr_3667
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             t0 = 7
@@ -4061,36 +4111,36 @@ run_intel_tests:
             invoke intel.goto_definition
             t0 := r0
             if t0 == 0 then
-                goto .L119
+                goto .L121
             end
             addr_stack @t0, frame.l16
             t0 = mem32[t0 + 8]
             if t0 == 1 then
-                goto .L118
+                goto .L120
             end
-            .L119:
+            .L121:
             t0 = 90
             r0 := t0
             goto .ret
-            .L118:
-            addr.near @t0, _hstr_3643
+            .L120:
+            addr.near @t0, _hstr_3708
             mem64[stack + frame.l53] = t0
             t0 = 0
             mem64[stack + frame.l54] = t0
-            .L120:
+            .L122:
             t0 = mem64[stack + frame.l54]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l53]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L121
+                goto .L123
             end
             t0 = mem64[stack + frame.l54]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l54] = t0
-            goto .L120
-            .L121:
+            goto .L122
+            .L123:
             addr_stack @t0, frame.l55
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -4144,7 +4194,7 @@ run_intel_tests:
             mem64[stack + frame.l56] = t0
             t0 = mem64[stack + frame.l56]
             if t0 <=s 0 then
-                goto .L123
+                goto .L125
             end
             addr_stack @t0, frame.l29
             t0 = mem8[t0 + 9]
@@ -4154,7 +4204,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L123
+                goto .L125
             end
             addr_stack @t0, frame.l29
             t0 = mem8[t0 + 12]
@@ -4164,7 +4214,7 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L123
+                goto .L125
             end
             addr_stack @t0, frame.l29
             t0 = mem8[t0 + 13]
@@ -4174,13 +4224,13 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L122
+                goto .L124
             end
-            .L123:
+            .L125:
             t0 = 91
             r0 := t0
             goto .ret
-            .L122:
+            .L124:
             a0 = mem64[stack + frame.l4]
             t0 = mem64[r_s0 + 40]
             a1 := t0
@@ -4357,22 +4407,22 @@ run_intel_tests:
             r0 := t0
             goto .ret
             end
-            addr.near @t0, _hstr_3924
+            addr.near @t0, _hstr_3989
             mem64[stack + frame.l59] = t0
             t0 = 0
             mem64[stack + frame.l60] = t0
-            .L124:
+            .L126:
             t0 = mem64[stack + frame.l60]
             t1 = mem64[stack + frame.l59]
             t0 = mem8[t1 + t0]
             if t0 == 0 then
-                goto .L125
+                goto .L127
             end
             t0 = mem64[stack + frame.l60]
             t0 += 1
             mem64[stack + frame.l60] = t0
-            goto .L124
-            .L125:
+            goto .L126
+            .L127:
             a0 := r_s4
             addr_stack @t0, frame.l7
             a1 := t0
@@ -4414,7 +4464,7 @@ run_intel_tests:
             t0 += t1
             t0 = mem32[t0 + 36]
             if t0 ~= 18 then
-                goto .L127
+                goto .L129
             end
             t0 := r_s4
             t0 += 440
@@ -4432,13 +4482,13 @@ run_intel_tests:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L126
+                goto .L128
             end
-            .L127:
+            .L129:
             t0 = 99
             r0 := t0
             goto .ret
-            .L126:
+            .L128:
             t0 = 0
             r0 := t0
         .ret:
@@ -4449,127 +4499,127 @@ run_intel_tests:
 end
 
 region rodata
-_hstr_551:
+_hstr_553:
     byte "follow_system_style = true", 10, "show_margin_80 = false", 10, "font_size = 11", 10, "tab_width = 2", 10, 0
-_hstr_987:
+_hstr_989:
     byte "abc   ", 10, "def", 9, 0
-_hstr_1293:
+_hstr_1295:
     byte "catppuccin-mocha", 0
-_hstr_1301:
+_hstr_1303:
     byte "dracula", 0
-_hstr_1309:
+_hstr_1311:
     byte "solarized-light", 0
-_hstr_1424:
+_hstr_1426:
     byte "name = ", 34, "Minimal Cobalt", 34, 10, "[editor]", 10, "bg = ", 34, "#193549", 34, 10, "fg = ", 34, "#FFFFFF", 34, 10, "[syntax]", 10, "keyword = ", 34, "#FF9D00", 34, 10, 0
-_hstr_1495:
+_hstr_1497:
     byte "bad = [unclosed", 0
-_hstr_1551:
+_hstr_1553:
     byte "rust", 0
-_hstr_1559:
+_hstr_1561:
     byte "json", 0
-_hstr_1567:
+_hstr_1569:
     byte "vex", 0
-_hstr_1575:
+_hstr_1577:
     byte "shell", 0
-_hstr_1601:
+_hstr_1603:
     byte "main.rs", 0
-_hstr_1615:
+_hstr_1617:
     byte "package.json", 0
-_hstr_1629:
+_hstr_1631:
     byte "icon.vex", 0
-_hstr_1643:
+_hstr_1645:
     byte "Makefile", 0
-_hstr_1661:
+_hstr_1663:
     byte "fn main() { let x: u32 = 0x2A; /* start", 0
-_hstr_1732:
+_hstr_1734:
     byte "still comment */ pub", 0
-_hstr_1799:
+_hstr_1801:
     byte "  ", 34, "name", 34, ": ", 34, "Code", 34, ", ", 34, "count", 34, ": 42, ", 34, "ok", 34, ": true", 0
-_hstr_1923:
+_hstr_1925:
     byte "{", 34, "name", 34, ":", 34, "Cyclic", 34, ",", 34, "scopeName", 34, ":", 34, "source.cyc", 34, ",", 34, "patterns", 34, ":[{", 34, "include", 34, ":", 34, "#a", 34, "}],", 34, "repository", 34, ":{", 34, "a", 34, ":{", 34, "patterns", 34, ":[{", 34, "include", 34, ":", 34, "#b", 34, "}]},", 34, "b", 34, ":{", 34, "patterns", 34, ":[{", 34, "include", 34, ":", 34, "#a", 34, "}]}}}", 0
-_hstr_1961:
+_hstr_1963:
     byte "(a+)+b", 0
-_hstr_1986:
+_hstr_1988:
     byte "aaaaaaaaaaaaaaaaaaaaaaaaaac", 0
-_hstr_2000:
+_hstr_2002:
     byte "/Home/Projects/demo", 0
-_hstr_2039:
-    byte "src", 0
 _hstr_2041:
+    byte "src", 0
+_hstr_2043:
     byte "Home/Projects/demo/src", 0
-_hstr_2049:
-    byte "README.md", 0
 _hstr_2051:
+    byte "README.md", 0
+_hstr_2053:
     byte "Home/Projects/demo/README.md", 0
-_hstr_2070:
-    byte "main.rs", 0
 _hstr_2072:
+    byte "main.rs", 0
+_hstr_2074:
     byte "Home/Projects/demo/src/main.rs", 0
-_hstr_2080:
-    byte "lib.rs", 0
 _hstr_2082:
+    byte "lib.rs", 0
+_hstr_2084:
     byte "Home/Projects/demo/src/lib.rs", 0
-_hstr_2310:
+_hstr_2375:
     byte "hello world   ", 10, "second line", 10, 0
-_hstr_2315:
+_hstr_2380:
     byte "Home/test.rs", 0
-_hstr_2443:
+_hstr_2508:
     byte "while true do end", 0
-_hstr_2491:
+_hstr_2556:
     byte "rust", 0
-_hstr_2499:
+_hstr_2564:
     byte "json", 0
-_hstr_2543:
+_hstr_2608:
     byte "pub struct Vec2 {", 10, "    pub x: f32,", 10, "}", 10, "pub fn dot_product(a: Vec2, b: Vec2) -> f32 {", 10, "    return a.x * b.x;", 10, "}", 10, 0
-_hstr_2560:
+_hstr_2625:
     byte "// dot_product in comment", 10, "fn run_calc() {", 10, "    let s = ", 34, "dot_product", 34, ";", 10, "    let v = dot_product(a, b);", 10, "}", 10, 0
-_hstr_2577:
+_hstr_2642:
     byte "src/math.rs", 0
-_hstr_2595:
+_hstr_2660:
     byte "src/main.rs", 0
-_hstr_2672:
+_hstr_2737:
     byte "src/main.rs", 0
-_hstr_2788:
+_hstr_2853:
     byte "let r = dot", 0
-_hstr_2795:
-    byte "src/main.rs", 0
 _hstr_2860:
+    byte "src/main.rs", 0
+_hstr_2925:
     byte "fn ok() {", 10, "    // ( [ {", 10, "    let s = ", 34, "unclosed (", 34, ";", 10, "}", 10, 0
-_hstr_2913:
+_hstr_2978:
     byte "fn bad() {", 10, "    let x = (1 + 2];", 10, 0
-_hstr_2968:
+_hstr_3033:
     byte "toml", 0
-_hstr_2980:
+_hstr_3045:
     byte "key = [unclosed", 10, 0
-_hstr_3010:
+_hstr_3075:
     byte "{", 34, "a", 34, ": [1, 2,]}", 0
-_hstr_3040:
+_hstr_3105:
     byte "lua", 0
-_hstr_3046:
+_hstr_3111:
     byte "function foo()   ", 10, "if x then", 10, "print(1)", 10, "else", 10, "print(2)", 10, "end", 10, "end", 10, 0
-_hstr_3149:
+_hstr_3214:
     byte "dot_product", 0
-_hstr_3155:
+_hstr_3220:
     byte "inner_product", 0
-_hstr_3196:
+_hstr_3261:
     byte "inner_product", 0
-_hstr_3256:
+_hstr_3321:
     byte "123bad", 0
-_hstr_3281:
+_hstr_3346:
     byte "code.intel.register_linter('rust', function() code.intel.add_diagnostic(1, 1, 'warning', 'Lua lint check') end); code.intel.register_completer('rust', function() code.intel.add_completion('lua_magic_fn', 'func', 'from plugin') end); local syms = code.intel", ".symbols('dot'); assert(#syms >= 1 and syms[1] == 'dot_product')", 0
-_hstr_3407:
+_hstr_3472:
     byte "/*", 10, "  dot_product", 10, "*/", 10, "fn z() {}", 10, 0
-_hstr_3424:
+_hstr_3489:
     byte "src/blk.rs", 0
-_hstr_3478:
+_hstr_3543:
     byte "fn sym_0000() { let v = 0; }", 10, 0
-_hstr_3549:
+_hstr_3614:
     byte "edit.rs", 0
-_hstr_3602:
+_hstr_3667:
     byte "edit.rs", 0
-_hstr_3643:
+_hstr_3708:
     byte "fn a() {", 10, "let x = 1;", 10, "if x > 0 {", 10, "return;", 10, "}", 10, "}", 10, 0
-_hstr_3924:
+_hstr_3989:
     byte "code.intel.register_formatter('rust', function() code.buffer.set_text('fn formatted() {}", 92, "n') end)", 0
 end
 // @hydro-provenance v1
@@ -4594,8 +4644,8 @@ end
 // @hydro-input kind=asm path=std/parse.asm ver=1.0.0 blake3=36cc28a9042243f4292129a1d21504cf468a97901525d5f41ecc967527bf40e1
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
 // @hydro-input kind=asm path=std/unicode.asm ver=1.0.0 blake3=44f6fb6f43733d96ab1176b4b3fa7bba10dc82ce4c18f0c8f3ba4e030b498a8b
-// @hydro-input kind=hydro path=test_core.hydro ver=0.0.0 blake3=cafec705a5426c74bcc4fa41e390c9f8643bcaeba148164d4b2ba15c5dd0d357
-// @hydro-input kind=hydro path=user/apps/code/code_core.hydro ver=0.0.0 blake3=cb213330659287408c0f3060b79ac443edb83cfa650c50f420758e685eb67fb6
+// @hydro-input kind=hydro path=test_core.hydro ver=0.0.0 blake3=306e1db9e8b9930196c6386d9ea4aa100a38c41795e421b43f4b3ee8adb60fde
+// @hydro-input kind=hydro path=user/apps/code/code_core.hydro ver=0.0.0 blake3=ad8af811fe4f08dcdbade0a2c29eec59c039fe6d619114bcdb3c835d0b1e45c2
 // @hydro-input kind=hydro path=user/apps/code/grammar.hydro ver=0.0.0 blake3=fd489b442e3c868fb69edaa9446daf1a9de727bd3bbaa6e0a670523cf282080c
 // @hydro-input kind=hydro path=user/apps/code/intel.hydro ver=0.0.0 blake3=bd3ff6aa0b954f8181b40e40807af64b60d593896bcfab4480811a38afdca6fc
 // @hydro-input kind=hydro path=user/apps/code/plugins.hydro ver=0.0.0 blake3=9841abfea71e86400d2f9614f518bc768539603581dc13413748568eb479a37b

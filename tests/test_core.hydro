@@ -6,6 +6,7 @@
 import "std/json.asm" as json
 import "kahlua/lib.asm" as klua
 import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/common/panel_ui.asm" as ui
 import "src/l0_abi/dev_types.asm" as devt
 import "user/apps/code/themes.hydro" as themes
 import "user/apps/code/grammar.hydro" as grammar
@@ -378,14 +379,26 @@ region text
         core.on_key(st, &kev, &out)
         if out.action ~= core.ACTION_NEW_WINDOW then return 44 end
 
-        // Keyboard shortcut Ctrl+Shift+O -> path_bar_mode == 3, type "/Home", Enter -> ACTION_OPEN_FOLDER
+        // Keyboard shortcut Ctrl+Shift+O -> ACTION_PICK_FOLDER, Ctrl+O -> ACTION_PICK_FILE
         kev.hid_code = 0x12 // HID_KEY_O
         core.on_key(st, &kev, &out)
-        if st.path_bar_mode ~= 3 then return 45 end
+        if out.action ~= core.ACTION_PICK_FOLDER then return 45 end
+        kev.modifiers = devt.MOD_CTRL as u32
+        core.on_key(st, &kev, &out)
+        if out.action ~= core.ACTION_PICK_FILE then return 47 end
+
+        // Diskless fallback open_path_bar(st, 3) -> type "/H", Enter -> ACTION_OPEN_FOLDER
+        core.open_path_bar(st, 3)
+        if st.path_bar_mode ~= 3 then return 48 end
         kev.modifiers = 0; kev.hid_code = 0x04; kev.utf32 = '/' as u32; core.on_key(st, &kev, &out)
         kev.utf32 = 'H' as u32; core.on_key(st, &kev, &out)
         kev.hid_code = 0x28; kev.utf32 = 0; core.on_key(st, &kev, &out) // HID_ENTER
         if out.action ~= core.ACTION_OPEN_FOLDER then return 46 end
+
+        // fill_picker_palette populates a valid ThemeSurfacePalette matching Code's active theme
+        local pick_pal: ui.ThemeSurfacePalette
+        core.fill_picker_palette(st, &pick_pal)
+        if pick_pal.win_bg_top == 0 or pick_pal.fg_primary == 0 then return 49 end
 
         // ---- Test 6: Sandboxed Lua Plugin Host (real word-count.lua from Code.app GRD1 + Fuel Exhaustion) ----
         if not plugins.init_host(ph, a.plugin_heap_p, a.plugin_heap_n, a.plugin_dispatch) then return 50 end

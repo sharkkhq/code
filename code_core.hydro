@@ -154,6 +154,9 @@ export const ACTION_RENAME_SYMBOL: u32     = 27
 export const ACTION_LINT_ACTIVE: u32       = 28
 export const ACTION_OPEN_INTEL_LOC: u32    = 29
 export const ACTION_OPEN_PREFS: u32        = 30
+export const ACTION_PICK_FILE: u32         = 31
+export const ACTION_PICK_FOLDER: u32       = 32
+export const ACTION_PICK_SAVE_AS: u32      = 33
 
 // HeaderBar interactive control IDs
 const CTRL_NONE: u8     = 0
@@ -2011,7 +2014,7 @@ region text
         end
     end
 
-    function open_path_bar(st: *State, mode: u32)
+    export function open_path_bar(st: *State, mode: u32)
         if mode == 2 and st.tab_count == 0 then return end
         st.find_mode = 0
         st.close_confirm_tab = -1
@@ -2368,6 +2371,19 @@ region text
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         out_len[0] = tab.path_len
         return &tab.path[0]
+    end
+
+    export function fill_picker_palette(st: *const State, out_pal: *ui.ThemeSurfacePalette)
+        if (st as u64) == 0 or (out_pal as u64) == 0 then return end
+        local tc: themes.ThemeColors
+        if (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then
+            local a500_t: u32 = resolve_accent(st, color.SHADE_500 as u32)
+            local a300_t: u32 = resolve_accent(st, color.SHADE_300 as u32)
+            themes.resolve_colors(st.theme_reg, resolve_active_theme_idx(st), 1, a500_t, a300_t, &tc)
+        else
+            resolve_theme(st, &tc)
+        end
+        ui.derive_theme_palette(tc.canvas_bg, tc.canvas_fg, st.accent, out_pal)
     end
 
     export function get_active_text(st: *const State, out_len: *u32): *const u8
@@ -5183,7 +5199,11 @@ region text
                     out.action = ACTION_REPAINT
                 else
                     st.close_after_save = 1
-                    out.action = ACTION_SAVE
+                    if st.tabs[ctab].path_len == 0 then
+                        out.action = ACTION_PICK_SAVE_AS
+                    else
+                        out.action = ACTION_SAVE
+                    end
                 end
                 return
             elseif hid == HID_KEY_D then
@@ -5306,11 +5326,10 @@ region text
                 return
             elseif hid == HID_KEY_O then
                 if has_shift then
-                    open_path_bar(st, 3)
+                    out.action = ACTION_PICK_FOLDER
                 else
-                    open_path_bar(st, 1)
+                    out.action = ACTION_PICK_FILE
                 end
-                out.action = ACTION_REPAINT
                 return
             elseif hid == HID_SPACE and (not has_alt) then
                 if st.tab_count > 0 then
@@ -5368,11 +5387,12 @@ region text
 
             if hid == HID_KEY_S then
                 if has_shift then
-                    open_path_bar(st, 2)
-                    out.action = ACTION_REPAINT
+                    out.action = ACTION_PICK_SAVE_AS
                 elseif tab.read_only ~= 0 then
                     warn_read_only(st)
                     out.action = ACTION_REPAINT
+                elseif tab.path_len == 0 then
+                    out.action = ACTION_PICK_SAVE_AS
                 else
                     out.action = ACTION_SAVE
                 end
@@ -6465,7 +6485,9 @@ region text
                 return
             elseif it == 6 then
                 set_popover_mode(st, POP_NONE, now_ns)
-                open_path_bar(st, 3)
+                st.dirty_full = 1
+                out.action = ACTION_PICK_FOLDER
+                return
             elseif it == 7 then
                 if st.show_margin_80 ~= 0 then st.show_margin_80 = 0 else st.show_margin_80 = 1 end
                 st.dirty_full = 1
@@ -6481,8 +6503,11 @@ region text
                 st.dirty_full = 1
             elseif it == 10 then
                 set_popover_mode(st, POP_NONE, now_ns)
-                if st.tab_count > 0 then open_path_bar(st, 2) end
                 st.dirty_full = 1
+                if st.tab_count > 0 then
+                    out.action = ACTION_PICK_SAVE_AS
+                    return
+                end
             elseif it == 11 then
                 set_popover_mode(st, POP_NONE, now_ns)
                 st.dirty_full = 1
@@ -7156,15 +7181,13 @@ region text
 
             // Sidebar header Open Folder button click
             if sw > 0 and lx >= sx_side + sw - 28 and lx < sx_side + sw - 4 and ly >= HEADER_HEIGHT_PT + 3 and ly < HEADER_HEIGHT_PT + 25 then
-                open_path_bar(st, 3)
-                out.action = ACTION_REPAINT
+                out.action = ACTION_PICK_FOLDER
                 return
             end
 
             // Sidebar empty-project "Open Folder" button click
             if sw > 0 and st.has_project == 0 and st.tree_count == 0 and lx >= sx_side + 12 and lx < sx_side + sw - 12 and ly >= HEADER_HEIGHT_PT + 58 and ly < HEADER_HEIGHT_PT + 88 then
-                open_path_bar(st, 3)
-                out.action = ACTION_REPAINT
+                out.action = ACTION_PICK_FOLDER
                 return
             end
 
@@ -7284,11 +7307,9 @@ region text
                     open_scratch_tab(st)
                     out.action = ACTION_REPAINT
                 elseif wt == 1 then
-                    open_path_bar(st, 1)
-                    out.action = ACTION_REPAINT
+                    out.action = ACTION_PICK_FILE
                 elseif wt == 2 then
-                    open_path_bar(st, 3)
-                    out.action = ACTION_REPAINT
+                    out.action = ACTION_PICK_FOLDER
                 end
                 return
             end
@@ -7320,7 +7341,11 @@ region text
                         out.action = ACTION_REPAINT
                     else
                         st.close_after_save = 1
-                        out.action = ACTION_SAVE
+                        if st.tabs[ctab].path_len == 0 then
+                            out.action = ACTION_PICK_SAVE_AS
+                        else
+                            out.action = ACTION_SAVE
+                        end
                     end
                     return
                 elseif lx >= st.log_w - 134 and lx < st.log_w - 74 then
@@ -7508,8 +7533,7 @@ region text
                         out.action = ACTION_REPAINT
                         return
                     elseif pressed == CTRL_OPEN then
-                        open_path_bar(st, 1)
-                        out.action = ACTION_REPAINT
+                        out.action = ACTION_PICK_FILE
                         return
                     elseif pressed == CTRL_NEW then
                         open_scratch_tab(st)
@@ -7521,6 +7545,8 @@ region text
                             if tab_s.read_only ~= 0 then
                                 warn_read_only(st)
                                 out.action = ACTION_REPAINT
+                            elseif tab_s.path_len == 0 then
+                                out.action = ACTION_PICK_SAVE_AS
                             else
                                 out.action = ACTION_SAVE
                             end
@@ -11485,13 +11511,11 @@ region text
             out.action = ACTION_REPAINT
             return
         elseif action_id == (proto.MENU_ACT_OPEN as u32) then
-            open_path_bar(st, 1)
-            out.action = ACTION_REPAINT
+            out.action = ACTION_PICK_FILE
             return
         elseif action_id == ((proto.MENU_ACT_CUSTOM_BASE + 1) as u32) then
             // Open Folder...
-            open_path_bar(st, 3)
-            out.action = ACTION_REPAINT
+            out.action = ACTION_PICK_FOLDER
             return
         elseif action_id == (proto.MENU_ACT_TOGGLE_SIDEBAR as u32) then
             if st.sidebar_open ~= 0 then st.sidebar_open = 0 else st.sidebar_open = 1 end
@@ -11537,12 +11561,13 @@ region text
             if tab.read_only ~= 0 then
                 warn_read_only(st)
                 out.action = ACTION_REPAINT
+            elseif tab.path_len == 0 then
+                out.action = ACTION_PICK_SAVE_AS
             else
                 out.action = ACTION_SAVE
             end
         elseif action_id == (proto.MENU_ACT_SAVE_AS as u32) then
-            open_path_bar(st, 2)
-            out.action = ACTION_REPAINT
+            out.action = ACTION_PICK_SAVE_AS
         elseif action_id == (proto.MENU_ACT_REFRESH as u32) then
             out.action = ACTION_RELOAD
         elseif action_id == ((proto.MENU_ACT_CUSTOM_BASE + 2) as u32) then
