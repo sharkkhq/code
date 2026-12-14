@@ -75,3 +75,10 @@ function = [
 [[rules]]
 match = "@[A-Za-z_][A-Za-z0-9_.]*"
 token = "property"
+
+[intel]
+block = "indent"
+func = ["def"]
+type = ["class"]
+var = []
+import = ["import", "from"]

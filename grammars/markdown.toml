@@ -43,3 +43,10 @@ token = "function"
 [[rules]]
 match = "^>[ \\t].*"
 token = "comment"
+
+[intel]
+block = "none"
+func = []
+type = []
+var = []
+import = []

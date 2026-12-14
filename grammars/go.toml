@@ -61,3 +61,10 @@ function = [
     "imag", "len", "make", "max", "min", "new", "panic", "print",
     "println", "real", "recover",
 ]
+
+[intel]
+block = "braces"
+func = ["func"]
+type = ["type", "struct", "interface"]
+var = ["var", "const"]
+import = ["import", "package"]

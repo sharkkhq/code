@@ -63,3 +63,10 @@ token = "property"
 [[rules]]
 match = "\\$[A-Za-z_][A-Za-z0-9_]*"
 token = "property"
+
+[intel]
+block = "none"
+func = ["function"]
+type = []
+var = ["local", "export", "readonly"]
+import = ["source"]

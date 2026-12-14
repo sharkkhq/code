@@ -30,11 +30,13 @@ import "user/vex/vector.asm" as vector
 import "kahlua/lib.asm" as klua
 import "user/apps/code/themes.asm" as themes
 import "user/apps/code/grammar.asm" as grammar
+import "user/apps/code/intel.asm" as intel
 import "user/apps/code/plugins.asm" as plugins
 import "user/apps/code/code_core.asm" as core
 import "user/apps/code/tests/test_core.asm" as tcore
 
 PLUGIN_HEAP_BYTES = 524288
+INTEL_ARENA_BYTES = 524288
 JSON_TOK_CAP      = 2048
 
 ehdr:
@@ -104,10 +106,23 @@ end
             movi @t1, PLUGIN_HEAP_BYTES
             mem64[t0 + tcore.TestAssets.plugin_heap_n] = t1
 
+            addr @t1, g_intel_arena
+            mem64[t0 + tcore.TestAssets.intel_arena_p] = t1
+            movi @t1, INTEL_ARENA_BYTES
+            mem64[t0 + tcore.TestAssets.intel_arena_n] = t1
+
             addr @t1, g_theme_reg
             mem64[t0 + tcore.TestAssets.theme_reg] = t1
             addr @t1, g_gram_reg
             mem64[t0 + tcore.TestAssets.gram_reg] = t1
+            addr @t1, g_intel_idx
+            mem64[t0 + tcore.TestAssets.intel_idx] = t1
+            addr @t1, g_intel_diags
+            mem64[t0 + tcore.TestAssets.intel_diags] = t1
+            addr @t1, g_intel_comps
+            mem64[t0 + tcore.TestAssets.intel_comps] = t1
+            addr @t1, g_intel_locs
+            mem64[t0 + tcore.TestAssets.intel_locs] = t1
             addr @t1, g_plug_host
             mem64[t0 + tcore.TestAssets.plug_host] = t1
             addr @t1, g_code_st
@@ -166,12 +181,13 @@ end
     emit klua.text
     emit themes.text
     emit grammar.text
+    emit intel.text
     emit plugins.text
     emit core.text
     emit tcore.text
 
 align 8
-    msg_pass: byte "[PASS] code_host_test: 18 TOML themes + HeaderBar + 15 Ruby/TextMate grammars + ReDoS + empty window + project tree + Kahlua plugins\n"
+    msg_pass: byte "[PASS] code_host_test: 18 themes + HeaderBar + 15 Ruby/TextMate grammars + ReDoS + empty window + tree + Kahlua plugins + Code Intel (index/goto-def/refs/complete/lint/format/rename/lua-providers)\n"
     msg_pass_end:
     msg_fail: byte "[FAIL] code_host_test failed (see exit code)\n"
     msg_fail_end:
@@ -189,6 +205,7 @@ align 8
     emit klua.rodata
     emit themes.rodata
     emit grammar.rodata
+    emit intel.rodata
     emit plugins.rodata
     emit core.rodata
     emit tcore.rodata
@@ -205,6 +222,10 @@ bss_start:
     g_assets:      reserve u8[tcore.TestAssets.SIZE], align=16
     g_theme_reg:   reserve u8[themes.ThemeRegistry.SIZE], align=16
     g_gram_reg:    reserve u8[grammar.GrammarRegistry.SIZE], align=16
+    g_intel_idx:   reserve u8[intel.WorkspaceIndex.SIZE], align=16
+    g_intel_diags: reserve u8[core.INTEL_DIAG_CAP * intel.Diagnostic.SIZE], align=16
+    g_intel_comps: reserve u8[core.INTEL_COMP_CAP * intel.CompletionItem.SIZE], align=16
+    g_intel_locs:  reserve u8[core.INTEL_LOC_CAP * intel.LocationResult.SIZE], align=16
     g_plug_host:   reserve u8[plugins.PluginHost.SIZE], align=16
     g_code_st:     reserve u8[core.State.SIZE], align=16
     g_all_texts:   reserve u8[core.MAX_TABS * core.TEXT_CAP], align=16
@@ -213,5 +234,6 @@ bss_start:
     g_all_undos:   reserve u8[core.MAX_TABS * core.UNDO_CAP * core.UndoEntry.SIZE], align=16
     g_json_toks:   reserve u8[JSON_TOK_CAP * json.JsonToken.SIZE], align=16
     g_plug_heap:   reserve u8[PLUGIN_HEAP_BYTES], align=16
+    g_intel_arena: reserve u8[INTEL_ARENA_BYTES], align=16
 bss_end:
 end

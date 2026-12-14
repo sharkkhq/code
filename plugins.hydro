@@ -6,11 +6,18 @@ import "kahlua/rt.asm" as krt
 import "std/json.asm" as json
 import "user/apps/code/themes.hydro" as themes
 import "user/apps/code/grammar.hydro" as grammar
+import "user/apps/code/intel.hydro" as intel
 
 export const PLUGIN_INIT_FUEL: u64 = 1000000
 export const PLUGIN_HOOK_FUEL: u64 = 250000
 export const MAX_COMMANDS: u32     = 64
 export const MAX_HOOKS: u32        = 64
+export const MAX_PROVIDERS: u32    = 32
+
+// Intelligence provider kinds
+export const PROV_LINTER: u8       = 1
+export const PROV_FORMATTER: u8    = 2
+export const PROV_COMPLETER: u8    = 3
 
 // Lifecycle event IDs
 export const EV_BUFFER_OPEN: u8    = 1
@@ -42,8 +49,21 @@ export const NAT_BUF_SET_LANG: u32    = 217
 export const NAT_BUF_CURSOR: u32      = 218
 export const NAT_BUF_SET_CURSOR: u32  = 219
 export const NAT_BUF_SELECTION: u32   = 220
+export const NAT_INTEL_REG_PROV: u32  = 221
+export const NAT_INTEL_ADD_DIAG: u32  = 222
+export const NAT_INTEL_ADD_COMP: u32  = 223
+export const NAT_INTEL_SYMBOLS: u32   = 224
 
 const KAHLUA_VM_OFF_STACK_TOP: u64    = 136
+
+export struct IntelProvider
+    kind:     u8
+    lang_len: u8
+    fn_len:   u8
+    _pad:     u8
+    lang_id:  [24]u8    // "*" matches all languages
+    fn_name:  [48]u8
+end
 
 export struct PluginCommand
     id_len:    u8
@@ -64,28 +84,35 @@ end
 
 // Borrowed snapshot of editor state bound during plugin eval/dispatch
 export struct PluginContext
-    theme_reg:      *themes.ThemeRegistry
-    gram_reg:       *grammar.GrammarRegistry
-    json_scratch:   *json.JsonToken
-    json_cap:       u32
-    active_theme:   u32
-    has_tab:        u8
-    buf_ro:         u8
-    _pad0:          u16
-    buf_cap:        u32
-    buf_ptr:        *u8
-    buf_len_ptr:    *u32
+    theme_reg:       *themes.ThemeRegistry
+    gram_reg:        *grammar.GrammarRegistry
+    intel_idx:       *intel.WorkspaceIndex
+    json_scratch:    *json.JsonToken
+    json_cap:        u32
+    active_theme:    u32
+    has_tab:         u8
+    buf_ro:          u8
+    _pad0:           u16
+    buf_cap:         u32
+    buf_ptr:         *u8
+    buf_len_ptr:     *u32
     buf_line_starts: *const u32
-    buf_line_count: u32
-    buf_lang:       u32
-    buf_path:       *const u8
-    buf_path_len:   u32
-    buf_cursor_pos: u32
-    buf_cursor_ln:  u32
-    buf_cursor_col: u32
-    buf_sel_start:  u32
-    buf_sel_end:    u32
-    _pad1:          u32
+    buf_line_count:  u32
+    buf_lang:        u32
+    buf_path:        *const u8
+    buf_path_len:    u32
+    buf_cursor_pos:  u32
+    buf_cursor_ln:   u32
+    buf_cursor_col:  u32
+    buf_sel_start:   u32
+    buf_sel_end:     u32
+    // Optional output sinks for active Lua linter / completer invocation
+    diag_out:        *intel.Diagnostic
+    diag_cnt_ptr:    *u32
+    diag_cap:        u32
+    comp_cap:        u32
+    comp_out:        *intel.CompletionItem
+    comp_cnt_ptr:    *u32
 end
 
 export struct PluginHost
@@ -104,13 +131,16 @@ export struct PluginHost
     req_col:        u32
     cmd_count:      u32
     hook_count:     u32
+    prov_count:     u32
     status_len:     u32
     out_len:        u32
+    _pad1:          u32
     ctx:            *PluginContext
     status_buf:     [64]u8
     out_buf:        [256]u8
     commands:       [64]PluginCommand
     hooks:          [64]PluginHook
+    providers:      [32]IntelProvider
 end
 
 region text
@@ -222,8 +252,10 @@ region text
         h.last_err = 0
         h.cmd_count = 0
         h.hook_count = 0
+        h.prov_count = 0
         h.status_len = 0
         h.out_len = 0
+        h._pad1 = 0
         h.ctx = 0 as *PluginContext
         clear_pending(h)
 
@@ -254,8 +286,12 @@ region text
         klua.kahlua_register_native(&h.vm[0], "__code_buf_cursor", 17, NAT_BUF_CURSOR)
         klua.kahlua_register_native(&h.vm[0], "__code_buf_set_cur", 18, NAT_BUF_SET_CURSOR)
         klua.kahlua_register_native(&h.vm[0], "__code_buf_sel", 14, NAT_BUF_SELECTION)
+        klua.kahlua_register_native(&h.vm[0], "__code_intel_reg", 16, NAT_INTEL_REG_PROV)
+        klua.kahlua_register_native(&h.vm[0], "__code_intel_diag", 17, NAT_INTEL_ADD_DIAG)
+        klua.kahlua_register_native(&h.vm[0], "__code_intel_comp", 17, NAT_INTEL_ADD_COMP)
+        klua.kahlua_register_native(&h.vm[0], "__code_intel_syms", 17, NAT_INTEL_SYMBOLS)
 
-        local prelude: *const u8 = "__code_cb_n=0;local function __rcb(f) if type(f)=='string' then return f elseif type(f)=='function' then __code_cb_n=__code_cb_n+1;local k='__code_cb_'..tostring(__code_cb_n);_G[k]=f;return k end return nil end;code={version=__code_version,status=__code_status,theme=__code_get_theme,set_theme=__code_set_theme,themes=__code_list_themes,on=function(ev,f) local k=__rcb(f);if k then return __code_on(ev,k) end return false end,register_command=function(id,title,f) local k=__rcb(f);if k then return __code_reg_cmd(id,title,k) end return false end,register_theme_toml=__code_reg_theme,register_grammar_toml=__code_reg_grammar,register_textmate_json=__code_reg_tm,buffer={text=__code_buf_text,set_text=__code_buf_set_text,insert=__code_buf_insert,line=__code_buf_line,line_count=__code_buf_lcnt,path=__code_buf_path,language=__code_buf_lang,set_language=__code_buf_set_lang,cursor=__code_buf_cursor,set_cursor=__code_buf_set_cur,selection=__code_buf_sel}}"
+        local prelude: *const u8 = "__code_cb_n=0;local function __rcb(f) if type(f)=='string' then return f elseif type(f)=='function' then __code_cb_n=__code_cb_n+1;local k='__code_cb_'..tostring(__code_cb_n);_G[k]=f;return k end return nil end;code={version=__code_version,status=__code_status,theme=__code_get_theme,set_theme=__code_set_theme,themes=__code_list_themes,on=function(ev,f) local k=__rcb(f);if k then return __code_on(ev,k) end return false end,register_command=function(id,title,f) local k=__rcb(f);if k then return __code_reg_cmd(id,title,k) end return false end,register_theme_toml=__code_reg_theme,register_grammar_toml=__code_reg_grammar,register_textmate_json=__code_reg_tm,buffer={text=__code_buf_text,set_text=__code_buf_set_text,insert=__code_buf_insert,line=__code_buf_line,line_count=__code_buf_lcnt,path=__code_buf_path,language=__code_buf_lang,set_language=__code_buf_set_lang,cursor=__code_buf_cursor,set_cursor=__code_buf_set_cur,selection=__code_buf_sel},intel={register_linter=function(l,f) local k=__rcb(f);if k then return __code_intel_reg(1,l,k) end return false end,register_formatter=function(l,f) local k=__rcb(f);if k then return __code_intel_reg(2,l,k) end return false end,register_completer=function(l,f) local k=__rcb(f);if k then return __code_intel_reg(3,l,k) end return false end,add_diagnostic=__code_intel_diag,add_completion=__code_intel_comp,symbols=__code_intel_syms}}"
         local plen: u64 = 0
         while prelude[plen] ~= 0 do plen += 1 end
 
@@ -283,6 +319,36 @@ region text
         local err: i32 = klua.kahlua_call_global(&h.vm[0], &c.fn_name[0], c.fn_len as u64, 0 as *const u8, 0, PLUGIN_HOOK_FUEL)
         h.last_err = err as u8
         return err
+    end
+
+    function prov_matches_lang(p: *const IntelProvider, lang_ptr: *const u8, lang_len: u64): bool
+        if p.lang_len == 1 and p.lang_id[0] == ('*' as u8) then return true end
+        return str_eq_ci(&p.lang_id[0], p.lang_len as u64, lang_ptr, lang_len)
+    end
+
+    // Run all registered Lua intelligence providers matching `(prov_kind, active buffer lang)`.
+    // Returns number of matching providers executed (for formatters: >0 with buf_changed means plugin formatted it!).
+    export function run_intel_providers(h: *PluginHost, ctx: *PluginContext, prov_kind: u8): u32
+        if h.initialized == 0 or h.prov_count == 0 or (ctx as u64) == 0 then return 0 end
+        local lp: *const u8 = "plain"
+        local ll: u64 = 5
+        if (ctx.gram_reg as u64) ~= 0 and ctx.buf_lang < ctx.gram_reg.count then
+            lp = &ctx.gram_reg.grams[ctx.buf_lang].id[0]
+            ll = ctx.gram_reg.grams[ctx.buf_lang].id_len as u64
+        end
+        h.ctx = ctx
+        local ran: u32 = 0
+        local i: u32 = 0
+        while i < h.prov_count do
+            local p: *const IntelProvider = &h.providers[i]
+            if p.kind == prov_kind and prov_matches_lang(p, lp, ll) then
+                local err: i32 = klua.kahlua_call_global(&h.vm[0], &p.fn_name[0], p.fn_len as u64, 0 as *const u8, 0, PLUGIN_HOOK_FUEL)
+                h.last_err = err as u8
+                if err == klua.KAHLUA_ERR_OK then ran += 1 end
+            end
+            i += 1
+        end
+        return ran
     end
 
     export function emit_event(h: *PluginHost, ctx: *PluginContext, ev_kind: u8)
@@ -524,6 +590,130 @@ region text
                 return ret_str(vm_ptr, nargs, "", 0)
             end
             return ret_str(vm_ptr, nargs, &ctx.buf_ptr[ctx.buf_sel_start], (ctx.buf_sel_end - ctx.buf_sel_start) as u64)
+
+        elseif nat_id == NAT_INTEL_REG_PROV then
+            local pkind: i64 = get_int_arg(vm_ptr, nargs, 0, 0)
+            local lp, ll = get_str_arg(vm_ptr, nargs, 1)
+            local fp, fl = get_str_arg(vm_ptr, nargs, 2)
+            if pkind < 1 or pkind > 3 or (lp as u64) == 0 or ll == 0 or (fp as u64) == 0 or fl == 0 or h.prov_count >= MAX_PROVIDERS then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local pr: *IntelProvider = &h.providers[h.prov_count]
+            pr.kind = pkind as u8
+            pr.lang_len = copy_clamped(&pr.lang_id[0], 24, lp, ll)
+            pr.fn_len = copy_clamped(&pr.fn_name[0], 48, fp, fl)
+            pr._pad = 0
+            h.prov_count += 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_INTEL_ADD_DIAG then
+            if (ctx as u64) == 0 or (ctx.diag_out as u64) == 0 or (ctx.diag_cnt_ptr as u64) == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local dcnt: u32 = ctx.diag_cnt_ptr[0]
+            if dcnt >= ctx.diag_cap then return ret_bool(vm_ptr, nargs, false) end
+            local ln: i64 = get_int_arg(vm_ptr, nargs, 0, 1)
+            local col: i64 = get_int_arg(vm_ptr, nargs, 1, 1)
+            local sp, sl = get_str_arg(vm_ptr, nargs, 2)
+            local mp, ml = get_str_arg(vm_ptr, nargs, 3)
+            if ln < 1 then ln = 1 end
+            if col < 1 then col = 1 end
+            local sev: u8 = intel.DIAG_WARN
+            if (sp as u64) ~= 0 then
+                if str_eq_ci(sp, sl, "error", 5) then sev = intel.DIAG_ERROR
+                elseif str_eq_ci(sp, sl, "info", 4) then sev = intel.DIAG_INFO end
+            end
+            local d: *intel.Diagnostic = &ctx.diag_out[dcnt]
+            d.line = ln as u32
+            d.col = col as u32
+            d.len = 1
+            d.severity = sev
+            if (mp as u64) ~= 0 and ml > 0 then
+                d.msg_len = copy_clamped(&d.msg[0], 80, mp, ml)
+            else
+                d.msg_len = copy_clamped(&d.msg[0], 80, "Plugin diagnostic", 17)
+            end
+            ctx.diag_cnt_ptr[0] = dcnt + 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_INTEL_ADD_COMP then
+            if (ctx as u64) == 0 or (ctx.comp_out as u64) == 0 or (ctx.comp_cnt_ptr as u64) == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local ccnt: u32 = ctx.comp_cnt_ptr[0]
+            if ccnt >= ctx.comp_cap then return ret_bool(vm_ptr, nargs, false) end
+            local lp, ll = get_str_arg(vm_ptr, nargs, 0)
+            local kp, kl = get_str_arg(vm_ptr, nargs, 1)
+            local dp, dl = get_str_arg(vm_ptr, nargs, 2)
+            if (lp as u64) == 0 or ll == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local ck: u8 = intel.SYM_FUNC
+            if (kp as u64) ~= 0 then
+                if str_eq_ci(kp, kl, "type", 4) then ck = intel.SYM_TYPE
+                elseif str_eq_ci(kp, kl, "var", 3) then ck = intel.SYM_VAR
+                elseif str_eq_ci(kp, kl, "const", 5) then ck = intel.SYM_CONST
+                elseif str_eq_ci(kp, kl, "keyword", 7) then ck = intel.SYM_KEYWORD end
+            end
+            local ci: *intel.CompletionItem = &ctx.comp_out[ccnt]
+            ci.kind = ck
+            ci.score = 150
+            ci._pad0 = 0
+            ci.label_len = copy_clamped(&ci.label[0], 48, lp, ll)
+            if (dp as u64) ~= 0 and dl > 0 then
+                ci.detail_len = copy_clamped(&ci.detail[0], 64, dp, dl)
+            else
+                ci.detail_len = 0; ci.detail[0] = 0
+            end
+            ctx.comp_cnt_ptr[0] = ccnt + 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_INTEL_SYMBOLS then
+            local qbuf: [64]u8
+            local qlen: u64 = 0
+            local qp, ql = get_str_arg(vm_ptr, nargs, 0)
+            if (qp as u64) ~= 0 and ql > 0 then
+                qlen = ql
+                if qlen > 64 then qlen = 64 end
+                local qi: u64 = 0
+                while qi < qlen do qbuf[qi] = qp[qi]; qi += 1 end
+            end
+            local tbl: *u8 = klua.kahlua_table_new(vm_ptr, 16, 0)
+            if (tbl as u64) == 0 then return ret_nil(vm_ptr, nargs) end
+            if (ctx as u64) ~= 0 and (ctx.intel_idx as u64) ~= 0 and (ctx.intel_idx.arena_ptr as u64) ~= 0 then
+                klua.kahlua_gc_push_root(vm_ptr, tbl)
+                local v: [16]u8
+                local out_i: i64 = 1
+                local i: u32 = 0
+                while i < ctx.intel_idx.sym_count do
+                    local sym: *const intel.SymbolEntry = &ctx.intel_idx.syms[i]
+                    if sym.doc_id ~= intel.DOC_TOMBSTONE then
+                        local np: *const u8 = &ctx.intel_idx.str_pool[sym.name_off]
+                        local nl: u32 = sym.name_len as u32
+                        local ok_m: bool = true
+                        if qlen > 0 then
+                            ok_m = false
+                            if (nl as u64) >= qlen then
+                                local k: u64 = 0
+                                ok_m = true
+                                while k < qlen do
+                                    if lower_b(np[k]) ~= lower_b(qbuf[k]) then ok_m = false; break end
+                                    k += 1
+                                end
+                            end
+                        end
+                        if ok_m then
+                            if klua.kahlua_val_set_str(vm_ptr, &v[0], np, nl as u64) then
+                                klua.kahlua_table_set_int(vm_ptr, tbl, out_i, &v[0])
+                                out_i += 1
+                            end
+                        end
+                    end
+                    i += 1
+                end
+                klua.kahlua_gc_pop_roots(vm_ptr, 1)
+            end
+            local dst: *u8 = arg_slot(vm_ptr, nargs, 0)
+            klua.kahlua_val_set_table(dst, tbl)
+            return 1
         end
 
         return ret_nil(vm_ptr, nargs)

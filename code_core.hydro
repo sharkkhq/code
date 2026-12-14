@@ -18,6 +18,7 @@ import "user/lib/emerald/protocol.asm" as proto
 import "src/l0_abi/dev_types.asm" as devt
 import "user/apps/code/themes.hydro" as themes
 import "user/apps/code/grammar.hydro" as grammar
+import "user/apps/code/intel.hydro" as intel
 import "user/apps/code/plugins.hydro" as plugins
 
 // ============================================================================
@@ -77,6 +78,12 @@ const POP_INDENT: u8                = 5
 const POP_CTX_MENU: u8              = 6
 const POP_THEME_PICKER: u8          = 7
 const POP_PLUGINS: u8               = 8
+const POP_COMPLETE: u8              = 9
+const POP_INTEL_LIST: u8            = 10
+
+const INTEL_LIST_REFS: u8           = 1
+const INTEL_LIST_SYMS: u8           = 2
+const INTEL_LIST_DIAGS: u8          = 3
 
 // Popover dimensions (logical pt)
 const SETTINGS_W_PT: i32            = 272
@@ -85,6 +92,10 @@ const THEME_PICK_W_PT: i32          = 264
 const THEME_PICK_MAX_VIS: u32       = 11
 const PLUGINS_W_PT: i32             = 264
 const PLUGINS_MAX_VIS: u32          = 10
+const COMPLETE_W_PT: i32            = 300
+const COMPLETE_MAX_VIS: u32         = 8
+const INTEL_LIST_W_PT: i32          = 420
+const INTEL_LIST_MAX_VIS: u32       = 10
 const CLOSED_W_PT: i32              = 256
 const GOTO_W_PT: i32                = 196
 const GOTO_H_PT: i32                = 44
@@ -129,8 +140,16 @@ export const ACTION_OPEN_FOLDER: u32     = 16
 export const ACTION_TOGGLE_TREE_DIR: u32 = 17
 export const ACTION_NEW_WINDOW: u32      = 18
 export const ACTION_SAVE_PREFS: u32      = 19
-export const ACTION_RUN_PLUGIN_CMD: u32  = 20
-export const ACTION_RELOAD_PLUGINS: u32  = 21
+export const ACTION_RUN_PLUGIN_CMD: u32    = 20
+export const ACTION_RELOAD_PLUGINS: u32    = 21
+export const ACTION_TRIGGER_COMPLETE: u32  = 22
+export const ACTION_GOTO_DEF: u32          = 23
+export const ACTION_FIND_REFS: u32         = 24
+export const ACTION_WORKSPACE_SYMS: u32    = 25
+export const ACTION_FORMAT_DOC: u32        = 26
+export const ACTION_RENAME_SYMBOL: u32     = 27
+export const ACTION_LINT_ACTIVE: u32       = 28
+export const ACTION_OPEN_INTEL_LOC: u32    = 29
 
 // HeaderBar interactive control IDs
 const CTRL_NONE: u8     = 0
@@ -174,12 +193,16 @@ const HID_ENTER: u32     = 0x28
 const HID_ESC: u32       = 0x29
 const HID_BACKSPACE: u32 = 0x2A
 const HID_TAB: u32       = 0x2B
+const HID_SPACE: u32     = 0x2C
 const HID_MINUS: u32     = 0x2D
 const HID_EQUAL: u32     = 0x2E
 const HID_BACKSLASH: u32 = 0x31
 const HID_SLASH: u32     = 0x38
+const HID_F2: u32        = 0x3B
 const HID_F7: u32        = 0x40
+const HID_F8: u32        = 0x41
 const HID_F9: u32        = 0x42
+const HID_F12: u32       = 0x45
 const HID_HOME: u32      = 0x4A
 const HID_PAGE_UP: u32   = 0x4B
 const HID_DELETE: u32    = 0x4C
@@ -355,6 +378,10 @@ export struct TabDoc
     path:           [256]u8
 end
 
+export const INTEL_DIAG_CAP: u32    = 128
+export const INTEL_COMP_CAP: u32    = 64
+export const INTEL_LOC_CAP: u32     = 128
+
 export struct State
     all_texts:           *u8
     all_lines:           *u32
@@ -363,6 +390,26 @@ export struct State
     theme_reg:           *themes.ThemeRegistry
     gram_reg:            *grammar.GrammarRegistry
     plug_host:           *plugins.PluginHost
+    intel_idx:           *intel.WorkspaceIndex
+    intel_diags:         *intel.Diagnostic
+    intel_comps:         *intel.CompletionItem
+    intel_locs:          *intel.LocationResult
+    intel_diag_cnt:      u32
+    intel_err_cnt:       u32
+    intel_warn_cnt:      u32
+    intel_comp_cnt:      u32
+    intel_comp_sel:      u32
+    intel_comp_pfx_s:    u32
+    intel_loc_cnt:       u32
+    intel_loc_mode:      u8
+    intel_lint_dirty:    u8
+    _pad_intel:          u16
+    intel_jump_line:     u32
+    intel_jump_col:      u32
+    intel_jump_plen:     u32
+    rename_old_len:      u32
+    intel_jump_path:     [256]u8
+    rename_old:          [48]u8
     tabs:                [6]TabDoc
     tab_count:           u32
     active_tab:          u32
@@ -1359,6 +1406,7 @@ region text
             rebuild_title(st)
         end
         tab.states_dirty = 1
+        st.intel_lint_dirty = 1
         if is_vex_id(st, tab.lang) then
             parse_vex_canvas(st, tab)
         end
@@ -1644,6 +1692,7 @@ region text
         jump_editor_scroll(st, st.tabs[idx].scroll_line)
         rebuild_title(st)
         ensure_cursor_visible(st)
+        st.intel_lint_dirty = 1
         st.dirty_full = 1
     end
 
@@ -1899,6 +1948,20 @@ region text
             if st.path_bar_len > 0 then
                 out.action = ACTION_OPEN_FOLDER
                 return
+            end
+            out.action = ACTION_REPAINT
+        elseif mode == 4 then
+            // Rename Symbol across Workspace
+            st.path_bar_mode = 0
+            recompute_visible_lines(st)
+            st.dirty_full = 1
+            if st.path_bar_len > 0 and st.rename_old_len > 0 then
+                if intel.is_valid_ident(&st.path_bar_buf[0], st.path_bar_len) then
+                    out.action = ACTION_RENAME_SYMBOL
+                    return
+                else
+                    set_status(st, "Invalid identifier name", 23)
+                end
             end
             out.action = ACTION_REPAINT
         end
@@ -2272,6 +2335,26 @@ region text
         st.theme_reg = 0 as *themes.ThemeRegistry
         st.gram_reg = 0 as *grammar.GrammarRegistry
         st.plug_host = 0 as *plugins.PluginHost
+        st.intel_idx = 0 as *intel.WorkspaceIndex
+        st.intel_diags = 0 as *intel.Diagnostic
+        st.intel_comps = 0 as *intel.CompletionItem
+        st.intel_locs = 0 as *intel.LocationResult
+        st.intel_diag_cnt = 0
+        st.intel_err_cnt = 0
+        st.intel_warn_cnt = 0
+        st.intel_comp_cnt = 0
+        st.intel_comp_sel = 0
+        st.intel_comp_pfx_s = 0
+        st.intel_loc_cnt = 0
+        st.intel_loc_mode = 0
+        st.intel_lint_dirty = 0
+        st._pad_intel = 0
+        st.intel_jump_line = 1
+        st.intel_jump_col = 1
+        st.intel_jump_plen = 0
+        st.rename_old_len = 0
+        st.intel_jump_path[0] = 0
+        st.rename_old[0] = 0
         st.tab_count = 0
         st.active_tab = 0
         st.next_untitled = 1
@@ -2479,6 +2562,13 @@ region text
     export function fill_plugin_context(st: *State, ctx: *plugins.PluginContext)
         ctx.theme_reg = st.theme_reg
         ctx.gram_reg = st.gram_reg
+        ctx.intel_idx = st.intel_idx
+        ctx.diag_out = st.intel_diags
+        ctx.diag_cnt_ptr = &st.intel_diag_cnt
+        ctx.diag_cap = INTEL_DIAG_CAP
+        ctx.comp_out = st.intel_comps
+        ctx.comp_cnt_ptr = &st.intel_comp_cnt
+        ctx.comp_cap = INTEL_COMP_CAP
         ctx.active_theme = resolve_active_theme_idx(st)
         if st.tab_count > 0 then
             local tab: *TabDoc = cur_tab(st)
@@ -3006,6 +3096,392 @@ region text
         rebuild_title(st)
         st.dirty_body = 1
         st.dirty_status = 1
+        st.intel_lint_dirty = 1
+    end
+
+    // ========================================================================
+    // Code Intelligence Bridge (Linting, Autocomplete, Go-to-Def, Refs, Format, Rename)
+    // ========================================================================
+
+    export function bind_intel(st: *State, idx: *intel.WorkspaceIndex, diags: *intel.Diagnostic, comps: *intel.CompletionItem, locs: *intel.LocationResult)
+        st.intel_idx = idx
+        st.intel_diags = diags
+        st.intel_comps = comps
+        st.intel_locs = locs
+        st.intel_diag_cnt = 0
+        st.intel_err_cnt = 0
+        st.intel_warn_cnt = 0
+        st.intel_comp_cnt = 0
+        st.intel_loc_cnt = 0
+    end
+
+    export function intel_needs_lint(st: *const State): u32
+        if st.tab_count == 0 then return 0 end
+        return st.intel_lint_dirty as u32
+    end
+
+    export function intel_recount_diags(st: *State)
+        local ec: u32 = 0
+        local wc: u32 = 0
+        if (st.intel_diags as u64) ~= 0 then
+            local i: u32 = 0
+            while i < st.intel_diag_cnt do
+                local sev: u8 = st.intel_diags[i].severity
+                if sev == intel.DIAG_ERROR then ec += 1
+                elseif sev == intel.DIAG_WARN then wc += 1 end
+                i += 1
+            end
+        end
+        st.intel_err_cnt = ec
+        st.intel_warn_cnt = wc
+        st.dirty_body = 1
+        st.dirty_status = 1
+    end
+
+    export function intel_reindex_and_lint(st: *State, json_toks: *json.JsonToken, json_cap: u32)
+        st.intel_lint_dirty = 0
+        st.intel_diag_cnt = 0
+        st.intel_err_cnt = 0
+        st.intel_warn_cnt = 0
+        if st.tab_count == 0 or (st.gram_reg as u64) == 0 then return end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if (st.intel_idx as u64) ~= 0 and tab.path_len > 0 then
+            local ii: intel.IndexDocInput = {
+                path_ptr = &tab.path[0], path_len = tab.path_len,
+                lang_id = tab.lang, text_ptr = tab.text_buf, text_len = tab.text_len, _pad = 0,
+            }
+            intel.index_document(st.intel_idx, st.gram_reg, &ii)
+        end
+        if (st.intel_diags as u64) ~= 0 then
+            local li: intel.LintInput = {
+                lang_id = tab.lang, text_len = tab.text_len, text_ptr = tab.text_buf,
+                json_scratch = json_toks, json_cap = json_cap, _pad = 0,
+            }
+            st.intel_diag_cnt = intel.lint_document(st.gram_reg, &li, st.intel_diags, INTEL_DIAG_CAP)
+            intel_recount_diags(st)
+        end
+    end
+
+    export function intel_run_complete(st: *State, now_ns: u64): u32
+        st.intel_comp_cnt = 0
+        st.intel_comp_sel = 0
+        if st.tab_count == 0 or (st.intel_comps as u64) == 0 then return 0 end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        local ci: intel.CompleteInput = {
+            doc_path = &tab.path[0], doc_plen = tab.path_len,
+            lang_id = tab.lang, text_ptr = tab.text_buf, text_len = tab.text_len,
+            cursor_pos = tab.cursor_pos, out_pfx_s = &st.intel_comp_pfx_s,
+        }
+        st.intel_comp_cnt = intel.complete(st.intel_idx, st.gram_reg, &ci, st.intel_comps, INTEL_COMP_CAP)
+        if st.intel_comp_cnt > 0 then
+            set_popover_mode(st, POP_COMPLETE, now_ns)
+            st.dirty_full = 1
+        end
+        return st.intel_comp_cnt
+    end
+
+    export function intel_finish_complete(st: *State, now_ns: u64)
+        if st.intel_comp_cnt > 0 then
+            set_popover_mode(st, POP_COMPLETE, now_ns)
+            st.dirty_full = 1
+        else
+            set_status(st, "No completions", 14)
+        end
+    end
+
+    function intel_accept_completion(st: *State, idx: u32, now_ns: u64)
+        if st.tab_count == 0 or (st.intel_comps as u64) == 0 or idx >= st.intel_comp_cnt then
+            set_popover_mode(st, POP_NONE, now_ns)
+            st.dirty_full = 1
+            return
+        end
+        local tab: *TabDoc = cur_tab(st)
+        if tab.read_only ~= 0 then
+            warn_read_only(st)
+            set_popover_mode(st, POP_NONE, now_ns)
+            st.dirty_full = 1
+            return
+        end
+        local item: *const intel.CompletionItem = &st.intel_comps[idx]
+        local ps: u32 = st.intel_comp_pfx_s
+        if ps > tab.cursor_pos then ps = tab.cursor_pos end
+        local del_n: u32 = tab.cursor_pos - ps
+        local ins_n: u32 = item.label_len as u32
+        local grp: u32 = tab.next_group
+        tab.next_group += 1
+        local cur_b: u32 = tab.cursor_pos
+        if del_n > 0 then
+            grouped_delete_at(tab, ps, del_n, cur_b, grp)
+        end
+        if ins_n > 0 and tab.text_len + ins_n < TEXT_CAP then
+            grouped_insert_at(tab, ps, &item.label[0], ins_n, cur_b, grp)
+            tab.cursor_pos = ps + ins_n
+            tab.sel_anchor = tab.cursor_pos
+        else
+            tab.cursor_pos = ps
+            tab.sel_anchor = ps
+        end
+        rebuild_lines(tab)
+        tab.desired_col = tab.cursor_col
+        mark_tab_modified(st, tab)
+        ensure_cursor_visible(st)
+        set_popover_mode(st, POP_NONE, now_ns)
+        st.dirty_full = 1
+    end
+
+    function intel_jump_to_loc(st: *State, loc: *const intel.LocationResult, out: *Outcome)
+        local ti: u32 = 0
+        while ti < st.tab_count do
+            if bytes_eq(&st.tabs[ti].path[0], st.tabs[ti].path_len, &loc.path[0], loc.path_len as u32) then
+                if st.active_tab ~= ti then switch_tab(st, ti) end
+                jump_to_line_col(st, loc.line, loc.col)
+                out.action = ACTION_REPAINT
+                return
+            end
+            ti += 1
+        end
+        local pl: u32 = loc.path_len as u32
+        if pl > 255 then pl = 255 end
+        copy_bytes(&st.intel_jump_path[0], &loc.path[0], pl)
+        st.intel_jump_path[pl] = 0
+        st.intel_jump_plen = pl
+        st.intel_jump_line = loc.line
+        st.intel_jump_col = loc.col
+        out.action = ACTION_OPEN_INTEL_LOC
+    end
+
+    export function intel_get_jump_target(st: *const State, out_len: *u32): *const u8
+        out_len[0] = st.intel_jump_plen
+        return &st.intel_jump_path[0]
+    end
+
+    export function intel_apply_jump(st: *State)
+        if st.tab_count == 0 then return end
+        jump_to_line_col(st, st.intel_jump_line, st.intel_jump_col)
+    end
+
+    export function intel_run_goto_def(st: *State, out: *Outcome)
+        out.action = ACTION_REPAINT
+        if st.tab_count == 0 or (st.intel_idx as u64) == 0 then return end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        local qi: intel.QueryPosInput = {
+            doc_path = &tab.path[0], doc_plen = tab.path_len,
+            lang_id = tab.lang, text_ptr = tab.text_buf, text_len = tab.text_len,
+            cursor_pos = tab.cursor_pos,
+        }
+        local loc: intel.LocationResult
+        if intel.goto_definition(st.intel_idx, st.gram_reg, &qi, &loc) then
+            intel_jump_to_loc(st, &loc, out)
+            if loc.sig_len > 0 then
+                set_status(st, &loc.sig[0], loc.sig_len as u32)
+            end
+        else
+            set_status(st, "Definition not found", 20)
+        end
+    end
+
+    export function intel_run_find_refs(st: *State, now_ns: u64)
+        st.intel_loc_cnt = 0
+        if st.tab_count == 0 or (st.intel_idx as u64) == 0 or (st.intel_locs as u64) == 0 then return end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        local qi: intel.QueryPosInput = {
+            doc_path = &tab.path[0], doc_plen = tab.path_len,
+            lang_id = tab.lang, text_ptr = tab.text_buf, text_len = tab.text_len,
+            cursor_pos = tab.cursor_pos,
+        }
+        st.intel_loc_cnt = intel.find_references(st.intel_idx, st.gram_reg, &qi, st.intel_locs, INTEL_LOC_CAP)
+        if st.intel_loc_cnt > 0 then
+            st.intel_loc_mode = INTEL_LIST_REFS
+            set_popover_mode(st, POP_INTEL_LIST, now_ns)
+            st.dirty_full = 1
+        else
+            set_status(st, "No references found", 19)
+        end
+    end
+
+    export function intel_run_workspace_syms(st: *State, now_ns: u64)
+        st.intel_loc_cnt = 0
+        if (st.intel_idx as u64) == 0 or (st.intel_locs as u64) == 0 then return end
+        st.intel_loc_cnt = intel.search_symbols(st.intel_idx, "", 0, st.intel_locs, INTEL_LOC_CAP)
+        if st.intel_loc_cnt > 0 then
+            st.intel_loc_mode = INTEL_LIST_SYMS
+            set_popover_mode(st, POP_INTEL_LIST, now_ns)
+            st.dirty_full = 1
+        else
+            set_status(st, "No workspace symbols indexed", 28)
+        end
+    end
+
+    function intel_jump_next_diag(st: *State, reverse: bool)
+        if st.tab_count == 0 or st.intel_diag_cnt == 0 or (st.intel_diags as u64) == 0 then
+            set_status(st, "No diagnostics", 14)
+            return
+        end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        local cur_ln: u32 = tab.cursor_line + 1
+        local pick: i32 = -1
+        if not reverse then
+            local i: u32 = 0
+            while i < st.intel_diag_cnt do
+                if st.intel_diags[i].line > cur_ln then pick = i as i32; break end
+                i += 1
+            end
+            if pick < 0 then pick = 0 end
+        else
+            local i: u32 = st.intel_diag_cnt
+            while i > 0 do
+                i -= 1
+                if st.intel_diags[i].line < cur_ln then pick = i as i32; break end
+            end
+            if pick < 0 then pick = (st.intel_diag_cnt - 1) as i32 end
+        end
+        local d: *const intel.Diagnostic = &st.intel_diags[pick as u32]
+        jump_to_line_col(st, d.line, d.col)
+        set_status(st, &d.msg[0], d.msg_len as u32)
+    end
+
+    function intel_begin_rename(st: *State)
+        if st.tab_count == 0 then return end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if tab.read_only ~= 0 then warn_read_only(st); return end
+        local ws, wl = intel.word_at_cursor(st.gram_reg, tab.lang, tab.text_buf, tab.text_len, tab.cursor_pos)
+        if wl == 0 or wl > 47 then
+            set_status(st, "Place cursor on a symbol to rename", 34)
+            return
+        end
+        copy_bytes(&st.rename_old[0], &tab.text_buf[ws], wl)
+        st.rename_old[wl] = 0
+        st.rename_old_len = wl
+        st.find_mode = 0
+        st.close_confirm_tab = -1
+        st.close_confirm_win = 0
+        set_popover_mode(st, POP_NONE, 0)
+        st.path_bar_mode = 4
+        copy_bytes(&st.path_bar_buf[0], &tab.text_buf[ws], wl)
+        st.path_bar_buf[wl] = 0
+        st.path_bar_len = wl
+        st.path_bar_match = -1
+        recompute_visible_lines(st)
+        st.dirty_full = 1
+    end
+
+    export function replace_active_buffer_atomic(st: *State, new_ptr: *const u8, new_len: u32)
+        if st.tab_count == 0 then return end
+        local tab: *TabDoc = cur_tab(st)
+        if tab.read_only ~= 0 or new_len >= TEXT_CAP then return end
+        if new_len == tab.text_len and bytes_eq(tab.text_buf, tab.text_len, new_ptr, new_len) then return end
+        local grp: u32 = tab.next_group
+        tab.next_group += 1
+        local cur_b: u32 = tab.cursor_pos
+        if tab.text_len > 0 then
+            grouped_delete_at(tab, 0, tab.text_len, cur_b, grp)
+        end
+        if new_len > 0 then
+            grouped_insert_at(tab, 0, new_ptr, new_len, cur_b, grp)
+        end
+        if cur_b > new_len then tab.cursor_pos = new_len else tab.cursor_pos = cur_b end
+        tab.sel_anchor = tab.cursor_pos
+        rebuild_lines(tab)
+        tab.desired_col = tab.cursor_col
+        mark_tab_modified(st, tab)
+        ensure_cursor_visible(st)
+        st.dirty_full = 1
+    end
+
+    export function intel_format_active(st: *State, out_buf: *u8, out_cap: u32, json_toks: *json.JsonToken, json_cap: u32): i32
+        if st.tab_count == 0 then return 0 end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if tab.read_only ~= 0 then warn_read_only(st); return 0 end
+        local fi: intel.FormatInput = {
+            lang_id = tab.lang, text_len = tab.text_len, text_ptr = tab.text_buf,
+            indent_spaces = tab.indent_spaces, indent_width = tab.indent_width,
+            eol_crlf = tab.eol_crlf, _pad0 = 0, json_cap = json_cap, json_scratch = json_toks,
+        }
+        local flen: i32 = intel.format_document(st.gram_reg, &fi, out_buf, out_cap)
+        if flen < 0 then
+            set_status(st, "Format buffer limit reached", 27)
+            return -1
+        end
+        if (flen as u32) == tab.text_len and bytes_eq(tab.text_buf, tab.text_len, out_buf, flen as u32) then
+            set_status(st, "Already formatted", 17)
+            return 0
+        end
+        replace_active_buffer_atomic(st, out_buf, flen as u32)
+        set_status(st, "Formatted document", 18)
+        return 1
+    end
+
+    export function intel_rename_open_tabs(st: *State, edits_buf: *intel.TextEdit, edits_cap: u32, tmp_buf: *u8, tmp_cap: u32): (u32, u32)
+        local tot: u32 = 0
+        local files: u32 = 0
+        if st.rename_old_len == 0 or st.path_bar_len == 0 then return 0, 0 end
+        if not intel.is_valid_ident(&st.path_bar_buf[0], st.path_bar_len) then return 0, 0 end
+        local saved_act: u32 = st.active_tab
+        local ti: u32 = 0
+        while ti < st.tab_count do
+            local tab: *TabDoc = &st.tabs[ti]
+            if tab.read_only == 0 then
+                local ri: intel.RenameInput = {
+                    lang_id = tab.lang, text_len = tab.text_len, text_ptr = tab.text_buf,
+                    old_ptr = &st.rename_old[0], old_len = st.rename_old_len,
+                    new_len = st.path_bar_len, new_ptr = &st.path_bar_buf[0],
+                }
+                local ec: i32 = intel.compute_rename_edits(st.gram_reg, &ri, edits_buf, edits_cap)
+                if ec > 0 then
+                    local aspec: intel.ApplyEditsSpec = {
+                        src = tab.text_buf, slen = tab.text_len, edit_cnt = ec as u32,
+                        edits = edits_buf, rep_ptr = &st.path_bar_buf[0], rep_len = st.path_bar_len,
+                        dst_cap = tmp_cap, dst = tmp_buf,
+                    }
+                    local nlen: i32 = intel.apply_edits(&aspec)
+                    if nlen >= 0 and (nlen as u32) < TEXT_CAP then
+                        st.active_tab = ti
+                        replace_active_buffer_atomic(st, tmp_buf, nlen as u32)
+                        if (st.intel_idx as u64) ~= 0 and tab.path_len > 0 then
+                            local iin: intel.IndexDocInput = {
+                                path_ptr = &tab.path[0], path_len = tab.path_len,
+                                lang_id = tab.lang, text_ptr = tab.text_buf, text_len = tab.text_len, _pad = 0,
+                            }
+                            intel.index_document(st.intel_idx, st.gram_reg, &iin)
+                        end
+                        tot += ec as u32
+                        files += 1
+                    end
+                end
+            end
+            ti += 1
+        end
+        st.active_tab = saved_act
+        st.dirty_full = 1
+        return tot, files
+    end
+
+    export function intel_is_path_open_in_tab(st: *const State, path: *const u8, plen: u32): u32
+        local i: u32 = 0
+        while i < st.tab_count do
+            if bytes_eq(&st.tabs[i].path[0], st.tabs[i].path_len, path, plen) then return 1 end
+            i += 1
+        end
+        return 0
+    end
+
+    export function intel_get_rename_old(st: *const State, out_len: *u32): *const u8
+        out_len[0] = st.rename_old_len
+        return &st.rename_old[0]
+    end
+
+    export function intel_report_rename_summary(st: *State, total_edits: u32, total_files: u32)
+        if not intel.is_valid_ident(&st.path_bar_buf[0], st.path_bar_len) then
+            set_status(st, "Invalid identifier name", 23)
+            return
+        end
+        local sb: [64]u8
+        local p: u32 = append_str(&sb[0], 0, 63, "Renamed ", 8)
+        p = append_u32(&sb[0], p, 63, total_edits)
+        p = append_str(&sb[0], p, 63, " ref(s) in ", 11)
+        p = append_u32(&sb[0], p, 63, total_files)
+        p = append_str(&sb[0], p, 63, " file(s)", 8)
+        set_status(st, &sb[0], p)
     end
 
     export function seed_default_document(st: *State)
@@ -4159,6 +4635,39 @@ region text
             end
         end
 
+        // Autocomplete popup keyboard navigation (Up/Down/Enter/Tab)
+        if st.popover_mode == POP_COMPLETE and (not has_ctrl) and (not has_alt) then
+            if hid == HID_ENTER or hid == HID_KP_ENTER or hid == HID_TAB then
+                intel_accept_completion(st, st.intel_comp_sel, ev.timestamp_ns)
+                out.action = ACTION_REPAINT
+                return
+            elseif hid == HID_DOWN then
+                if st.intel_comp_cnt > 0 and st.intel_comp_sel + 1 < st.intel_comp_cnt then
+                    st.intel_comp_sel += 1
+                    if st.intel_comp_sel >= st.popover_scroll + COMPLETE_MAX_VIS then
+                        st.popover_scroll = st.intel_comp_sel - COMPLETE_MAX_VIS + 1
+                    end
+                    st.dirty_full = 1
+                    out.action = ACTION_REPAINT
+                end
+                return
+            elseif hid == HID_UP then
+                if st.intel_comp_sel > 0 then
+                    st.intel_comp_sel -= 1
+                    if st.intel_comp_sel < st.popover_scroll then
+                        st.popover_scroll = st.intel_comp_sel
+                    end
+                    st.dirty_full = 1
+                    out.action = ACTION_REPAINT
+                end
+                return
+            else
+                // Dismiss completion popup and fall through so continued typing works seamlessly
+                set_popover_mode(st, POP_NONE, ev.timestamp_ns)
+                st.dirty_full = 1
+            end
+        end
+
         // Go To Line popover input capture
         if st.popover_mode == POP_GOTO_LINE and (not has_ctrl) and (not has_alt) then
             if hid == HID_ENTER or hid == HID_KP_ENTER then
@@ -4259,6 +4768,28 @@ region text
             return
         end
 
+        // Code Intelligence Function Keys: F2 (Rename), F8 (Diagnostics), F12 (Go to Def / Find Refs)
+        if hid == HID_F2 and (not has_ctrl) and (not has_alt) and (not has_shift) then
+            if st.tab_count > 0 then
+                intel_begin_rename(st)
+                out.action = ACTION_REPAINT
+            end
+            return
+        end
+        if hid == HID_F8 and (not has_ctrl) and (not has_alt) then
+            if st.tab_count > 0 then
+                intel_jump_next_diag(st, has_shift)
+                out.action = ACTION_REPAINT
+            end
+            return
+        end
+        if hid == HID_F12 and (not has_ctrl) and (not has_alt) then
+            if st.tab_count > 0 then
+                if has_shift then out.action = ACTION_FIND_REFS else out.action = ACTION_GOTO_DEF end
+            end
+            return
+        end
+
         // F9 -> Toggle Sidebar (works even with 0 tabs)
         if hid == HID_F9 and (not has_ctrl) and (not has_alt) then
             if st.sidebar_open ~= 0 then st.sidebar_open = 0 else st.sidebar_open = 1 end
@@ -4295,6 +4826,14 @@ region text
                     open_path_bar(st, 1)
                 end
                 out.action = ACTION_REPAINT
+                return
+            elseif hid == HID_SPACE and (not has_alt) then
+                if st.tab_count > 0 then
+                    out.action = ACTION_TRIGGER_COMPLETE
+                end
+                return
+            elseif hid == HID_KEY_M and has_shift then
+                out.action = ACTION_WORKSPACE_SYMS
                 return
             elseif hid == HID_KEY_P and (not has_shift) then
                 if st.popover_mode == POP_PLUGINS then
@@ -4555,9 +5094,12 @@ region text
         if st.tab_count == 0 then return end
         local tab: *TabDoc = cur_tab(st)
 
-        // Alt+Up / Alt+Down -> Move Line(s) Up / Down
+        // Alt+Up / Alt+Down -> Move Line(s) Up / Down; Alt+Shift+F -> Format Document
         if has_alt then
-            if hid == HID_UP then
+            if hid == HID_KEY_F and has_shift then
+                out.action = ACTION_FORMAT_DOC
+                return
+            elseif hid == HID_UP then
                 move_lines(st, false)
                 out.action = ACTION_REPAINT
                 return
@@ -4942,17 +5484,20 @@ region text
         local w3: i32 = 88
         local x4: i32 = x3 + w3 + 9
         local w4: i32 = 88
+        local x5: i32 = x4 + w4 + 9
+        local w5: i32 = 96
         if pill == 1 then out_x[0] = x1; out_w[0] = w1
         elseif pill == 2 then out_x[0] = x2; out_w[0] = w2
         elseif pill == 3 then out_x[0] = x3; out_w[0] = w3
-        else out_x[0] = x4; out_w[0] = w4 end
+        elseif pill == 4 then out_x[0] = x4; out_w[0] = w4
+        else out_x[0] = x5; out_w[0] = w5 end
     end
 
     function hit_status_bar(st: *const State, lx: i32, ly: i32): u8
         if st.tab_count == 0 then return 0 end
         if ly < st.log_h - STATUS_HEIGHT_PT or ly >= st.log_h then return 0 end
         local p: u8 = 1
-        while p <= 4 do
+        while p <= 5 do
             local px: i32 = 0
             local pw: i32 = 0
             status_pill_bounds(st, p, &px, &pw)
@@ -5072,6 +5617,75 @@ region text
         out_y[0] = HEADER_HEIGHT_PT + 4
         out_h[0] = 36 + ((rows as i32) * 26)
         out_vis[0] = rows
+    end
+
+    function complete_pop_geom(st: *const State, out_x: *i32, out_y: *i32, out_h: *i32, out_vis: *u32)
+        local vis: u32 = st.intel_comp_cnt
+        if vis > COMPLETE_MAX_VIS then vis = COMPLETE_MAX_VIS end
+        if vis == 0 then vis = 1 end
+        local ph: i32 = 12 + ((vis as i32) * 24)
+        local cx: i32 = sidebar_cur_w_pt(st) + GUTTER_WIDTH_PT + TEXT_PAD_X_PT
+        local cy: i32 = editor_top_pt(st) + 28
+        if st.tab_count > 0 and st.scale_q16 >= 32768 then
+            local tab: *const TabDoc = &st.tabs[st.active_tab]
+            local col_off: i32 = 0
+            if tab.cursor_col > tab.scroll_col then col_off = (tab.cursor_col - tab.scroll_col) as i32 end
+            local row_off: i32 = 0
+            if tab.cursor_line > tab.scroll_line then row_off = (tab.cursor_line - tab.scroll_line) as i32 end
+            // Convert cell_w_px / cell_h_px back to logical pt via scale_q16
+            local cw_pt: i32 = math.divide_unsigned_64(((st.cell_w_px as u64) << 16), st.scale_q16 as u64) as i32
+            local ch_pt: i32 = math.divide_unsigned_64(((st.cell_h_px as u64) << 16), st.scale_q16 as u64) as i32
+            if cw_pt < 5 then cw_pt = 8 end
+            if ch_pt < 10 then ch_pt = 19 end
+            cx = sidebar_cur_w_pt(st) + GUTTER_WIDTH_PT + TEXT_PAD_X_PT + (col_off * cw_pt)
+            cy = editor_top_pt(st) + TEXT_PAD_Y_PT + ((row_off + 1) * ch_pt) + 2
+        end
+        if cx + COMPLETE_W_PT > st.log_w - 8 then cx = st.log_w - COMPLETE_W_PT - 8 end
+        if cx < 8 then cx = 8 end
+        // Auto-flip above caret if near bottom edge!
+        if cy + ph > st.log_h - STATUS_HEIGHT_PT - 4 then
+            cy = cy - ph - 22
+            if cy < editor_top_pt(st) then cy = editor_top_pt(st) end
+        end
+        out_x[0] = cx; out_y[0] = cy; out_h[0] = ph; out_vis[0] = vis
+    end
+
+    function hit_complete_popover(st: *const State, lx: i32, ly: i32): i8
+        local px: i32 = 0; local py: i32 = 0; local ph: i32 = 0; local vis: u32 = 0
+        complete_pop_geom(st, &px, &py, &ph, &vis)
+        if lx < px or lx >= px + COMPLETE_W_PT or ly < py or ly >= py + ph then return -1 end
+        local ry: i32 = ly - py - 6
+        if ry < 0 then return 99 end
+        local idx: u32 = math.divide_unsigned_64(ry as u64, 24) as u32
+        if idx < vis then return idx as i8 end
+        return 99
+    end
+
+    function intel_list_geom(st: *const State, out_x: *i32, out_y: *i32, out_w: *i32, out_h: *i32, out_vis: *u32)
+        local tot: u32 = st.intel_loc_cnt
+        if st.intel_loc_mode == INTEL_LIST_DIAGS then tot = st.intel_diag_cnt end
+        local vis: u32 = tot
+        if vis > INTEL_LIST_MAX_VIS then vis = INTEL_LIST_MAX_VIS end
+        if vis == 0 then vis = 1 end
+        local w: i32 = INTEL_LIST_W_PT
+        if w > st.log_w - 24 then w = st.log_w - 24 end
+        local ph: i32 = 34 + ((vis as i32) * 26)
+        local px: i32 = (st.log_w - w) >> 1
+        local py: i32 = HEADER_HEIGHT_PT + 16
+        if py + ph > st.log_h - STATUS_HEIGHT_PT - 6 then py = st.log_h - STATUS_HEIGHT_PT - ph - 6 end
+        if py < HEADER_HEIGHT_PT + 4 then py = HEADER_HEIGHT_PT + 4 end
+        out_x[0] = px; out_y[0] = py; out_w[0] = w; out_h[0] = ph; out_vis[0] = vis
+    end
+
+    function hit_intel_list(st: *const State, lx: i32, ly: i32): i8
+        local px: i32 = 0; local py: i32 = 0; local pw: i32 = 0; local ph: i32 = 0; local vis: u32 = 0
+        intel_list_geom(st, &px, &py, &pw, &ph, &vis)
+        if lx < px or lx >= px + pw or ly < py or ly >= py + ph then return -1 end
+        local ry: i32 = ly - py - 28
+        if ry < 0 then return 99 end
+        local idx: u32 = math.divide_unsigned_64(ry as u64, 26) as u32
+        if idx < vis then return idx as i8 end
+        return 99
     end
 
     function hit_plugins_popover(st: *const State, lx: i32, ly: i32): i8
@@ -5379,6 +5993,43 @@ region text
             end
             out.action = ACTION_REPAINT
             return
+        elseif pm == POP_COMPLETE then
+            local it: i8 = hit_complete_popover(st, lx, ly)
+            if it < 0 then
+                set_popover_mode(st, POP_NONE, now_ns)
+                st.dirty_full = 1
+                out.action = ACTION_REPAINT
+                return
+            end
+            if it < 99 then
+                local real_i: u32 = st.popover_scroll + (it as u32)
+                if real_i < st.intel_comp_cnt then
+                    intel_accept_completion(st, real_i, now_ns)
+                end
+            end
+            out.action = ACTION_REPAINT
+            return
+        elseif pm == POP_INTEL_LIST then
+            local it: i8 = hit_intel_list(st, lx, ly)
+            set_popover_mode(st, POP_NONE, now_ns)
+            st.dirty_full = 1
+            if it >= 0 and it < 99 then
+                local real_i: u32 = st.popover_scroll + (it as u32)
+                if st.intel_loc_mode == INTEL_LIST_DIAGS then
+                    if (st.intel_diags as u64) ~= 0 and real_i < st.intel_diag_cnt then
+                        local d: *const intel.Diagnostic = &st.intel_diags[real_i]
+                        jump_to_line_col(st, d.line, d.col)
+                        set_status(st, &d.msg[0], d.msg_len as u32)
+                    end
+                    out.action = ACTION_REPAINT
+                    return
+                elseif (st.intel_locs as u64) ~= 0 and real_i < st.intel_loc_cnt then
+                    intel_jump_to_loc(st, &st.intel_locs[real_i], out)
+                    return
+                end
+            end
+            out.action = ACTION_REPAINT
+            return
         elseif pm == POP_CLOSED_TABS then
             local it: i8 = hit_closed_popover(st, lx, ly)
             if it >= 0 and it < 16 then
@@ -5534,6 +6185,11 @@ region text
                     total_p = st.gram_reg.count; max_vis = LANG_MAX_VIS
                 elseif st.popover_mode == POP_PLUGINS and (st.plug_host as u64) ~= 0 then
                     total_p = st.plug_host.cmd_count + 1; max_vis = PLUGINS_MAX_VIS
+                elseif st.popover_mode == POP_COMPLETE then
+                    total_p = st.intel_comp_cnt; max_vis = COMPLETE_MAX_VIS
+                elseif st.popover_mode == POP_INTEL_LIST then
+                    if st.intel_loc_mode == INTEL_LIST_DIAGS then total_p = st.intel_diag_cnt else total_p = st.intel_loc_cnt end
+                    max_vis = INTEL_LIST_MAX_VIS
                 end
                 if total_p > max_vis then
                     local max_s: u32 = total_p - max_vis
@@ -5675,6 +6331,8 @@ region text
                 if st.popover_mode == POP_SETTINGS then ph = hit_settings_popover(st, lx, ly)
                 elseif st.popover_mode == POP_THEME_PICKER then ph = hit_theme_picker(st, lx, ly)
                 elseif st.popover_mode == POP_PLUGINS then ph = hit_plugins_popover(st, lx, ly)
+                elseif st.popover_mode == POP_COMPLETE then ph = hit_complete_popover(st, lx, ly)
+                elseif st.popover_mode == POP_INTEL_LIST then ph = hit_intel_list(st, lx, ly)
                 elseif st.popover_mode == POP_CLOSED_TABS then ph = hit_closed_popover(st, lx, ly)
                 elseif st.popover_mode == POP_INDENT then ph = hit_indent_popover(st, lx, ly)
                 elseif st.popover_mode == POP_LANG_PICKER then ph = hit_lang_popover(st, lx, ly)
@@ -5959,6 +6617,10 @@ region text
                         set_status(st, "Line endings: CRLF", 18)
                     end
                     st.dirty_status = 1
+                elseif shit == 5 then
+                    st.intel_loc_mode = INTEL_LIST_DIAGS
+                    set_popover_mode(st, POP_INTEL_LIST, now_ns)
+                    st.dirty_full = 1
                 end
                 out.action = ACTION_REPAINT
                 return
@@ -7415,6 +8077,8 @@ region text
             draw_label(surf_dst, res, &ls_l, "Open:", 5)
         elseif st.path_bar_mode == 3 then
             draw_label(surf_dst, res, &ls_l, "Open Folder:", 12)
+        elseif st.path_bar_mode == 4 then
+            draw_label(surf_dst, res, &ls_l, "Rename To:", 10)
         else
             draw_label(surf_dst, res, &ls_l, "Save As:", 8)
         end
@@ -7529,6 +8193,8 @@ region text
         ls_ab.align = 1
         if st.path_bar_mode == 1 or st.path_bar_mode == 3 then
             draw_label(surf_dst, res, &ls_ab, "Open", 4)
+        elseif st.path_bar_mode == 4 then
+            draw_label(surf_dst, res, &ls_ab, "Rename", 6)
         else
             draw_label(surf_dst, res, &ls_ab, "Save", 4)
         end
@@ -9053,6 +9719,179 @@ region text
         end
     end
 
+    function paint_complete_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
+        if (st.intel_comps as u64) == 0 or st.intel_comp_cnt == 0 then return end
+        local sc: u32 = st.scale_q16
+        local px_pt: i32 = 0; local py_pt: i32 = 0; local ph_pt: i32 = 0; local vis: u32 = 0
+        complete_pop_geom(st, &px_pt, &py_pt, &ph_pt, &vis)
+        local x: i32 = math.scale_q16(px_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
+        local w: i32 = math.scale_q16_min1(COMPLETE_W_PT, sc)
+        local h: i32 = math.scale_q16_min1(ph_pt, sc)
+        local pad: i32 = math.scale_q16(6, sc)
+        local row_h: i32 = math.scale_q16_min1(24, sc)
+        local rad4: i32 = math.scale_q16_min1(4, sc)
+        local a500_s: u32 = color.scale_alpha(resolve_accent(st, color.SHADE_500 as u32), alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
+        local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_COMPLETE)
+
+        local fr: BoxRect
+        fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
+
+        local row: u32 = 0
+        while row < vis do
+            local ci: u32 = st.popover_scroll + row
+            if ci >= st.intel_comp_cnt then break end
+            local it: *const intel.CompletionItem = &st.intel_comps[ci]
+            local ry: i32 = y + pad + ((row as i32) * row_h)
+            local is_sel: bool = (ci == st.intel_comp_sel)
+            local is_hov: bool = (is_open and st.popover_hover == (row as i8))
+            if is_sel or is_hov then
+                local bgc: u32 = hov_bg
+                if is_sel then bgc = color.scale_alpha(a500_s, 72) end
+                local hb: surf.RoundedBoxSpec = {
+                    x = x + pad, y = ry, width = w - (pad * 2), height = row_h,
+                    radius_px = rad4, fill_top = bgc, fill_bottom = bgc, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &hb)
+            end
+
+            // Colored kind badge ("f", "T", "v", "c", "k")
+            local bcol: u32 = tc.tok_keyword
+            local bch: u8 = 'k' as u8
+            if it.kind == intel.SYM_FUNC then bcol = tc.tok_ident; bch = 'f' as u8
+            elseif it.kind == intel.SYM_TYPE then bcol = tc.tok_type; bch = 'T' as u8
+            elseif it.kind == intel.SYM_VAR then bcol = tc.tok_prop; bch = 'v' as u8
+            elseif it.kind == intel.SYM_CONST then bcol = tc.tok_number; bch = 'c' as u8 end
+            local bsz: i32 = math.scale_q16_min1(16, sc)
+            local bx: i32 = x + pad + math.scale_q16(4, sc)
+            local by: i32 = ry + ((row_h - bsz) >> 1)
+            local bb: surf.RoundedBoxSpec = {
+                x = bx, y = by, width = bsz, height = bsz, radius_px = math.scale_q16_min1(3, sc),
+                fill_top = color.scale_alpha(bcol, (alpha_u8 * 60) >> 8),
+                fill_bottom = color.scale_alpha(bcol, (alpha_u8 * 60) >> 8), ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &bb)
+            local lb: LabelSpec
+            lb.face = font.FACE_MONO_REGULAR as u32; lb.ppem_q6 = chrome_ppem(st, 10)
+            lb.x = bx; lb.y = by; lb.w = bsz; lb.h = bsz; lb.fg = color.scale_alpha(bcol, alpha_u8); lb.align = 1
+            draw_label(surf_dst, res, &lb, &bch, 1)
+
+            // Label & signature detail
+            local ll: LabelSpec
+            ll.face = font.FACE_MONO_REGULAR as u32; ll.ppem_q6 = chrome_ppem(st, 11)
+            ll.x = bx + bsz + math.scale_q16(6, sc); ll.y = ry
+            ll.w = math.scale_q16(132, sc); ll.h = row_h; ll.fg = fg_main; ll.align = 0
+            blit.set_clip(surf_dst, ll.x, ry, ll.x + ll.w, ry + row_h)
+            draw_label(surf_dst, res, &ll, &it.label[0], it.label_len as u64)
+            if it.detail_len > 0 then
+                local ld: LabelSpec
+                ld.face = font.FACE_SANS_REGULAR as u32; ld.ppem_q6 = chrome_ppem(st, 10)
+                ld.x = ll.x + ll.w + math.scale_q16(4, sc); ld.y = ry
+                ld.w = (x + w - pad - math.scale_q16(4, sc)) - ld.x; ld.h = row_h
+                ld.fg = fg_dim; ld.align = 2
+                if ld.w > 16 then
+                    blit.set_clip(surf_dst, ld.x, ry, ld.x + ld.w, ry + row_h)
+                    draw_label(surf_dst, res, &ld, &it.detail[0], it.detail_len as u64)
+                end
+            end
+            blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
+            row += 1
+        end
+    end
+
+    function paint_intel_list_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
+        local sc: u32 = st.scale_q16
+        local px_pt: i32 = 0; local py_pt: i32 = 0; local pw_pt: i32 = 0; local ph_pt: i32 = 0; local vis: u32 = 0
+        intel_list_geom(st, &px_pt, &py_pt, &pw_pt, &ph_pt, &vis)
+        local x: i32 = math.scale_q16(px_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
+        local w: i32 = math.scale_q16_min1(pw_pt, sc)
+        local h: i32 = math.scale_q16_min1(ph_pt, sc)
+        local pad: i32 = math.scale_q16(6, sc)
+        local hdr_h: i32 = math.scale_q16_min1(22, sc)
+        local row_h: i32 = math.scale_q16_min1(26, sc)
+        local rad4: i32 = math.scale_q16_min1(4, sc)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
+        local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_INTEL_LIST)
+
+        local fr: BoxRect
+        fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
+
+        local lh: LabelSpec
+        lh.face = font.FACE_SANS_SEMIBOLD as u32; lh.ppem_q6 = chrome_ppem(st, 10)
+        lh.x = x + math.scale_q16(12, sc); lh.y = y + math.scale_q16(4, sc)
+        lh.w = w - math.scale_q16(24, sc); lh.h = hdr_h; lh.fg = fg_dim; lh.align = 0
+        if st.intel_loc_mode == INTEL_LIST_DIAGS then
+            draw_label(surf_dst, res, &lh, "DIAGNOSTICS (F8)", 16)
+        elseif st.intel_loc_mode == INTEL_LIST_SYMS then
+            draw_label(surf_dst, res, &lh, "WORKSPACE SYMBOLS (Ctrl+Shift+M)", 32)
+        else
+            draw_label(surf_dst, res, &lh, "REFERENCES (Shift+F12)", 22)
+        end
+
+        local tot: u32 = st.intel_loc_cnt
+        if st.intel_loc_mode == INTEL_LIST_DIAGS then tot = st.intel_diag_cnt end
+        if tot == 0 then
+            local le: LabelSpec
+            le.face = font.FACE_SANS_REGULAR as u32; le.ppem_q6 = chrome_ppem(st, 12)
+            le.x = x + math.scale_q16(14, sc); le.y = y + math.scale_q16(28, sc)
+            le.w = w - math.scale_q16(28, sc); le.h = row_h; le.fg = fg_dim; le.align = 0
+            draw_label(surf_dst, res, &le, "No problems detected.", 21)
+            return
+        end
+
+        local row: u32 = 0
+        while row < vis do
+            local idx: u32 = st.popover_scroll + row
+            if idx >= tot then break end
+            local ry: i32 = y + math.scale_q16(28, sc) + ((row as i32) * row_h)
+            if is_open and st.popover_hover == (row as i8) then
+                local hb: surf.RoundedBoxSpec = {
+                    x = x + pad, y = ry, width = w - (pad * 2), height = row_h,
+                    radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &hb)
+            end
+            local ls: LabelSpec
+            ls.face = font.FACE_MONO_REGULAR as u32; ls.ppem_q6 = chrome_ppem(st, 11)
+            ls.x = x + pad + math.scale_q16(8, sc); ls.y = ry
+            ls.w = w - (pad * 2) - math.scale_q16(16, sc); ls.h = row_h; ls.align = 0
+            local line_buf: [96]u8
+            local lp: u32 = 0
+            if st.intel_loc_mode == INTEL_LIST_DIAGS and (st.intel_diags as u64) ~= 0 then
+                local d: *const intel.Diagnostic = &st.intel_diags[idx]
+                lp = append_str(&line_buf[0], 0, 95, "Ln ", 3)
+                lp = append_u32(&line_buf[0], lp, 95, d.line)
+                lp = append_str(&line_buf[0], lp, 95, ":", 1)
+                lp = append_u32(&line_buf[0], lp, 95, d.col)
+                lp = append_str(&line_buf[0], lp, 95, "  ", 2)
+                lp = append_str(&line_buf[0], lp, 95, &d.msg[0], d.msg_len as u32)
+                if d.severity == intel.DIAG_ERROR then ls.fg = color.scale_alpha(tc.tok_error, alpha_u8)
+                elseif d.severity == intel.DIAG_WARN then ls.fg = color.scale_alpha(0xFFD48E15, alpha_u8)
+                else ls.fg = fg_dim end
+            elseif (st.intel_locs as u64) ~= 0 then
+                local loc: *const intel.LocationResult = &st.intel_locs[idx]
+                lp = append_str(&line_buf[0], 0, 95, &loc.name[0], loc.name_len as u32)
+                lp = append_str(&line_buf[0], lp, 95, "  ", 2)
+                lp = append_str(&line_buf[0], lp, 95, &loc.path[0], loc.path_len as u32)
+                lp = append_str(&line_buf[0], lp, 95, ":", 1)
+                lp = append_u32(&line_buf[0], lp, 95, loc.line)
+                ls.fg = fg_main
+            end
+            blit.set_clip(surf_dst, ls.x, ry, ls.x + ls.w, ry + row_h)
+            draw_label(surf_dst, res, &ls, &line_buf[0], lp as u64)
+            blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
+            row += 1
+        end
+    end
+
     function paint_active_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local pm: u8 = st.popover_mode
         if pm == POP_NONE then pm = st.closing_popover_mode end
@@ -9064,6 +9903,8 @@ region text
         if pm == POP_SETTINGS then paint_settings_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
         elseif pm == POP_THEME_PICKER then paint_theme_picker(st, surf_dst, res, tc, alpha_u8, -slide_px)
         elseif pm == POP_PLUGINS then paint_plugins_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
+        elseif pm == POP_COMPLETE then paint_complete_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
+        elseif pm == POP_INTEL_LIST then paint_intel_list_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
         elseif pm == POP_CLOSED_TABS then paint_closed_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
         elseif pm == POP_GOTO_LINE then paint_goto_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
         elseif pm == POP_INDENT then paint_indent_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
@@ -9183,14 +10024,29 @@ region text
                 font.draw_text(res.fonts, surf_dst, &dp_g, &lnum_buf[0], nlen as u64)
             end
 
-            // Spec 13 VEX red gutter diagnostic dot on error line
+            // Spec 13 VEX or Linter gutter diagnostic dot on error/warning line
+            local line_diag_sev: u8 = 0
             if (ln as i32) == vex_err_ln then
+                line_diag_sev = intel.DIAG_ERROR
+            elseif st.intel_diag_cnt > 0 and (st.intel_diags as u64) ~= 0 then
+                local di: u32 = 0
+                while di < st.intel_diag_cnt do
+                    if st.intel_diags[di].line == ln + 1 then
+                        local ds: u8 = st.intel_diags[di].severity
+                        if line_diag_sev == 0 or ds < line_diag_sev then line_diag_sev = ds end
+                    end
+                    di += 1
+                end
+            end
+            if line_diag_sev ~= 0 and line_diag_sev <= intel.DIAG_WARN then
                 local dsz: i32 = math.scale_q16_min1(6, sc)
+                local dcol: u32 = tc.tok_error
+                if line_diag_sev == intel.DIAG_WARN then dcol = 0xFFD48E15 end
                 local edot: surf.RoundedBoxSpec
                 edot.x = sx + math.scale_q16(4, sc)
                 edot.y = ry + ((st.cell_h_px - dsz) >> 1)
                 edot.width = dsz; edot.height = dsz; edot.radius_px = dsz >> 1; edot._pad = 0
-                edot.fill_top = tc.tok_error; edot.fill_bottom = tc.tok_error
+                edot.fill_top = dcol; edot.fill_bottom = dcol
                 edot.border_color = 0; edot.highlight_color = 0
                 surf.draw_rounded_box(surf_dst, &edot)
             end
@@ -9300,6 +10156,33 @@ region text
                             blit.fill_rect(surf_dst, ux, ry + st.cell_h_px - uh - 1, uw, uh, tc.tok_error)
                         end
                     end
+                end
+            end
+
+            // Inline Linter diagnostic underlines on this line
+            if st.intel_diag_cnt > 0 and (st.intel_diags as u64) ~= 0 then
+                local di: u32 = 0
+                while di < st.intel_diag_cnt do
+                    local dg: *const intel.Diagnostic = &st.intel_diags[di]
+                    if dg.line == ln + 1 and dg.severity <= intel.DIAG_WARN then
+                        local dc0: u32 = 0
+                        if dg.col > 0 then dc0 = dg.col - 1 end
+                        local dlen: u32 = dg.len as u32
+                        if dlen == 0 then dlen = 1 end
+                        local dc1: u32 = dc0 + dlen
+                        if dc1 > scroll_col then
+                            if dc0 < scroll_col then dc0 = scroll_col end
+                            local ux: i32 = text_ox + (((dc0 - scroll_col) as i32) * st.cell_w_px)
+                            local uw: i32 = ((dc1 - dc0) as i32) * st.cell_w_px
+                            if ux < ed_r and uw > 0 then
+                                local uh: i32 = math.scale_q16_min1(2, sc)
+                                local ucol: u32 = tc.tok_error
+                                if dg.severity == intel.DIAG_WARN then ucol = 0xFFD48E15 end
+                                blit.fill_rect(surf_dst, ux, ry + st.cell_h_px - uh - 1, uw, uh, ucol)
+                            end
+                        end
+                    end
+                    di += 1
                 end
             end
 
@@ -9520,7 +10403,7 @@ region text
             surf.draw_rounded_box(surf_dst, &pb)
         end
         // Half-height 1 px vertical hairline separator after pills 1..3
-        if pill < 4 then
+        if pill < 5 then
             local hx: i32 = px + pw + math.scale_q16(4, sc)
             blit.fill_rect(surf_dst, hx, sy + (sh >> 2), math.scale_q16_min1(1, sc), sh >> 1, tc.status_sep)
         end
@@ -9603,6 +10486,25 @@ region text
             end
             ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
             draw_label(surf_dst, res, &ls, &b4[0], p4 as u64)
+
+            // Pill 5: Live Linter Diagnostics Badge (click or F8 to inspect/jump!)
+            paint_status_pill_bg(st, surf_dst, tc, sy, 5, st.popover_mode == POP_INTEL_LIST and st.intel_loc_mode == INTEL_LIST_DIAGS)
+            status_pill_bounds(st, 5, &px_pt, &pw_pt)
+            local b5: [32]u8
+            local p5: u32 = 0
+            if st.intel_err_cnt == 0 and st.intel_warn_cnt == 0 then
+                p5 = append_str(&b5[0], 0, 31, "0 problems", 10)
+                ls.fg = tc.status_fg
+            else
+                p5 = append_u32(&b5[0], 0, 31, st.intel_err_cnt)
+                p5 = append_str(&b5[0], p5, 31, "E ", 2)
+                p5 = append_u32(&b5[0], p5, 31, st.intel_warn_cnt)
+                p5 = append_str(&b5[0], p5, 31, "W", 1)
+                if st.intel_err_cnt > 0 then ls.fg = tc.tok_error else ls.fg = 0xFFD48E15 end
+            end
+            ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
+            draw_label(surf_dst, res, &ls, &b5[0], p5 as u64)
+            ls.fg = tc.status_fg
 
             // Right-aligned live VEX diagnostic LED or transient status
             if is_vex_id(st, tab.lang) and st.preview_open ~= 0 then

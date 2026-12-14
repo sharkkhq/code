@@ -38,6 +38,7 @@ import "user/lib/emerald/runtime.asm" as rt
 import "kahlua/lib.asm" as klua
 import "user/apps/code/themes.asm" as themes
 import "user/apps/code/grammar.asm" as grammar
+import "user/apps/code/intel.asm" as intel
 import "user/apps/code/plugins.asm" as plugins
 import "user/apps/code/code_core.asm" as core
 
@@ -180,6 +181,62 @@ contract spawn_new_window
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
     stack_max 1024
+    stack_net 0
+end
+
+contract init_intel
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 2048
+    stack_net 0
+end
+
+contract intel_refresh_active
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract intel_index_gfs_dir
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract intel_do_complete
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract intel_do_format
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract intel_do_rename
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 10240
+    stack_net 0
+end
+
+contract open_intel_loc
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
     stack_net 0
 end
 
@@ -381,7 +438,18 @@ ANIM_FRAME_NS       = 16000000
 FONT_CACHE_BYTES    = 262144                // >= font.MIN_CACHE_BYTES (192,512 B)
 VEC_SCRATCH_BYTES   = 2097152               // 2 MiB VEX v1 Retina live preview & icon rasterizer scratch
 PLUGIN_HEAP_BYTES   = 524288                // 512 KiB dedicated Kahlua Lua 5.5 plugin heap
+INTEL_ARENA_BYTES   = 2097152               // 2 MiB dedicated WorkspaceIndex arena (scales to full codebase)
+INTEL_EDITS_CAP     = 512
+INTEL_DIR_Q_CAP     = 64                    // Iterative BFS queue for project folder indexing (depth <= 6)
 JSON_TOK_CAP        = 2048                  // TextMate .tmLanguage.json flat DOM token cap
+
+struct IntelDirItem, layout=c
+    dir_id:   u64                           // +0x00
+    depth:    u32                           // +0x08
+    path_len: u32                           // +0x0C
+    path:     u8[256]                       // +0x10
+end
+assert IntelDirItem.SIZE == 272
 ASSET_MAX_BYTES     = 262144                // 256 KiB cap per theme/grammar/plugin file
 BUILD_MEM_LIMIT     = 67108864              // 64 MiB isolated compiler child Job quota
 BUILD_MAX_HANDLES   = 32
@@ -419,10 +487,12 @@ struct RuntimeState, layout=c
     bundle_pad:       u32                   // +0x204
     bundle_va:        u64                   // +0x208  GRD1 mapped data_ptr (if bundle_kind==2)
     bundle_len:       u64                   // +0x210  GRD1 data_len
-    plug_heap_vmo:    u64                   // +0x218  512 KiB RW VmObj for Kahlua plugin VM
-    plug_heap_va:     u64                   // +0x220
+    plug_heap_vmo:    u64                   // +0x220
+    plug_heap_va:     u64                   // +0x228
+    intel_arena_vmo:  u64                   // +0x230  2 MiB RW VmObj for WorkspaceIndex
+    intel_arena_va:   u64                   // +0x238
 end
-assert RuntimeState.SIZE == 0x230
+assert RuntimeState.SIZE == 0x240
 assert RuntimeState.ALIGN == 8
 
 // ============================================================================
@@ -557,6 +627,7 @@ end
     emit klua.rodata
     emit themes.rodata
     emit grammar.rodata
+    emit intel.rodata
     emit plugins.rodata
     emit core.rodata
 end
@@ -571,6 +642,13 @@ region bss, write, nobits, align=16
     all_undos:       reserve u8[core.MAX_TABS * core.UNDO_CAP * core.UndoEntry.SIZE]
     theme_reg:       reserve u8[themes.ThemeRegistry.SIZE]
     gram_reg:        reserve u8[grammar.GrammarRegistry.SIZE]
+    intel_idx:       reserve u8[intel.WorkspaceIndex.SIZE]
+    intel_diags:     reserve u8[core.INTEL_DIAG_CAP * intel.Diagnostic.SIZE]
+    intel_comps:     reserve u8[core.INTEL_COMP_CAP * intel.CompletionItem.SIZE]
+    intel_locs:      reserve u8[core.INTEL_LOC_CAP * intel.LocationResult.SIZE]
+    intel_edits:     reserve u8[INTEL_EDITS_CAP * intel.TextEdit.SIZE]
+    intel_fmt_buf:   reserve u8[core.TEXT_CAP]
+    intel_dir_q:     reserve u8[INTEL_DIR_Q_CAP * IntelDirItem.SIZE]
     plug_host:       reserve u8[plugins.PluginHost.SIZE]
     plug_ctx:        reserve u8[plugins.PluginContext.SIZE]
     json_toks:       reserve u8[JSON_TOK_CAP * json.JsonToken.SIZE]
@@ -1334,6 +1412,702 @@ region text, exec, align=16
             ret
         end
 
+    // init_intel() — allocates 2 MiB RW VmObj for WorkspaceIndex arena and binds to code_state
+    align 4
+    init_intel:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+            frame save abi.lr, align 16
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, proto.HANDLE_SELF_JOB
+                movi @a2, INTEL_ARENA_BYTES
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, rstate
+                    mem64[t0 + RuntimeState.intel_arena_vmo] = r0
+                    a2 := r0
+                    movi @a0, proto.HANDLE_SELF_SPACE
+                    a1 = 0
+                    a3 = 0
+                    movi @a4, INTEL_ARENA_BYTES
+                    a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                    invoke usys.u_sys_vm_map
+                    if r1 == err.OK then
+                        addr @t0, rstate
+                        mem64[t0 + RuntimeState.intel_arena_va] = r0
+                        a1 := r0
+                        addr @a0, intel_idx
+                        movi @a2, INTEL_ARENA_BYTES
+                        invoke intel.init_index
+                    end
+                end
+                addr @a0, code_state
+                addr @a1, intel_idx
+                addr @a2, intel_diags
+                addr @a3, intel_comps
+                addr @a4, intel_locs
+                invoke core.bind_intel
+            end
+            ret
+        end
+
+    // intel_refresh_active() — re-indexes active tab + runs built-in & Lua plugin linters
+    align 4
+    intel_refresh_active:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0
+            frame save abi.lr, align 16
+                addr @a0, code_state
+                addr @a1, json_toks
+                movi @a2, JSON_TOK_CAP
+                invoke core.intel_reindex_and_lint
+
+                addr @a0, code_state
+                addr @a1, plug_ctx
+                invoke core.fill_plugin_context
+
+                addr @a0, plug_host
+                addr @a1, plug_ctx
+                a2 = plugins.PROV_LINTER
+                invoke plugins.run_intel_providers
+                if r0 ~= 0 then
+                    addr @a0, code_state
+                    invoke core.intel_recount_diags
+                end
+            end
+            ret
+        end
+
+    // intel_index_gfs_dir(arg0=dir_id, arg1=prefix_ptr, arg2=prefix_len) — iterative BFS project indexer (depth <= 6)
+    align 4
+    intel_index_gfs_dir:
+        do
+            let dir_id @ abi.s0, pfx_p @ abi.s1, pfx_l @ abi.s2, page_len @ abi.s3, off @ abi.s4, rec_sz @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(q_head: u64, q_tail: u64, cur_depth: u64, vmo_h: u64, map_va: u64, map_len: u64, fsize: u64, lang_id: u64, plen: u64, info: u8[sproto.ObjectInfo.SIZE], cursor: u8[sproto.DirectoryCursor.SIZE], iin: u8[intel.IndexDocInput.SIZE]), align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                // Seed BFS queue[0] with root (dir_id, depth=0, prefix)
+                addr @t0, intel_dir_q
+                mem64[t0 + IntelDirItem.dir_id] = a0
+                t1 = 0
+                mem32[t0 + IntelDirItem.depth] = t1:32
+                if a2 >u 255 then
+                    a2 = 255
+                end
+                mem32[t0 + IntelDirItem.path_len] = a2:32
+                t0 += IntelDirItem.path
+                a3 = 0
+                while a3 <u a2 do
+                    t1 = mem8[a1 + a3]
+                    mem8[t0 + a3] = t1
+                    a3 += 1
+                end
+                t1 = 0
+                mem64[stack + frame.q_head] = t1
+                t1 = 1
+                mem64[stack + frame.q_tail] = t1
+
+            .bfs_loop:
+                a0 = mem64[stack + frame.q_head]
+                a1 = mem64[stack + frame.q_tail]
+                if a0 >=u a1 then
+                    goto .done
+                end
+                t0 := a0
+                t0 += 1
+                mem64[stack + frame.q_head] = t0
+
+                // Entry ptr = &intel_dir_q[q_head]
+                t1 = IntelDirItem.SIZE
+                a0 *= t1
+                addr @t0, intel_dir_q
+                t0 += a0
+                dir_id = mem64[t0 + IntelDirItem.dir_id]
+                a2:32 = mem32[t0 + IntelDirItem.depth]
+                mem64[stack + frame.cur_depth] = a2
+                pfx_l:32 = mem32[t0 + IntelDirItem.path_len]
+                pfx_p := t0
+                pfx_p += IntelDirItem.path
+
+                addr_stack @t0, frame.cursor
+                t1 = 0
+                mem64[t0 + sproto.DirectoryCursor.primary] = t1
+                mem64[t0 + sproto.DirectoryCursor.secondary] = t1
+
+            .page_loop:
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 := dir_id
+                addr_stack @a3, frame.cursor
+                addr @a4, dir_list_buf
+                movi @a5, 3824
+                invoke storage.list_directory
+                if r1 ~= err.OK then
+                    goto .bfs_loop
+                end
+                page_len := r0
+                if page_len == 0 then
+                    goto .bfs_loop
+                end
+
+                off = 0
+            .entry_loop:
+                t0 := off
+                t0 += sproto.DirectoryListEntry.SIZE
+                if t0 >u page_len then
+                    goto .next_page
+                end
+                addr @t0, dir_list_buf
+                t0 += off
+                a3:32 = mem32[t0 + sproto.DirectoryListEntry.inline_name_bytes]
+                rec_sz := a3
+                rec_sz += 7
+                movi @t1, ~7
+                rec_sz &= t1
+                rec_sz += sproto.DirectoryListEntry.SIZE
+                t1 := off
+                t1 += rec_sz
+                if t1 >u page_len then
+                    goto .next_page
+                end
+
+                t1 = mem16[t0 + sproto.DirectoryListEntry.kind]
+                if t1 == sproto.OBJECT_KIND_DIRECTORY then
+                    if a3 ~= 0 then
+                        // Enqueue non-hidden subdirectories up to depth 5
+                        a2 = mem8[t0 + sproto.DirectoryListEntry.SIZE]
+                        if a2 ~= '.' then
+                            a1 = mem64[stack + frame.cur_depth]
+                            if a1 <u 5 then
+                                a2 = mem64[stack + frame.q_tail]
+                                if a2 <u INTEL_DIR_Q_CAP then
+                                    a4 := a2
+                                    a4 += 1
+                                    mem64[stack + frame.q_tail] = a4
+
+                                    t1 = IntelDirItem.SIZE
+                                    a2 *= t1
+                                    addr @a4, intel_dir_q
+                                    a4 += a2
+                                    t1 = mem64[t0 + sproto.DirectoryListEntry.object_id]
+                                    mem64[a4 + IntelDirItem.dir_id] = t1
+                                    a1 += 1
+                                    mem32[a4 + IntelDirItem.depth] = a1:32
+
+                                    a4 += IntelDirItem.path
+                                    a5 = 0
+                                    if pfx_l ~= 0 then
+                                        a1 = 0
+                                        while a1 <u pfx_l do
+                                            if a5 >=u 254 then
+                                                break
+                                            end
+                                            t1 = mem8[pfx_p + a1]
+                                            mem8[a4 + a5] = t1
+                                            a1 += 1
+                                            a5 += 1
+                                        end
+                                        if a5 <u 255 then
+                                            t1 = '/'
+                                            mem8[a4 + a5] = t1
+                                            a5 += 1
+                                        end
+                                    end
+                                    a2 := t0
+                                    a2 += sproto.DirectoryListEntry.SIZE
+                                    a1 = 0
+                                    while a1 <u a3 do
+                                        if a5 >=u 255 then
+                                            break
+                                        end
+                                        t1 = mem8[a2 + a1]
+                                        mem8[a4 + a5] = t1
+                                        a1 += 1
+                                        a5 += 1
+                                    end
+                                    a4 -= IntelDirItem.path
+                                    mem32[a4 + IntelDirItem.path_len] = a5:32
+                                end
+                            end
+                        end
+                    end
+                elseif t1 == sproto.OBJECT_KIND_FILE then
+                    if a3 ~= 0 then
+                        // Only index recognized code/text languages (skips .exe, .png, .glyf, etc.)
+                        a1 := t0
+                        a1 += sproto.DirectoryListEntry.SIZE
+                        a2 := a3
+                        addr @a0, gram_reg
+                        invoke grammar.detect_for_filename
+                        if r0 ~= 0 then
+                            mem64[stack + frame.lang_id] = r0
+
+                            // Build full relative path into path_scratch
+                            addr @t0, dir_list_buf
+                            t0 += off
+                            a3:32 = mem32[t0 + sproto.DirectoryListEntry.inline_name_bytes]
+                            addr @a4, path_scratch
+                            a5 = 0
+                            if pfx_l ~= 0 then
+                                a1 = 0
+                                while a1 <u pfx_l do
+                                    if a5 >=u 254 then
+                                        break
+                                    end
+                                    t1 = mem8[pfx_p + a1]
+                                    mem8[a4 + a5] = t1
+                                    a1 += 1
+                                    a5 += 1
+                                end
+                                if a5 <u 255 then
+                                    t1 = '/'
+                                    mem8[a4 + a5] = t1
+                                    a5 += 1
+                                end
+                            end
+                            a2 := t0
+                            a2 += sproto.DirectoryListEntry.SIZE
+                            a1 = 0
+                            while a1 <u a3 do
+                                if a5 >=u 255 then
+                                    break
+                                end
+                                t1 = mem8[a2 + a1]
+                                mem8[a4 + a5] = t1
+                                a1 += 1
+                                a5 += 1
+                            end
+                            mem64[stack + frame.plen] = a5
+
+                            a2 = mem64[t0 + sproto.DirectoryListEntry.object_id]
+                            movi @a0, HANDLE_STORAGE_DIR
+                            addr @a1, rstate
+                            a1 += RuntimeState.fs_port_h
+                            addr_stack @a3, frame.info
+                            invoke storage.get_object_info
+                            if r0 == err.OK then
+                                addr_stack @t0, frame.info
+                                t1 = mem64[t0 + sproto.ObjectInfo.size_bytes]
+                                if t1 ~= 0 then
+                                    movi @a4, 131072
+                                    if t1 <=u a4 then
+                                        mem64[stack + frame.fsize] = t1
+                                        t1 = 0
+                                        mem64[stack + frame.vmo_h] = t1
+                                        mem64[stack + frame.map_va] = t1
+                                        mem64[stack + frame.map_len] = t1
+
+                                        a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                                        movi @a0, HANDLE_STORAGE_DIR
+                                        addr @a1, rstate
+                                        a1 += RuntimeState.fs_port_h
+                                        addr_stack @a3, frame.vmo_h
+                                        invoke storage.map_file_as_memory
+                                        if r0 == err.OK then
+                                            t1 = mem64[stack + frame.fsize]
+                                            t1 += 4095
+                                            movi @t0, typ.PAGE_MASK
+                                            t1 &= t0
+                                            mem64[stack + frame.map_len] = t1
+
+                                            movi @a0, proto.HANDLE_SELF_SPACE
+                                            a1 = 0
+                                            a2 = mem64[stack + frame.vmo_h]
+                                            a3 = 0
+                                            a4 := t1
+                                            a5 = mm.VM_PROT_READ
+                                            invoke usys.u_sys_vm_map
+                                            if r1 == err.OK then
+                                                mem64[stack + frame.map_va] = r0
+                                                addr_stack @a2, frame.iin
+                                                addr @t0, path_scratch
+                                                mem64[a2 + intel.IndexDocInput.path_ptr] = t0
+                                                t1 = mem64[stack + frame.plen]
+                                                mem32[a2 + intel.IndexDocInput.path_len] = t1:32
+                                                t1 = mem64[stack + frame.lang_id]
+                                                mem32[a2 + intel.IndexDocInput.lang_id] = t1:32
+                                                mem64[a2 + intel.IndexDocInput.text_ptr] = r0
+                                                t1 = mem64[stack + frame.fsize]
+                                                mem32[a2 + intel.IndexDocInput.text_len] = t1:32
+                                                t1 = 0
+                                                mem32[a2 + intel.IndexDocInput._pad] = t1:32
+
+                                                addr @a0, intel_idx
+                                                addr @a1, gram_reg
+                                                invoke intel.index_document
+                                            end
+                                        end
+                                        a0 = mem64[stack + frame.vmo_h]
+                                        a1 = mem64[stack + frame.map_va]
+                                        a2 = mem64[stack + frame.map_len]
+                                        invoke rt.free_vmo
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+                off += rec_sz
+                goto .entry_loop
+
+            .next_page:
+                addr_stack @t0, frame.cursor
+                t1 = mem64[t0 + sproto.DirectoryCursor.primary]
+                a0 = mem64[t0 + sproto.DirectoryCursor.secondary]
+                t1 |= a0
+                if t1 ~= 0 then
+                    goto .page_loop
+                end
+                goto .bfs_loop
+            .done:
+            end
+            ret
+        end
+
+    // intel_do_complete() — runs native + Lua plugin completers and opens POP_COMPLETE
+    align 4
+    intel_do_complete:
+        do
+            let now_ns @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0
+            frame save abi.lr, abi.s0, align 16
+                invoke usys.u_clock_monotonic
+                now_ns := r0
+
+                addr @a0, code_state
+                a1 := now_ns
+                invoke core.intel_run_complete
+
+                addr @a0, code_state
+                addr @a1, plug_ctx
+                invoke core.fill_plugin_context
+
+                addr @a0, plug_host
+                addr @a1, plug_ctx
+                a2 = plugins.PROV_COMPLETER
+                invoke plugins.run_intel_providers
+
+                addr @a0, code_state
+                a1 := now_ns
+                invoke core.intel_finish_complete
+            end
+            ret
+        end
+
+    // intel_do_format() — tries Lua plugin formatter first, falls back to built-in structural formatter
+    align 4
+    intel_do_format:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                addr @a0, code_state
+                addr @a1, plug_ctx
+                invoke core.fill_plugin_context
+
+                addr @a0, plug_host
+                addr @a1, plug_ctx
+                a2 = plugins.PROV_FORMATTER
+                invoke plugins.run_intel_providers
+
+                addr @t0, plug_host
+                t1 = mem8[t0 + plugins.PluginHost.buf_changed]
+                if t1 ~= 0 then
+                    addr @a0, code_state
+                    addr @a1, plug_host
+                    invoke core.sync_plugin_effects
+                    goto .done
+                end
+
+                addr @a0, code_state
+                addr @a1, intel_fmt_buf
+                movi @a2, core.TEXT_CAP
+                addr @a3, json_toks
+                movi @a4, JSON_TOK_CAP
+                invoke core.intel_format_active
+            .done:
+            end
+            ret
+        end
+
+    // intel_do_rename() — token-accurate Rename Symbol across all open tabs + indexed GFS workspace files
+    align 4
+    intel_do_rename:
+        do
+            let tot_ed @ abi.s0, tot_fl @ abi.s1, doc_i @ abi.s2, dcnt @ abi.s3, docs_p @ abi.s4, str_p @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(old_p: u64, old_l: u32, new_l: u32, new_p: u64, d_path_p: u64, d_path_l: u64, d_lang: u64, vmo_h: u64, map_va: u64, map_len: u64, fsize: u64, info: u8[sproto.ObjectInfo.SIZE], rin: u8[intel.RenameInput.SIZE], aspec: u8[intel.ApplyEditsSpec.SIZE], iin: u8[intel.IndexDocInput.SIZE]), align 16
+                // 1. Rename across all open tabs atomically
+                addr @a0, code_state
+                addr @a1, intel_edits
+                movi @a2, INTEL_EDITS_CAP
+                addr @a3, intel_fmt_buf
+                movi @a4, core.TEXT_CAP
+                invoke core.intel_rename_open_tabs
+                tot_ed := r0
+                tot_fl := r1
+
+                // 2. Rename across indexed non-open GFS workspace files
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .report
+                end
+
+                addr @a0, code_state
+                addr_stack @a1, frame.old_l
+                invoke core.intel_get_rename_old
+                mem64[stack + frame.old_p] = r0
+
+                addr @a0, code_state
+                addr_stack @a1, frame.new_l
+                invoke core.get_path_bar
+                mem64[stack + frame.new_p] = r0
+
+                addr @t0, intel_idx
+                dcnt:32 = mem32[t0 + intel.WorkspaceIndex.doc_count]
+                docs_p = mem64[t0 + intel.WorkspaceIndex.docs]
+                str_p = mem64[t0 + intel.WorkspaceIndex.doc_pool]
+                if docs_p == 0 then
+                    goto .report
+                end
+                if str_p == 0 then
+                    goto .report
+                end
+
+                doc_i = 0
+            .doc_loop:
+                if doc_i >=u dcnt then
+                    goto .report
+                end
+                // d = &docs[doc_i] (sizeof(DocEntry) == 20)
+                t0 := doc_i
+                t1 = 20
+                t0 *= t1
+                t0 += docs_p
+                t1 = mem8[t0 + intel.DocEntry.active]
+                if t1 == 0 then
+                    goto .next_doc
+                end
+                a1:32 = mem32[t0 + intel.DocEntry.path_off]
+                a1 += str_p
+                a2 = mem16[t0 + intel.DocEntry.path_len]
+                a3 = mem16[t0 + intel.DocEntry.lang_id]
+                if a2 == 0 then
+                    goto .next_doc
+                end
+                mem64[stack + frame.d_path_p] = a1
+                mem64[stack + frame.d_path_l] = a2
+                mem64[stack + frame.d_lang] = a3
+
+                // Skip files already open in tabs (already refactored atomically above!)
+                addr @a0, code_state
+                invoke core.intel_is_path_open_in_tab
+                if r0 ~= 0 then
+                    goto .next_doc
+                end
+
+                t0 = 0
+                mem64[stack + frame.vmo_h] = t0
+                mem64[stack + frame.map_va] = t0
+                mem64[stack + frame.map_len] = t0
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                a3 = mem64[stack + frame.d_path_p]
+                a4 = mem64[stack + frame.d_path_l]
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    goto .next_doc
+                end
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 ~= sproto.OBJECT_KIND_FILE then
+                    goto .next_doc
+                end
+                t1 = mem64[t0 + sproto.ObjectInfo.size_bytes]
+                if t1 == 0 then
+                    goto .next_doc
+                end
+                movi @a4, core.TEXT_CAP - 1
+                if t1 >u a4 then
+                    goto .next_doc
+                end
+                mem64[stack + frame.fsize] = t1
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                addr_stack @a3, frame.vmo_h
+                invoke storage.map_file_as_memory
+                if r0 ~= err.OK then
+                    goto .doc_cleanup
+                end
+
+                t1 = mem64[stack + frame.fsize]
+                t1 += 4095
+                movi @t0, typ.PAGE_MASK
+                t1 &= t0
+                mem64[stack + frame.map_len] = t1
+
+                movi @a0, proto.HANDLE_SELF_SPACE
+                a1 = 0
+                a2 = mem64[stack + frame.vmo_h]
+                a3 = 0
+                a4 := t1
+                a5 = mm.VM_PROT_READ
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    goto .doc_cleanup
+                end
+                mem64[stack + frame.map_va] = r0
+
+                addr_stack @a1, frame.rin
+                t0 = mem64[stack + frame.d_lang]
+                mem32[a1 + intel.RenameInput.lang_id] = t0:32
+                t0 = mem64[stack + frame.fsize]
+                mem32[a1 + intel.RenameInput.text_len] = t0:32
+                mem64[a1 + intel.RenameInput.text_ptr] = r0
+                t0 = mem64[stack + frame.old_p]
+                mem64[a1 + intel.RenameInput.old_ptr] = t0
+                t0:32 = mem32[stack + frame.old_l]
+                mem32[a1 + intel.RenameInput.old_len] = t0:32
+                t0:32 = mem32[stack + frame.new_l]
+                mem32[a1 + intel.RenameInput.new_len] = t0:32
+                t0 = mem64[stack + frame.new_p]
+                mem64[a1 + intel.RenameInput.new_ptr] = t0
+
+                addr @a0, gram_reg
+                addr @a2, intel_edits
+                movi @a3, INTEL_EDITS_CAP
+                invoke intel.compute_rename_edits
+                r0 = sext32(r0)
+                if r0 >s 0 then
+                    // Preserve edit count in t1 BEFORE writing a0 (a0 aliases r0 on aapcs64!)
+                    t1 := r0
+                    addr_stack @a0, frame.aspec
+                    mem32[a0 + intel.ApplyEditsSpec.edit_cnt] = t1:32
+                    t0 = mem64[stack + frame.map_va]
+                    mem64[a0 + intel.ApplyEditsSpec.src] = t0
+                    t0 = mem64[stack + frame.fsize]
+                    mem32[a0 + intel.ApplyEditsSpec.slen] = t0:32
+                    addr @t0, intel_edits
+                    mem64[a0 + intel.ApplyEditsSpec.edits] = t0
+                    t0 = mem64[stack + frame.new_p]
+                    mem64[a0 + intel.ApplyEditsSpec.rep_ptr] = t0
+                    t0:32 = mem32[stack + frame.new_l]
+                    mem32[a0 + intel.ApplyEditsSpec.rep_len] = t0:32
+                    movi @t0, core.TEXT_CAP
+                    mem32[a0 + intel.ApplyEditsSpec.dst_cap] = t0:32
+                    addr @t0, intel_fmt_buf
+                    mem64[a0 + intel.ApplyEditsSpec.dst] = t0
+
+                    invoke intel.apply_edits
+                    r0 = sext32(r0)
+                    if r0 >=s 0 then
+                        mem64[stack + frame.fsize] = r0
+                        a5 := r0
+                        movi @a0, HANDLE_STORAGE_DIR
+                        addr @a1, rstate
+                        a1 += RuntimeState.fs_port_h
+                        a2 = mem64[stack + frame.d_path_p]
+                        a3 = mem64[stack + frame.d_path_l]
+                        addr @a4, intel_fmt_buf
+                        invoke storage.write_path_atomic
+                        if r0 == err.OK then
+                            addr_stack @t0, frame.aspec
+                            t1:32 = mem32[t0 + intel.ApplyEditsSpec.edit_cnt]
+                            tot_ed += t1
+                            tot_fl += 1
+
+                            // Immediately re-index the refactored file so WorkspaceIndex stays live!
+                            addr_stack @a2, frame.iin
+                            t0 = mem64[stack + frame.d_path_p]
+                            mem64[a2 + intel.IndexDocInput.path_ptr] = t0
+                            t0 = mem64[stack + frame.d_path_l]
+                            mem32[a2 + intel.IndexDocInput.path_len] = t0:32
+                            t0 = mem64[stack + frame.d_lang]
+                            mem32[a2 + intel.IndexDocInput.lang_id] = t0:32
+                            addr @t0, intel_fmt_buf
+                            mem64[a2 + intel.IndexDocInput.text_ptr] = t0
+                            t0 = mem64[stack + frame.fsize]
+                            mem32[a2 + intel.IndexDocInput.text_len] = t0:32
+                            t0 = 0
+                            mem32[a2 + intel.IndexDocInput._pad] = t0:32
+                            addr @a0, intel_idx
+                            addr @a1, gram_reg
+                            invoke intel.index_document
+                        end
+                    end
+                end
+
+            .doc_cleanup:
+                a0 = mem64[stack + frame.vmo_h]
+                a1 = mem64[stack + frame.map_va]
+                a2 = mem64[stack + frame.map_len]
+                invoke rt.free_vmo
+
+            .next_doc:
+                doc_i += 1
+                goto .doc_loop
+
+            .report:
+                addr @a0, code_state
+                a1 := tot_ed
+                a2 := tot_fl
+                invoke core.intel_report_rename_summary
+            end
+            ret
+        end
+
+    // open_intel_loc() — opens Go-to-Definition / References target file from GFS and jumps to (line, col)
+    align 4
+    open_intel_loc:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0
+            frame save abi.lr, locals(plen: u32), align 16
+                addr @a0, code_state
+                addr_stack @a1, frame.plen
+                invoke core.intel_get_jump_target
+                a0 := r0
+                a1:32 = mem32[stack + frame.plen]
+                a2 = 1
+                invoke gfs_load_path
+                if r0 ~= 0 then
+                    addr @a0, code_state
+                    invoke core.intel_apply_jump
+                else
+                    addr @a0, code_state
+                    addr @a1, str_open_err
+                    a2 = STR_OPEN_ERR_LEN
+                    invoke core.set_status
+                end
+            end
+            ret
+        end
+
     // scan_dir_children(dir_id, prefix_ptr, prefix_len, child_indent, insert_pos) -> inserted_count
     // Two-pass directory listing: adds subdirectories FIRST (with dir_id stored), then files!
     // If insert_pos == 0xFFFFFFFF, appends to end of tree; else inserts sequentially starting at insert_pos.
@@ -1560,6 +2334,12 @@ region text, exec, align=16
                 a3 = 0
                 movi @a4, 0xFFFFFFFF
                 invoke scan_dir_children
+
+                // Index project folder source files into WorkspaceIndex for instant codebase-wide intellisense!
+                a0 := dir_id
+                a1 := pp
+                a2 := pl
+                invoke intel_index_gfs_dir
 
                 addr @a0, code_state
                 a1 = 1
@@ -3729,7 +4509,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(iout: u8[core.Outcome.SIZE]), align 16
                 act:32 := a0:32
                 aux_v:32 := a1:32
                 pser:32 := a2:32
@@ -3852,6 +4632,35 @@ region text, exec, align=16
                     addr @a1, str_plug_ok
                     a2 = STR_PLUG_OK_LEN
                     invoke core.set_status
+                elseif act:32 == core.ACTION_TRIGGER_COMPLETE then
+                    invoke intel_do_complete
+                elseif act:32 == core.ACTION_GOTO_DEF then
+                    invoke intel_refresh_active
+                    addr @a0, code_state
+                    addr_stack @a1, frame.iout
+                    invoke core.intel_run_goto_def
+                    addr_stack @t0, frame.iout
+                    t1:32 = mem32[t0 + core.Outcome.action]
+                    if t1:32 == core.ACTION_OPEN_INTEL_LOC then
+                        invoke open_intel_loc
+                    end
+                elseif act:32 == core.ACTION_FIND_REFS then
+                    invoke intel_refresh_active
+                    invoke usys.u_clock_monotonic
+                    a1 := r0
+                    addr @a0, code_state
+                    invoke core.intel_run_find_refs
+                elseif act:32 == core.ACTION_WORKSPACE_SYMS then
+                    invoke usys.u_clock_monotonic
+                    a1 := r0
+                    addr @a0, code_state
+                    invoke core.intel_run_workspace_syms
+                elseif act:32 == core.ACTION_FORMAT_DOC then
+                    invoke intel_do_format
+                elseif act:32 == core.ACTION_RENAME_SYMBOL then
+                    invoke intel_do_rename
+                elseif act:32 == core.ACTION_OPEN_INTEL_LOC then
+                    invoke open_intel_loc
                 end
             .done_act:
             end
@@ -4106,6 +4915,7 @@ region text, exec, align=16
             invoke init_bundle
             invoke init_storage
             invoke init_themes_grammars_plugins
+            invoke init_intel
             invoke gfs_handle_launch_arg
 
             // 2. Create single master Port (0% idle CPU) and bind HANDLE_WINDOW
@@ -4256,7 +5066,12 @@ region text, exec, align=16
             goto .drain_window
 
         .batch_flush:
-            // Coalesce cursor & frame presentation to ONCE per wake batch
+            // Coalesce incremental lint/index, cursor & frame presentation to ONCE per wake batch
+            addr @a0, code_state
+            invoke core.intel_needs_lint
+            if r0 ~= 0 then
+                invoke intel_refresh_active
+            end
             invoke sync_cursor
             invoke flush_frame
             goto .wait_loop
@@ -4282,6 +5097,12 @@ region text, exec, align=16
             a0 = mem64[t0 + RuntimeState.plug_heap_vmo]
             a1 = mem64[t0 + RuntimeState.plug_heap_va]
             movi @a2, PLUGIN_HEAP_BYTES
+            invoke rt.free_vmo
+
+            addr @t0, rstate
+            a0 = mem64[t0 + RuntimeState.intel_arena_vmo]
+            a1 = mem64[t0 + RuntimeState.intel_arena_va]
+            movi @a2, INTEL_ARENA_BYTES
             invoke rt.free_vmo
 
             a0 = sc.SYS_PROC_EXIT
@@ -4325,6 +5146,7 @@ region text, exec, align=16
     emit klua.text
     emit themes.text
     emit grammar.text
+    emit intel.text
     emit plugins.text
     emit core.text
 end

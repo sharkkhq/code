@@ -56,3 +56,13 @@ token = "property"
 [[rules]]
 match = "#[0-9A-Fa-f]{3,8}\\b"
 token = "number"
+
+[intel]
+block = "end"
+func = ["define"]
+type = ["group", "path", "linear", "radial"]
+var = []
+import = ["use"]
+indent_open = ["path", "group", "linear", "radial", "clip"]
+indent_close = ["end"]
+indent_mid = []

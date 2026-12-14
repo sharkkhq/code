@@ -66,3 +66,10 @@ constant = [
 [[rules]]
 match = "#[ \\t]*[A-Za-z_][A-Za-z0-9_]*"
 token = "property"
+
+[intel]
+block = "braces"
+func = []
+type = ["struct", "enum", "union", "class", "typedef", "namespace"]
+var = ["const", "static"]
+import = ["include"]

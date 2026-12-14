@@ -60,3 +60,13 @@ token = "property"
 [[rules]]
 match = "\\.[A-Za-z_][A-Za-z0-9_]*"
 token = "function"
+
+[intel]
+block = "end"
+func = ["contract"]
+type = ["struct", "enum"]
+var = ["let", "alias"]
+import = ["import"]
+indent_open = ["do", "if", "while", "repeat", "frame", "struct", "enum", "region", "contract", "match", "if_arch"]
+indent_close = ["end", "until"]
+indent_mid = ["else", "elseif", "elseif_arch", "when"]

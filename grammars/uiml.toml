@@ -54,3 +54,10 @@ token = "keyword"
 [[rules]]
 match = "[A-Za-z_][A-Za-z0-9_:-]*(?=[ \\t]*=)"
 token = "property"
+
+[intel]
+block = "none"
+func = []
+type = []
+var = []
+import = []

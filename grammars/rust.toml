@@ -64,3 +64,10 @@ token = "type"
 [[rules]]
 match = "[A-Za-z_][A-Za-z0-9_]*!"
 token = "function"
+
+[intel]
+block = "braces"
+func = ["fn"]
+type = ["struct", "enum", "trait", "type", "impl", "mod"]
+var = ["let", "const", "static"]
+import = ["use", "extern"]

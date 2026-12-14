@@ -9,6 +9,7 @@ import "user/lib/emerald/protocol.asm" as proto
 import "src/l0_abi/dev_types.asm" as devt
 import "user/apps/code/themes.hydro" as themes
 import "user/apps/code/grammar.hydro" as grammar
+import "user/apps/code/intel.hydro" as intel
 import "user/apps/code/plugins.hydro" as plugins
 import "user/apps/code/code_core.hydro" as core
 
@@ -18,8 +19,14 @@ export struct TestAssets
     plugin_dispatch: u64
     plugin_heap_p:   *u8
     plugin_heap_n:   u64
+    intel_arena_p:   *u8
+    intel_arena_n:   u64
     theme_reg:       *themes.ThemeRegistry
     gram_reg:        *grammar.GrammarRegistry
+    intel_idx:       *intel.WorkspaceIndex
+    intel_diags:     *intel.Diagnostic
+    intel_comps:     *intel.CompletionItem
+    intel_locs:      *intel.LocationResult
     plug_host:       *plugins.PluginHost
     code_st:         *core.State
     all_texts:       *u8
@@ -241,6 +248,214 @@ region text
 
         // Adversarial infinite-loop plugin MUST hit KAHLUA_ERR_FUEL cleanly without hanging!
         if plugins.eval_plugin(ph, &pctx, "while true do end", 17) ~= klua.KAHLUA_ERR_FUEL then return 57 end
+
+        return run_intel_tests(a)
+    end
+
+    function run_intel_tests(a: *TestAssets): u32
+        local greg: *grammar.GrammarRegistry = a.gram_reg
+        local ph: *plugins.PluginHost = a.plug_host
+        local st: *core.State = a.code_st
+        local iidx: *intel.WorkspaceIndex = a.intel_idx
+        local g_rust: i32 = grammar.find_by_id(greg, "rust", 4)
+        local g_json: i32 = grammar.find_by_id(greg, "json", 4)
+        local pctx: plugins.PluginContext
+        pctx.json_scratch = a.json_toks
+        pctx.json_cap = a.json_cap
+
+        // ---- Test 7: Codebase-Wide Workspace Index, Go-to-Def, Find Refs, Autocomplete ----
+        if not intel.init_index(iidx, a.intel_arena_p, a.intel_arena_n) then return 60 end
+        core.bind_intel(st, iidx, a.intel_diags, a.intel_comps, a.intel_locs)
+
+        // Index 2 Rust files: src/math.rs (defines Vec2 & dot_product) + src/main.rs (calls dot_product + comment/string decoys!)
+        local f_math: *const u8 = "pub struct Vec2 {\n    pub x: f32,\n}\npub fn dot_product(a: Vec2, b: Vec2) -> f32 {\n    return a.x * b.x;\n}\n"
+        local f_math_n: u32 = 0
+        while f_math[f_math_n] ~= 0 do f_math_n += 1 end
+        local f_main: *const u8 = "// dot_product in comment\nfn run_calc() {\n    let s = \"dot_product\";\n    let v = dot_product(a, b);\n}\n"
+        local f_main_n: u32 = 0
+        while f_main[f_main_n] ~= 0 do f_main_n += 1 end
+
+        local iin1: intel.IndexDocInput = { path_ptr = "src/math.rs", path_len = 11, lang_id = g_rust as u32, text_ptr = f_math, text_len = f_math_n, _pad = 0 }
+        local iin2: intel.IndexDocInput = { path_ptr = "src/main.rs", path_len = 11, lang_id = g_rust as u32, text_ptr = f_main, text_len = f_main_n, _pad = 0 }
+        if intel.index_document(iidx, greg, &iin1) < 0 then return 61 end
+        if intel.index_document(iidx, greg, &iin2) < 0 then return 62 end
+        if iidx.live_syms < 3 then return 63 end // Vec2, dot_product, run_calc (+ locals s, v)
+
+        // O(1) FNV-1a unchanged re-index must NOT grow sym_count!
+        local sc_before: u32 = iidx.sym_count
+        if intel.index_document(iidx, greg, &iin1) ~= 0 then return 64 end
+        if iidx.sym_count ~= sc_before then return 65 end
+
+        // Cross-file Go to Definition: cursor on `dot_product` in src/main.rs (line 4, offset 79) -> jumps to src/math.rs line 4!
+        local q_def: intel.QueryPosInput = { doc_path = "src/main.rs", doc_plen = 11, lang_id = g_rust as u32, text_ptr = f_main, text_len = f_main_n, cursor_pos = 82 }
+        local def_loc: intel.LocationResult
+        if not intel.goto_definition(iidx, greg, &q_def, &def_loc) then return 66 end
+        if def_loc.line ~= 4 or def_loc.path_len ~= 11 or def_loc.path[4] ~= ('m' as u8) or def_loc.path[5] ~= ('a' as u8) or def_loc.path[6] ~= ('t' as u8) then return 67 end
+
+        // Adversarial: cursor inside `// dot_product` comment (offset 5) MUST return false!
+        q_def.cursor_pos = 5
+        if intel.goto_definition(iidx, greg, &q_def, &def_loc) then return 68 end
+
+        // Cross-file Find References for `dot_product`: MUST find exactly 2 real code refs (math.rs def + main.rs call), ZERO from comment or string!
+        q_def.cursor_pos = 82
+        local rcnt: u32 = intel.find_references(iidx, greg, &q_def, a.intel_locs, core.INTEL_LOC_CAP)
+        if rcnt ~= 2 then return 69 end
+
+        // Ranked Multi-Source Autocomplete: typing "dot" in main.rs -> top item MUST be `dot_product`!
+        local comp_src: *const u8 = "let r = dot"
+        local pfx_s: u32 = 0
+        local cin: intel.CompleteInput = { doc_path = "src/main.rs", doc_plen = 11, lang_id = g_rust as u32, text_ptr = comp_src, text_len = 11, cursor_pos = 11, out_pfx_s = &pfx_s }
+        local ccnt: u32 = intel.complete(iidx, greg, &cin, a.intel_comps, core.INTEL_COMP_CAP)
+        if ccnt == 0 or pfx_s ~= 8 or a.intel_comps[0].label_len ~= 11 or a.intel_comps[0].label[0] ~= ('d' as u8) then return 70 end
+
+        // ---- Test 8: Real-Time Linting (Brackets, Quotes, Comments, TOML, JSON) ----
+        // Clean code with decoy brackets inside comment & string -> 0 errors!
+        local clean_rs: *const u8 = "fn ok() {\n    // ( [ {\n    let s = \"unclosed (\";\n}\n"
+        local clean_n: u32 = 0
+        while clean_rs[clean_n] ~= 0 do clean_n += 1 end
+        local lin: intel.LintInput = { lang_id = g_rust as u32, text_len = clean_n, text_ptr = clean_rs, json_scratch = a.json_toks, json_cap = a.json_cap, _pad = 0 }
+        if intel.lint_document(greg, &lin, a.intel_diags, core.INTEL_DIAG_CAP) ~= 0 then return 71 end
+
+        // Broken Rust: mismatched `]` and unclosed `{` -> >= 2 errors!
+        local bad_rs: *const u8 = "fn bad() {\n    let x = (1 + 2];\n"
+        local bad_n: u32 = 0
+        while bad_rs[bad_n] ~= 0 do bad_n += 1 end
+        lin.text_ptr = bad_rs; lin.text_len = bad_n
+        local bdc: u32 = intel.lint_document(greg, &lin, a.intel_diags, core.INTEL_DIAG_CAP)
+        if bdc < 2 or a.intel_diags[0].severity ~= intel.DIAG_ERROR then return 72 end
+
+        // Native TOML linter catches syntax error
+        local g_toml: i32 = grammar.find_by_id(greg, "toml", 4)
+        lin.lang_id = g_toml as u32; lin.text_ptr = "key = [unclosed\n"; lin.text_len = 16
+        if intel.lint_document(greg, &lin, a.intel_diags, core.INTEL_DIAG_CAP) == 0 then return 73 end
+
+        // Native JSON linter catches invalid RFC 8259 JSON
+        lin.lang_id = g_json as u32; lin.text_ptr = "{\"a\": [1, 2,]}"; lin.text_len = 14
+        if intel.lint_document(greg, &lin, a.intel_diags, core.INTEL_DIAG_CAP) == 0 then return 74 end
+
+        // ---- Test 9: Structural Formatting (Brace-Style Rust & End-Block Lua) ----
+        local fmt_out: [256]u8
+        local g_lua: i32 = grammar.find_by_id(greg, "lua", 3)
+        local messy_lua: *const u8 = "function foo()   \nif x then\nprint(1)\nelse\nprint(2)\nend\nend\n"
+        local ml_n: u32 = 0
+        while messy_lua[ml_n] ~= 0 do ml_n += 1 end
+        local fin: intel.FormatInput = { lang_id = g_lua as u32, text_len = ml_n, text_ptr = messy_lua, indent_spaces = 1, indent_width = 2, eol_crlf = 0, _pad0 = 0, json_cap = a.json_cap, json_scratch = a.json_toks }
+        local flen: i32 = intel.format_document(greg, &fin, &fmt_out[0], 255)
+        if flen <= 0 then return 75 end
+        // Verify line 2 ("  if x then") and line 3 ("    print(1)") and line 4 ("  else") got exact 2-space indents!
+        // "function foo()\n" = 15 bytes -> fmt_out[15..16] == "  ", fmt_out[17] == 'i'
+        if fmt_out[15] ~= (' ' as u8) or fmt_out[16] ~= (' ' as u8) or fmt_out[17] ~= ('i' as u8) then return 76 end
+
+        // ---- Test 10: Token-Accurate Rename Refactoring (Ignores Comments & Strings!) ----
+        local edits: [16]intel.TextEdit
+        local rin: intel.RenameInput = { lang_id = g_rust as u32, text_len = f_main_n, text_ptr = f_main, old_ptr = "dot_product", old_len = 11, new_len = 13, new_ptr = "inner_product" }
+        local ec: i32 = intel.compute_rename_edits(greg, &rin, &edits[0], 16)
+        // Must match ONLY the 1 real call in f_main (NOT the comment or string!)
+        if ec ~= 1 then return 77 end
+        local ren_out: [256]u8
+        local aspec: intel.ApplyEditsSpec = { src = f_main, slen = f_main_n, edit_cnt = 1, edits = &edits[0], rep_ptr = "inner_product", rep_len = 13, dst_cap = 255, dst = &ren_out[0] }
+        local rlen: i32 = intel.apply_edits(&aspec)
+        if rlen ~= ((f_main_n + 2) as i32) then return 78 end
+        // Verify comment `// dot_product` is STILL untouched!
+        if ren_out[3] ~= ('d' as u8) or ren_out[4] ~= ('o' as u8) or ren_out[5] ~= ('t' as u8) then return 79 end
+        // Adversarial invalid new identifier rejected with -1
+        rin.new_ptr = "123bad"; rin.new_len = 6
+        if intel.compute_rename_edits(greg, &rin, &edits[0], 16) >= 0 then return 80 end
+
+        // ---- Test 11: Lua Plugin Intelligence Providers (code.intel.*) ----
+        local prov_lua: *const u8 = "code.intel.register_linter('rust', function() code.intel.add_diagnostic(1, 1, 'warning', 'Lua lint check') end); code.intel.register_completer('rust', function() code.intel.add_completion('lua_magic_fn', 'func', 'from plugin') end); local syms = code.intel.symbols('dot'); assert(#syms >= 1 and syms[1] == 'dot_product')"
+        local pl_n: u64 = 0
+        while prov_lua[pl_n] ~= 0 do pl_n += 1 end
+        core.fill_plugin_context(st, &pctx)
+        if plugins.eval_plugin(ph, &pctx, prov_lua, pl_n) ~= klua.KAHLUA_ERR_OK then return 81 end
+
+        st.intel_diag_cnt = 0
+        core.fill_plugin_context(st, &pctx)
+        if plugins.run_intel_providers(ph, &pctx, plugins.PROV_LINTER) ~= 1 then return 82 end
+        if st.intel_diag_cnt ~= 1 or a.intel_diags[0].severity ~= intel.DIAG_WARN then return 83 end
+
+        st.intel_comp_cnt = 0
+        core.fill_plugin_context(st, &pctx)
+        if plugins.run_intel_providers(ph, &pctx, plugins.PROV_COMPLETER) ~= 1 then return 84 end
+        if st.intel_comp_cnt ~= 1 or a.intel_comps[0].label[0] ~= ('l' as u8) then return 85 end
+
+        // ---- Test 12: Adversarial Edge Cases (Multi-Line Block Comment Immunity, Zero-Leak Compaction, Brace Formatting, Keybindings, Lua Formatter) ----
+        // 12a. Multi-line block comment immunity in word_at_cursor / goto_definition
+        local blk_rs: *const u8 = "/*\n  dot_product\n*/\nfn z() {}\n"
+        local blk_n: u32 = 0
+        while blk_rs[blk_n] ~= 0 do blk_n += 1 end
+        local q_blk: intel.QueryPosInput = { doc_path = "src/blk.rs", doc_plen = 10, lang_id = g_rust as u32, text_ptr = blk_rs, text_len = blk_n, cursor_pos = 7 }
+        if intel.goto_definition(iidx, greg, &q_blk, &def_loc) then return 86 end
+
+        // 12b. Zero-leak string pool & table compaction across 300 edits (small 64 KiB arena -> str_cap ~16 KiB)
+        // Re-index same doc with changing content 250 times on the 512 KiB arena? Even better: test directly on a 64 KiB slice of intel_arena_p!
+        local small_idx: intel.WorkspaceIndex
+        if not intel.init_index(&small_idx, a.intel_arena_p, 65536) then return 87 end
+        local edit_buf: [64]u8
+        local ep: u32 = 0
+        local base_s: *const u8 = "fn sym_0000() { let v = 0; }\n"
+        while base_s[ep] ~= 0 do edit_buf[ep] = base_s[ep]; ep += 1 end
+        local ei: u32 = 0
+        while ei < 600 do
+            edit_buf[7] = ('0' as u8) + ((ei / 100) % 10) as u8
+            edit_buf[8] = ('0' as u8) + ((ei / 10) % 10) as u8
+            edit_buf[9] = ('0' as u8) + (ei % 10) as u8
+            local iin_e: intel.IndexDocInput = { path_ptr = "edit.rs", path_len = 7, lang_id = g_rust as u32, text_ptr = &edit_buf[0], text_len = ep, _pad = 0 }
+            if intel.index_document(&small_idx, greg, &iin_e) < 0 then return 88 end
+            ei += 1
+        end
+        // After 600 edits, live_syms MUST be 2 (sym_0599 + v) and str_used MUST have compacted well below str_cap!
+        if small_idx.live_syms ~= 2 or small_idx.str_used >= small_idx.str_cap then return 89 end
+        // Verify latest symbol `sym_0599` is resolvable after compaction!
+        local q_c: intel.QueryPosInput = { doc_path = "edit.rs", doc_plen = 7, lang_id = g_rust as u32, text_ptr = &edit_buf[0], text_len = ep, cursor_pos = 5 }
+        if not intel.goto_definition(&small_idx, greg, &q_c, &def_loc) or def_loc.line ~= 1 then return 90 end
+
+        // 12c. Brace-style Rust formatting (BLOCK_BRACES)
+        local messy_rs: *const u8 = "fn a() {\nlet x = 1;\nif x > 0 {\nreturn;\n}\n}\n"
+        local mr_n: u32 = 0
+        while messy_rs[mr_n] ~= 0 do mr_n += 1 end
+        local fin_rs: intel.FormatInput = { lang_id = g_rust as u32, text_len = mr_n, text_ptr = messy_rs, indent_spaces = 1, indent_width = 4, eol_crlf = 0, _pad0 = 0, json_cap = a.json_cap, json_scratch = a.json_toks }
+        local rflen: i32 = intel.format_document(greg, &fin_rs, &fmt_out[0], 255)
+        // "fn a() {\n" = 9 bytes -> line 2 must start with 4 spaces + 'l'
+        if rflen <= 0 or fmt_out[9] ~= (' ' as u8) or fmt_out[12] ~= (' ' as u8) or fmt_out[13] ~= ('l' as u8) then return 91 end
+
+        // 12d. Code Intelligence keybinding dispatch (Ctrl+Space, F12, Shift+F12, Alt+Shift+F, Ctrl+Shift+M, F2)
+        // Re-init real index for st first (small_idx borrowed intel_arena_p)
+        intel.init_index(iidx, a.intel_arena_p, a.intel_arena_n)
+        core.bind_intel(st, iidx, a.intel_diags, a.intel_comps, a.intel_locs)
+        local kev: proto.KeyEvent
+        local kout: core.Outcome
+        kev.key_flags = devt.KEY_DOWN as u32; kev.utf32 = 0; kev.timestamp_ns = 2000
+        // Ctrl+Space -> ACTION_TRIGGER_COMPLETE
+        kev.modifiers = devt.MOD_CTRL as u32; kev.hid_code = 0x2C
+        core.on_key(st, &kev, &kout)
+        if kout.action ~= core.ACTION_TRIGGER_COMPLETE then return 92 end
+        // F12 -> ACTION_GOTO_DEF
+        kev.modifiers = 0; kev.hid_code = 0x45
+        core.on_key(st, &kev, &kout)
+        if kout.action ~= core.ACTION_GOTO_DEF then return 93 end
+        // Shift+F12 -> ACTION_FIND_REFS
+        kev.modifiers = devt.MOD_SHIFT as u32; kev.hid_code = 0x45
+        core.on_key(st, &kev, &kout)
+        if kout.action ~= core.ACTION_FIND_REFS then return 94 end
+        // Alt+Shift+F -> ACTION_FORMAT_DOC
+        kev.modifiers = (devt.MOD_ALT as u32) | (devt.MOD_SHIFT as u32); kev.hid_code = 0x09
+        core.on_key(st, &kev, &kout)
+        if kout.action ~= core.ACTION_FORMAT_DOC then return 95 end
+        // Ctrl+Shift+M -> ACTION_WORKSPACE_SYMS
+        kev.modifiers = (devt.MOD_CTRL as u32) | (devt.MOD_SHIFT as u32); kev.hid_code = 0x10
+        core.on_key(st, &kev, &kout)
+        if kout.action ~= core.ACTION_WORKSPACE_SYMS then return 96 end
+
+        // 12e. Lua plugin formatter provider (code.intel.register_formatter)
+        local fmt_lua: *const u8 = "code.intel.register_formatter('rust', function() code.buffer.set_text('fn formatted() {}\\n') end)"
+        local fl_n: u64 = 0
+        while fmt_lua[fl_n] ~= 0 do fl_n += 1 end
+        core.fill_plugin_context(st, &pctx)
+        if plugins.eval_plugin(ph, &pctx, fmt_lua, fl_n) ~= klua.KAHLUA_ERR_OK then return 97 end
+        if plugins.run_intel_providers(ph, &pctx, plugins.PROV_FORMATTER) ~= 1 then return 98 end
+        core.sync_plugin_effects(st, ph)
+        if st.tabs[0].text_len ~= 18 or st.tabs[0].text_buf[3] ~= ('f' as u8) then return 99 end
 
         return 0
     end

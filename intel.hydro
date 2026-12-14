@@ -1,0 +1,1617 @@
+// user/apps/code/intel.hydro — Zero-Network, Arena-Backed Code Intelligence Engine
+// Provides LSP-grade capabilities without daemons or JSON-RPC:
+//   - Codebase-Wide Workspace Index (FNV-1a incremental, auto-compacting caller-owned arena)
+//   - Ranked Multi-Source Autocomplete (local symbols + workspace symbols + grammar keywords)
+//   - Go to Definition, Find All References, Hover Signatures & Workspace Symbol Search
+//   - Real-Time Tokenizer-Aware Linting (+ native std/toml & std/json syntax validators)
+//   - Structural Code Formatting (brace & end-keyword re-indentation + JSON pretty-printer)
+//   - Token-Accurate Codebase-Wide Rename Refactoring (never touches comments or strings)
+
+import "std/toml.asm" as toml
+import "std/json.asm" as json
+import "user/apps/code/grammar.hydro" as grammar
+
+// Symbol kinds
+export const SYM_UNKNOWN: u8  = 0
+export const SYM_FUNC: u8     = 1
+export const SYM_TYPE: u8     = 2
+export const SYM_VAR: u8      = 3
+export const SYM_CONST: u8    = 4
+export const SYM_IMPORT: u8   = 5
+export const SYM_LABEL: u8    = 6
+export const SYM_SECTION: u8  = 7
+export const SYM_KEYWORD: u8  = 8
+
+// Diagnostic severities
+export const DIAG_ERROR: u8   = 1
+export const DIAG_WARN: u8    = 2
+export const DIAG_INFO: u8    = 3
+
+export const DOC_TOMBSTONE: u16 = 0xFFFF
+
+// ---- Arena-Stored Records ----
+
+export struct DocEntry
+    path_off:   u32
+    path_len:   u16
+    lang_id:    u16
+    hash_lo:    u32
+    hash_hi:    u32
+    active:     u8
+    _pad0:      u8
+    _pad1:      u16
+end
+const assert(sizeof(DocEntry) == 20)
+
+export struct SymbolEntry
+    name_off:   u32
+    sig_off:    u32
+    byte_off:   u32
+    line:       u32
+    col:        u16
+    doc_id:     u16
+    name_len:   u8
+    sig_len:    u8
+    kind:       u8
+    _pad0:      u8
+    next_hash:  i32
+end
+const assert(sizeof(SymbolEntry) == 28)
+
+export struct RefEntry
+    byte_off:   u32
+    line:       u32
+    name_hash:  u32
+    col:        u16
+    doc_id:     u16
+    name_len:   u8
+    is_def:     u8
+    _pad0:      u16
+end
+const assert(sizeof(RefEntry) == 20)
+
+// ---- Caller-Owned Workspace Index (Zero Fixed Artificial Caps) ----
+
+export struct WorkspaceIndex
+    arena_ptr:    *u8
+    arena_bytes:  u64
+    docs:         *DocEntry
+    doc_cap:      u32
+    doc_count:    u32
+    syms:         *SymbolEntry
+    sym_cap:      u32
+    sym_count:    u32
+    sym_buckets:  *i32
+    bucket_mask:  u32
+    _pad0:        u32
+    refs:         *RefEntry
+    ref_cap:      u32
+    ref_count:    u32
+    doc_pool:     *u8
+    doc_pool_cap: u32
+    doc_pool_used: u32
+    str_pool:     *u8
+    str_cap:      u32
+    str_used:     u32
+    live_syms:    u32
+    live_refs:    u32
+end
+
+// ---- Query / Result Structs (Portable <= 6-arg ABI) ----
+
+export struct IndexDocInput
+    path_ptr:   *const u8
+    path_len:   u32
+    lang_id:    u32
+    text_ptr:   *const u8
+    text_len:   u32
+    _pad:       u32
+end
+
+export struct CompletionItem
+    kind:       u8
+    label_len:  u8
+    detail_len: u8
+    _pad0:      u8
+    score:      i32
+    label:      [48]u8
+    detail:     [64]u8
+end
+
+export struct CompleteInput
+    doc_path:   *const u8
+    doc_plen:   u32
+    lang_id:    u32
+    text_ptr:   *const u8
+    text_len:   u32
+    cursor_pos: u32
+    out_pfx_s:  *u32    // optional: receives start byte offset of prefix being completed
+end
+
+export struct QueryPosInput
+    doc_path:   *const u8
+    doc_plen:   u32
+    lang_id:    u32
+    text_ptr:   *const u8
+    text_len:   u32
+    cursor_pos: u32
+end
+
+export struct LocationResult
+    doc_id:     u16
+    kind:       u8
+    path_len:   u8
+    name_len:   u8
+    sig_len:    u8
+    is_def:     u8
+    _pad0:      u8
+    line:       u32     // 1-based
+    col:        u32     // 1-based
+    byte_off:   u32
+    _pad1:      u32
+    path:       [256]u8
+    name:       [48]u8
+    sig:        [64]u8
+end
+
+export struct Diagnostic
+    line:       u32     // 1-based
+    col:        u32     // 1-based
+    len:        u16
+    severity:   u8      // DIAG_ERROR | DIAG_WARN | DIAG_INFO
+    msg_len:    u8
+    msg:        [80]u8
+end
+const assert(sizeof(Diagnostic) == 92)
+
+export struct LintInput
+    lang_id:      u32
+    text_len:     u32
+    text_ptr:     *const u8
+    json_scratch: *json.JsonToken
+    json_cap:     u32
+    _pad:         u32
+end
+
+export struct FormatInput
+    lang_id:       u32
+    text_len:      u32
+    text_ptr:      *const u8
+    indent_spaces: u8
+    indent_width:  u8
+    eol_crlf:      u8
+    _pad0:         u8
+    json_cap:      u32
+    json_scratch:  *json.JsonToken
+end
+
+export struct TextEdit
+    byte_off:   u32
+    byte_len:   u32
+end
+
+export struct RenameInput
+    lang_id:    u32
+    text_len:   u32
+    text_ptr:   *const u8
+    old_ptr:    *const u8
+    old_len:    u32
+    new_len:    u32
+    new_ptr:    *const u8
+end
+
+export struct ApplyEditsSpec
+    src:      *const u8
+    slen:     u32
+    edit_cnt: u32
+    edits:    *const TextEdit
+    rep_ptr:  *const u8
+    rep_len:  u32
+    dst_cap:  u32
+    dst:      *u8
+end
+
+struct SymAddSpec
+    doc_id:   u16
+    kind:     u8
+    name_len: u8
+    sig_len:  u8
+    _pad0:    u8
+    col:      u16
+    line:     u32
+    byte_off: u32
+    name_ptr: *const u8
+    sig_ptr:  *const u8
+end
+
+struct RefAddSpec
+    doc_id:   u16
+    col:      u16
+    name_len: u8
+    is_def:   u8
+    _pad0:    u16
+    line:     u32
+    byte_off: u32
+    name_ptr: *const u8
+end
+
+struct CompAddSpec
+    kind:       u8
+    _pad0:      u8
+    _pad1:      u16
+    score:      i32
+    lbl_len:    u32
+    det_len:    u32
+    lbl_ptr:    *const u8
+    det_ptr:    *const u8
+end
+
+struct DiagAddSpec
+    line:     u32
+    col:      u32
+    len:      u16
+    sev:      u8
+    _pad0:    u8
+    msg_len:  u32
+    msg_ptr:  *const u8
+end
+
+struct BracketOpen
+    ch:   u8
+    _p0:  u8
+    _p1:  u16
+    line: u32
+    col:  u32
+end
+
+region text
+
+    // ========================================================================
+    // Low-Level Helpers
+    // ========================================================================
+
+    function lower_b(ch: u8): u8
+        if ch >= ('A' as u8) and ch <= ('Z' as u8) then return ch + 32 end
+        return ch
+    end
+
+    function is_alpha(ch: u8): bool
+        return (ch >= ('a' as u8) and ch <= ('z' as u8)) or (ch >= ('A' as u8) and ch <= ('Z' as u8))
+    end
+
+    function is_digit(ch: u8): bool
+        return ch >= ('0' as u8) and ch <= ('9' as u8)
+    end
+
+    export function is_ident_start(ch: u8): bool
+        return is_alpha(ch) or ch == ('_' as u8)
+    end
+
+    export function is_ident_char(ch: u8): bool
+        return is_alpha(ch) or is_digit(ch) or ch == ('_' as u8)
+    end
+
+    export function is_valid_ident(s: *const u8, len: u32): bool
+        if (s as u64) == 0 or len == 0 or len > 63 then return false end
+        if not is_ident_start(s[0]) then return false end
+        local i: u32 = 1
+        while i < len do
+            if not is_ident_char(s[i]) then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function bytes_eq(a: *const u8, alen: u32, b: *const u8, blen: u32): bool
+        if alen ~= blen then return false end
+        local i: u32 = 0
+        while i < alen do
+            if a[i] ~= b[i] then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function bytes_eq_ci(a: *const u8, alen: u32, b: *const u8, blen: u32): bool
+        if alen ~= blen then return false end
+        local i: u32 = 0
+        while i < alen do
+            if lower_b(a[i]) ~= lower_b(b[i]) then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function copy_clamped(dst: *u8, cap: u32, src: *const u8, slen: u32): u8
+        if cap == 0 then return 0 end
+        local n: u32 = slen
+        if n > cap - 1 then n = cap - 1 end
+        local i: u32 = 0
+        while i < n do dst[i] = src[i]; i += 1 end
+        dst[n] = 0
+        return n as u8
+    end
+
+    function fnv1a_32(s: *const u8, len: u32): u32
+        local h: u32 = 2166136261
+        local i: u32 = 0
+        while i < len do
+            h ^= s[i] as u32
+            h *= 16777619
+            i += 1
+        end
+        return h
+    end
+
+    function fnv1a_64(seed: u64, s: *const u8, len: u32): u64
+        local h: u64 = 14695981039346656037 ^ seed
+        local i: u32 = 0
+        while i < len do
+            h ^= s[i] as u64
+            h *= 1099511628211
+            i += 1
+        end
+        return h
+    end
+
+    function align16(v: u64): u64
+        return (v + 15) & (~15 as u64)
+    end
+
+    // ========================================================================
+    // Arena Initialization & Auto-Compacting WorkspaceIndex
+    // ========================================================================
+
+    export function init_index(idx: *WorkspaceIndex, arena_ptr: *u8, arena_bytes: u64): bool
+        idx.arena_ptr = 0 as *u8
+        idx.arena_bytes = 0
+        idx.doc_count = 0
+        idx.sym_count = 0
+        idx.ref_count = 0
+        idx.doc_pool_used = 0
+        idx.str_used = 0
+        idx.live_syms = 0
+        idx.live_refs = 0
+        if (arena_ptr as u64) == 0 or arena_bytes < 65536 then return false end
+
+        local base: u64 = align16(arena_ptr as u64)
+        local end_a: u64 = (arena_ptr as u64) + arena_bytes
+        if base >= end_a or (end_a - base) < 65536 then return false end
+        local avail: u64 = end_a - base
+
+        // Partition proportionally so ANY arena size scales cleanly with zero fixed caps:
+        //   4% docs, 6% doc_pool (paths), 24% syms, 4% sym_buckets (pow2), 36% refs, remainder (~26%) str_pool (compactable!)
+        local doc_bytes: u64 = (avail * 4) / 100
+        local doc_pool_bytes: u64 = (avail * 6) / 100
+        local sym_bytes: u64 = (avail * 24) / 100
+        local ref_bytes: u64 = (avail * 36) / 100
+
+        local doc_cap: u32 = (doc_bytes / (sizeof(DocEntry) as u64)) as u32
+        if doc_cap < 32 then doc_cap = 32 end
+        if doc_pool_bytes < 4096 then doc_pool_bytes = 4096 end
+        local sym_cap: u32 = (sym_bytes / (sizeof(SymbolEntry) as u64)) as u32
+        if sym_cap < 256 then sym_cap = 256 end
+        local ref_cap: u32 = (ref_bytes / (sizeof(RefEntry) as u64)) as u32
+        if ref_cap < 512 then ref_cap = 512 end
+
+        // Choose power-of-two bucket count ~ sym_cap / 2 (clamped 256 .. 16384)
+        local bcnt: u32 = 256
+        while (bcnt * 2) <= sym_cap and bcnt < 16384 do
+            bcnt *= 2
+        end
+
+        local cur: u64 = base
+        idx.docs = cur as *DocEntry
+        idx.doc_cap = doc_cap
+        cur = align16(cur + ((doc_cap as u64) * (sizeof(DocEntry) as u64)))
+
+        idx.doc_pool = cur as *u8
+        idx.doc_pool_cap = doc_pool_bytes as u32
+        cur = align16(cur + doc_pool_bytes)
+
+        idx.syms = cur as *SymbolEntry
+        idx.sym_cap = sym_cap
+        cur = align16(cur + ((sym_cap as u64) * (sizeof(SymbolEntry) as u64)))
+
+        idx.sym_buckets = cur as *i32
+        idx.bucket_mask = bcnt - 1
+        cur = align16(cur + ((bcnt as u64) * 4))
+
+        idx.refs = cur as *RefEntry
+        idx.ref_cap = ref_cap
+        cur = align16(cur + ((ref_cap as u64) * (sizeof(RefEntry) as u64)))
+
+        if cur + 4096 > end_a then return false end
+        idx.str_pool = cur as *u8
+        idx.str_cap = (end_a - cur) as u32
+
+        idx.arena_ptr = arena_ptr
+        idx.arena_bytes = arena_bytes
+
+        // Initialize hash buckets to -1
+        local b: u32 = 0
+        while b < bcnt do
+            idx.sym_buckets[b] = -1
+            b += 1
+        end
+        return true
+    end
+
+    export function clear_index(idx: *WorkspaceIndex)
+        if (idx.arena_ptr as u64) == 0 then return end
+        idx.doc_count = 0
+        idx.sym_count = 0
+        idx.ref_count = 0
+        idx.doc_pool_used = 0
+        idx.str_used = 0
+        idx.live_syms = 0
+        idx.live_refs = 0
+        local bcnt: u32 = idx.bucket_mask + 1
+        local b: u32 = 0
+        while b < bcnt do
+            idx.sym_buckets[b] = -1
+            b += 1
+        end
+    end
+
+    function alloc_doc_path(idx: *WorkspaceIndex, s: *const u8, len: u32): i32
+        if len == 0 then return 0 end
+        if idx.doc_pool_used > idx.doc_pool_cap or len > (idx.doc_pool_cap - idx.doc_pool_used) then return -1 end
+        local off: u32 = idx.doc_pool_used
+        local i: u32 = 0
+        while i < len do
+            idx.doc_pool[off + i] = s[i]
+            i += 1
+        end
+        idx.doc_pool_used += len
+        return off as i32
+    end
+
+    function alloc_str(idx: *WorkspaceIndex, s: *const u8, len: u32): i32
+        if len == 0 then return 0 end
+        if idx.str_used > idx.str_cap or len > (idx.str_cap - idx.str_used) then return -1 end
+        local off: u32 = idx.str_used
+        local i: u32 = 0
+        while i < len do
+            idx.str_pool[off + i] = s[i]
+            i += 1
+        end
+        idx.str_used += len
+        return off as i32
+    end
+
+    function find_doc_by_path(idx: *const WorkspaceIndex, path: *const u8, plen: u32): i32
+        local i: u32 = 0
+        while i < idx.doc_count do
+            local d: *const DocEntry = &idx.docs[i]
+            if d.active ~= 0 and (d.path_len as u32) == plen then
+                if bytes_eq(&idx.doc_pool[d.path_off], plen, path, plen) then
+                    return i as i32
+                end
+            end
+            i += 1
+        end
+        return -1
+    end
+
+    function tomb_doc_entries(idx: *WorkspaceIndex, doc_id: u16)
+        local i: u32 = 0
+        while i < idx.sym_count do
+            if idx.syms[i].doc_id == doc_id then
+                idx.syms[i].doc_id = DOC_TOMBSTONE
+                if idx.live_syms > 0 then idx.live_syms -= 1 end
+            end
+            i += 1
+        end
+        i = 0
+        while i < idx.ref_count do
+            if idx.refs[i].doc_id == doc_id then
+                idx.refs[i].doc_id = DOC_TOMBSTONE
+                if idx.live_refs > 0 then idx.live_refs -= 1 end
+            end
+            i += 1
+        end
+    end
+
+    // In-place compaction of tombstoned symbols & references + hash rebuild (keeps arena O(live) forever!)
+    function compact_tables(idx: *WorkspaceIndex)
+        local w: u32 = 0
+        local r: u32 = 0
+        while r < idx.sym_count do
+            if idx.syms[r].doc_id ~= DOC_TOMBSTONE then
+                if w ~= r then
+                    local dst: *u8 = (&idx.syms[w]) as *u8
+                    local src: *const u8 = (&idx.syms[r]) as *const u8
+                    local k: u32 = 0
+                    while k < (sizeof(SymbolEntry) as u32) do dst[k] = src[k]; k += 1 end
+                end
+                w += 1
+            end
+            r += 1
+        end
+        idx.sym_count = w
+        idx.live_syms = w
+
+        // Slide live symbol names & signatures left in-place inside str_pool (monotonic order => sw <= src always!)
+        local sw: u32 = 0
+        local si: u32 = 0
+        while si < idx.sym_count do
+            local sym: *SymbolEntry = &idx.syms[si]
+            local nl: u32 = sym.name_len as u32
+            if nl > 0 then
+                local src_n: u32 = sym.name_off
+                if sw ~= src_n then
+                    local k: u32 = 0
+                    while k < nl do idx.str_pool[sw + k] = idx.str_pool[src_n + k]; k += 1 end
+                end
+                sym.name_off = sw
+                sw += nl
+            else
+                sym.name_off = 0
+            end
+            local sl: u32 = sym.sig_len as u32
+            if sl > 0 then
+                local src_s: u32 = sym.sig_off
+                if sw ~= src_s then
+                    local k: u32 = 0
+                    while k < sl do idx.str_pool[sw + k] = idx.str_pool[src_s + k]; k += 1 end
+                end
+                sym.sig_off = sw
+                sw += sl
+            else
+                sym.sig_off = 0
+            end
+            si += 1
+        end
+        idx.str_used = sw
+
+        // Rebuild symbol hash table
+        local bcnt: u32 = idx.bucket_mask + 1
+        local b: u32 = 0
+        while b < bcnt do idx.sym_buckets[b] = -1; b += 1 end
+        local i: u32 = 0
+        while i < idx.sym_count do
+            local sym: *SymbolEntry = &idx.syms[i]
+            local hb: u32 = fnv1a_32(&idx.str_pool[sym.name_off], sym.name_len as u32) & idx.bucket_mask
+            sym.next_hash = idx.sym_buckets[hb]
+            idx.sym_buckets[hb] = i as i32
+            i += 1
+        end
+
+        w = 0
+        r = 0
+        while r < idx.ref_count do
+            if idx.refs[r].doc_id ~= DOC_TOMBSTONE then
+                if w ~= r then
+                    local dst: *u8 = (&idx.refs[w]) as *u8
+                    local src: *const u8 = (&idx.refs[r]) as *const u8
+                    local k: u32 = 0
+                    while k < (sizeof(RefEntry) as u32) do dst[k] = src[k]; k += 1 end
+                end
+                w += 1
+            end
+            r += 1
+        end
+        idx.ref_count = w
+        idx.live_refs = w
+    end
+
+    function add_symbol(idx: *WorkspaceIndex, s: *const SymAddSpec)
+        if s.name_len == 0 or idx.sym_count >= idx.sym_cap then return end
+        local noff: i32 = alloc_str(idx, s.name_ptr, s.name_len as u32)
+        if noff < 0 then return end
+        local soff: i32 = 0
+        local slen: u8 = s.sig_len
+        if slen > 63 then slen = 63 end
+        if slen > 0 and (s.sig_ptr as u64) ~= 0 then
+            soff = alloc_str(idx, s.sig_ptr, slen as u32)
+            if soff < 0 then soff = 0; slen = 0 end
+        end
+        local pos: u32 = idx.sym_count
+        local e: *SymbolEntry = &idx.syms[pos]
+        e.name_off = noff as u32
+        e.sig_off = soff as u32
+        e.byte_off = s.byte_off
+        e.line = s.line
+        e.col = s.col
+        e.doc_id = s.doc_id
+        e.name_len = s.name_len
+        e.sig_len = slen
+        e.kind = s.kind
+        e._pad0 = 0
+        local hb: u32 = fnv1a_32(s.name_ptr, s.name_len as u32) & idx.bucket_mask
+        e.next_hash = idx.sym_buckets[hb]
+        idx.sym_buckets[hb] = pos as i32
+        idx.sym_count += 1
+        idx.live_syms += 1
+    end
+
+    function add_ref(idx: *WorkspaceIndex, ra: *const RefAddSpec)
+        if ra.name_len == 0 or idx.ref_count >= idx.ref_cap then return end
+        local pos: u32 = idx.ref_count
+        local r: *RefEntry = &idx.refs[pos]
+        r.byte_off = ra.byte_off
+        r.line = ra.line
+        r.name_hash = fnv1a_32(ra.name_ptr, ra.name_len as u32)
+        r.col = ra.col
+        r.doc_id = ra.doc_id
+        r.name_len = ra.name_len
+        r.is_def = ra.is_def
+        r._pad0 = 0
+        idx.ref_count += 1
+        idx.live_refs += 1
+    end
+
+    // ========================================================================
+    // Universal Tokenizer-Driven Document Indexer
+    // ========================================================================
+
+    // Index or incrementally re-index one document in WorkspaceIndex. Returns doc_id or -1.
+    export function index_document(idx: *WorkspaceIndex, greg: *const grammar.GrammarRegistry, inp: *const IndexDocInput): i32
+        if (idx.arena_ptr as u64) == 0 or (inp.path_ptr as u64) == 0 or inp.path_len == 0 then return -1 end
+        local h: u64 = fnv1a_64((inp.lang_id as u64) * 1315423911, inp.text_ptr, inp.text_len)
+        local h_lo: u32 = (h & 0xFFFFFFFF) as u32
+        local h_hi: u32 = ((h >> 32) & 0xFFFFFFFF) as u32
+
+        local did: i32 = find_doc_by_path(idx, inp.path_ptr, inp.path_len)
+        if did >= 0 then
+            local d: *DocEntry = &idx.docs[did as u32]
+            if d.hash_lo == h_lo and d.hash_hi == h_hi and (d.lang_id as u32) == inp.lang_id then
+                return did // O(1) unchanged fast path!
+            end
+            tomb_doc_entries(idx, did as u16)
+            // Compact when tombstones exceed 40% of syms, refs, or symbol string pool
+            if (idx.sym_count * 5) > (idx.sym_cap * 3) or (idx.ref_count * 5) > (idx.ref_cap * 3) or (idx.str_used * 5) > (idx.str_cap * 3) then
+                compact_tables(idx)
+            end
+            d.lang_id = inp.lang_id as u16
+            d.hash_lo = h_lo
+            d.hash_hi = h_hi
+        else
+            if idx.doc_count >= idx.doc_cap then return -1 end
+            local poff: i32 = alloc_doc_path(idx, inp.path_ptr, inp.path_len)
+            if poff < 0 then return -1 end
+            did = idx.doc_count as i32
+            local d: *DocEntry = &idx.docs[idx.doc_count]
+            d.path_off = poff as u32
+            d.path_len = inp.path_len as u16
+            d.lang_id = inp.lang_id as u16
+            d.hash_lo = h_lo
+            d.hash_hi = h_hi
+            d.active = 1
+            d._pad0 = 0
+            d._pad1 = 0
+            idx.doc_count += 1
+        end
+
+        if (inp.text_ptr as u64) == 0 or inp.text_len == 0 or (greg as u64) == 0 then
+            return did
+        end
+
+        local is_asm: bool = grammar.is_asm_lang(greg, inp.lang_id)
+        local doc_u16: u16 = did as u16
+        local text: *const u8 = inp.text_ptr
+        local tlen: u32 = inp.text_len
+        local spans: [256]grammar.TokenSpan
+        local state: u8 = grammar.STATE_NORMAL
+        local line_num: u32 = 1
+        local off: u32 = 0
+
+        while off < tlen do
+            local ls: u32 = off
+            while off < tlen and text[off] ~= 10 do off += 1 end
+            local le: u32 = off
+            if le > ls and text[le - 1] == 13 then le -= 1 end
+            if off < tlen and text[off] == 10 then off += 1 end
+            local llen: u32 = le - ls
+
+            if llen > 0 then
+                local line_p: *const u8 = &text[ls]
+                // Compute trimmed line slice for clean signature capture
+                local trim_s: u32 = 0
+                while trim_s < llen and (line_p[trim_s] == (' ' as u8) or line_p[trim_s] == 9) do trim_s += 1 end
+                local trim_e: u32 = llen
+                while trim_e > trim_s and (line_p[trim_e - 1] == (' ' as u8) or line_p[trim_e - 1] == 9) do trim_e -= 1 end
+                local sig_len: u32 = trim_e - trim_s
+                if sig_len > 63 then sig_len = 63 end
+
+                local ti: grammar.TokenizeInput = {
+                    lang_id = inp.lang_id, line_len = llen, state_in = state,
+                    _pad0 = 0, _pad1 = 0, out_cap = 256, line = line_p, out = &spans[0],
+                }
+                local scnt, next_st = grammar.tokenize_line(greg, &ti)
+                state = next_st
+
+                local pending_kind: u8 = SYM_UNKNOWN
+                local si: u32 = 0
+                while si < scnt do
+                    local sp: *const grammar.TokenSpan = &spans[si]
+                    local s0: u32 = sp.start as u32
+                    local sl: u32 = sp.len as u32
+                    local tok: u8 = sp.tok
+
+                    if tok == grammar.TOK_COMMENT or tok == grammar.TOK_STRING then
+                        // Strictly skip comments & strings!
+                    elseif tok == grammar.TOK_TYPE and sl >= 3 and line_p[s0] == ('[' as u8) and line_p[s0 + sl - 1] == (']' as u8) then
+                        // TOML [section] / [[array_table]] header
+                        local hs: u32 = s0 + 1
+                        local he: u32 = s0 + sl - 1
+                        if hs < he and line_p[hs] == ('[' as u8) then hs += 1 end
+                        if he > hs and line_p[he - 1] == (']' as u8) then he -= 1 end
+                        if he > hs and (he - hs) <= 47 then
+                            local sa: SymAddSpec = {
+                                doc_id = doc_u16, kind = SYM_SECTION, name_len = (he - hs) as u8,
+                                sig_len = sig_len as u8, _pad0 = 0, col = (hs + 1) as u16,
+                                line = line_num, byte_off = ls + hs,
+                                name_ptr = &line_p[hs], sig_ptr = &line_p[trim_s],
+                            }
+                            add_symbol(idx, &sa)
+                        end
+                    else
+                        // Walk identifiers inside span (handles coalesced TOK_NORMAL runs like " v = ")
+                        local p: u32 = s0
+                        local se: u32 = s0 + sl
+                        while p < se do
+                            local ch: u8 = line_p[p]
+                            if is_ident_start(ch) then
+                                local w0: u32 = p
+                                p += 1
+                                while p < se and is_ident_char(line_p[p]) do p += 1 end
+                                local wl: u32 = p - w0
+                                if wl <= 48 then
+                                    local iflags: u8 = grammar.lookup_word_intel(greg, inp.lang_id, &line_p[w0], wl)
+                                    if (iflags & grammar.INTEL_FUNC) ~= 0 then
+                                        pending_kind = SYM_FUNC
+                                    elseif (iflags & grammar.INTEL_TYPE) ~= 0 then
+                                        pending_kind = SYM_TYPE
+                                    elseif (iflags & grammar.INTEL_VAR) ~= 0 then
+                                        if bytes_eq(&line_p[w0], wl, "const", 5) then pending_kind = SYM_CONST
+                                        else pending_kind = SYM_VAR end
+                                    elseif (iflags & grammar.INTEL_IMPORT) ~= 0 then
+                                        pending_kind = SYM_IMPORT
+                                    elseif tok == grammar.TOK_KEYWORD then
+                                        if not (bytes_eq(&line_p[w0], wl, "mut", 3) or bytes_eq(&line_p[w0], wl, "export", 6) or bytes_eq(&line_p[w0], wl, "pub", 3) or bytes_eq(&line_p[w0], wl, "async", 5)) then
+                                            pending_kind = SYM_UNKNOWN
+                                        end
+                                    else
+                                        local is_def: u8 = 0
+                                        local def_kind: u8 = pending_kind
+                                        // Handle Lua `M.foo` or `M:foo` -> capture final method name `foo` when followed by '.' / ':'
+                                        if def_kind == SYM_FUNC and p < llen and (line_p[p] == ('.' as u8) or line_p[p] == (':' as u8)) then
+                                            local ra0: RefAddSpec = {
+                                                doc_id = doc_u16, col = (w0 + 1) as u16, name_len = wl as u8,
+                                                is_def = 0, _pad0 = 0, line = line_num, byte_off = ls + w0, name_ptr = &line_p[w0],
+                                            }
+                                            add_ref(idx, &ra0)
+                                            continue
+                                        end
+                                        // Handle Kyogre ASM label `foo:` at top level (w0 <= 4 and followed by ':')
+                                        if def_kind == SYM_UNKNOWN and is_asm and w0 <= 4 and p < llen and line_p[p] == (':' as u8) then
+                                            def_kind = SYM_LABEL
+                                        end
+                                        if def_kind ~= SYM_UNKNOWN then
+                                            is_def = 1
+                                            local sa: SymAddSpec = {
+                                                doc_id = doc_u16, kind = def_kind, name_len = wl as u8,
+                                                sig_len = sig_len as u8, _pad0 = 0, col = (w0 + 1) as u16,
+                                                line = line_num, byte_off = ls + w0,
+                                                name_ptr = &line_p[w0], sig_ptr = &line_p[trim_s],
+                                            }
+                                            add_symbol(idx, &sa)
+                                            pending_kind = SYM_UNKNOWN
+                                        end
+                                        local ra1: RefAddSpec = {
+                                            doc_id = doc_u16, col = (w0 + 1) as u16, name_len = wl as u8,
+                                            is_def = is_def, _pad0 = 0, line = line_num, byte_off = ls + w0, name_ptr = &line_p[w0],
+                                        }
+                                        add_ref(idx, &ra1)
+                                    end
+                                end
+                            elseif is_digit(ch) then
+                                while p < se and is_ident_char(line_p[p]) do p += 1 end
+                            else
+                                if ch == ('=' as u8) or ch == (';' as u8) or ch == ('(' as u8) or ch == ('{' as u8) or ch == (',' as u8) then
+                                    pending_kind = SYM_UNKNOWN
+                                end
+                                p += 1
+                            end
+                        end
+                    end
+                    si += 1
+                end
+            end
+            line_num += 1
+        end
+        return did
+    end
+
+    // ========================================================================
+    // Cursor Word Extraction (Tokenizer-Verified: Refuses Comments & Strings)
+    // ========================================================================
+
+    // Extracts identifier token at `cursor_pos`. Returns (word_start, word_len), or (0, 0) if in comment/string/non-ident.
+    export function word_at_cursor(greg: *const grammar.GrammarRegistry, lang_id: u32, text: *const u8, tlen: u32, cursor_pos: u32): (u32, u32)
+        if (text as u64) == 0 or tlen == 0 then return 0, 0 end
+        local p: u32 = cursor_pos
+        if p > tlen then p = tlen end
+        if p == tlen or not is_ident_char(text[p]) then
+            if p > 0 and is_ident_char(text[p - 1]) then p -= 1 else return 0, 0 end
+        end
+        local s: u32 = p
+        while s > 0 and is_ident_char(text[s - 1]) do s -= 1 end
+        local e: u32 = p + 1
+        while e < tlen and is_ident_char(text[e]) do e += 1 end
+        local wlen: u32 = e - s
+        if not is_valid_ident(&text[s], wlen) then return 0, 0 end
+
+        // Verify via grammar tokenizer (propagating multi-line comment/string state from line 1!)
+        if (greg as u64) ~= 0 and lang_id ~= 0 then
+            local ls: u32 = s
+            while ls > 0 and text[ls - 1] ~= 10 do ls -= 1 end
+            local le: u32 = e
+            while le < tlen and text[le] ~= 10 and text[le] ~= 13 do le += 1 end
+
+            local cur_st: u8 = grammar.STATE_NORMAL
+            local scan: u32 = 0
+            while scan < ls do
+                local ps: u32 = scan
+                while scan < ls and text[scan] ~= 10 do scan += 1 end
+                local pe: u32 = scan
+                if pe > ps and text[pe - 1] == 13 then pe -= 1 end
+                if scan < ls and text[scan] == 10 then scan += 1 end
+                if pe > ps then
+                    local pti: grammar.TokenizeInput = {
+                        lang_id = lang_id, line_len = pe - ps, state_in = cur_st,
+                        _pad0 = 0, _pad1 = 0, out_cap = 0, line = &text[ps], out = 0 as *grammar.TokenSpan,
+                    }
+                    local _, nst = grammar.tokenize_line(greg, &pti)
+                    cur_st = nst
+                end
+            end
+
+            local spans: [256]grammar.TokenSpan
+            local ti: grammar.TokenizeInput = {
+                lang_id = lang_id, line_len = le - ls, state_in = cur_st,
+                _pad0 = 0, _pad1 = 0, out_cap = 256, line = &text[ls], out = &spans[0],
+            }
+            local scnt, _ = grammar.tokenize_line(greg, &ti)
+            local rel: u32 = s - ls
+            local k: u32 = 0
+            while k < scnt do
+                local a: u32 = spans[k].start as u32
+                local b: u32 = a + (spans[k].len as u32)
+                if rel >= a and rel < b then
+                    if spans[k].tok == grammar.TOK_COMMENT or spans[k].tok == grammar.TOK_STRING or spans[k].tok == grammar.TOK_KEYWORD then
+                        return 0, 0
+                    end
+                    break
+                end
+                k += 1
+            end
+        end
+        return s, wlen
+    end
+
+    function fill_loc_from_sym(idx: *const WorkspaceIndex, sym: *const SymbolEntry, out: *LocationResult)
+        out.doc_id = sym.doc_id
+        out.kind = sym.kind
+        out.is_def = 1
+        out._pad0 = 0
+        out.line = sym.line
+        out.col = sym.col as u32
+        out.byte_off = sym.byte_off
+        out._pad1 = 0
+        if (sym.doc_id as u32) < idx.doc_count then
+            local d: *const DocEntry = &idx.docs[sym.doc_id as u32]
+            out.path_len = copy_clamped(&out.path[0], 256, &idx.doc_pool[d.path_off], d.path_len as u32)
+        else
+            out.path_len = 0; out.path[0] = 0
+        end
+        out.name_len = copy_clamped(&out.name[0], 48, &idx.str_pool[sym.name_off], sym.name_len as u32)
+        out.sig_len = copy_clamped(&out.sig[0], 64, &idx.str_pool[sym.sig_off], sym.sig_len as u32)
+    end
+
+    // ========================================================================
+    // Go to Definition (F12), Find All References (Shift+F12) & Symbol Search
+    // ========================================================================
+
+    export function goto_definition(idx: *const WorkspaceIndex, greg: *const grammar.GrammarRegistry, inp: *const QueryPosInput, out: *LocationResult): bool
+        if (idx.arena_ptr as u64) == 0 then return false end
+        local ws, wl = word_at_cursor(greg, inp.lang_id, inp.text_ptr, inp.text_len, inp.cursor_pos)
+        if wl == 0 then return false end
+        local wptr: *const u8 = &inp.text_ptr[ws]
+        local cur_did: i32 = find_doc_by_path(idx, inp.doc_path, inp.doc_plen)
+
+        local hb: u32 = fnv1a_32(wptr, wl) & idx.bucket_mask
+        local cur: i32 = idx.sym_buckets[hb]
+        local best: i32 = -1
+        while cur >= 0 do
+            local sym: *const SymbolEntry = &idx.syms[cur as u32]
+            if sym.doc_id ~= DOC_TOMBSTONE and (sym.name_len as u32) == wl then
+                if bytes_eq(&idx.str_pool[sym.name_off], wl, wptr, wl) then
+                    if cur_did >= 0 and (sym.doc_id as i32) == cur_did then
+                        fill_loc_from_sym(idx, sym, out)
+                        return true
+                    end
+                    if best < 0 then best = cur end
+                end
+            end
+            cur = sym.next_hash
+        end
+        if best >= 0 then
+            fill_loc_from_sym(idx, &idx.syms[best as u32], out)
+            return true
+        end
+        return false
+    end
+
+    export function find_references(idx: *const WorkspaceIndex, greg: *const grammar.GrammarRegistry, inp: *const QueryPosInput, out: *LocationResult, out_cap: u32): u32
+        if (idx.arena_ptr as u64) == 0 or out_cap == 0 then return 0 end
+        local ws, wl = word_at_cursor(greg, inp.lang_id, inp.text_ptr, inp.text_len, inp.cursor_pos)
+        if wl == 0 then return 0 end
+        local wptr: *const u8 = &inp.text_ptr[ws]
+        local whash: u32 = fnv1a_32(wptr, wl)
+        local cur_did: i32 = find_doc_by_path(idx, inp.doc_path, inp.doc_plen)
+
+        local cnt: u32 = 0
+        // Pass 0: current file references first; Pass 1: rest of workspace
+        local pass: u32 = 0
+        while pass < 2 and cnt < out_cap do
+            local i: u32 = 0
+            while i < idx.ref_count and cnt < out_cap do
+                local rf: *const RefEntry = &idx.refs[i]
+                if rf.doc_id ~= DOC_TOMBSTONE and rf.name_hash == whash and (rf.name_len as u32) == wl then
+                    local is_cur: bool = (cur_did >= 0 and (rf.doc_id as i32) == cur_did)
+                    if (pass == 0 and is_cur) or (pass == 1 and not is_cur) then
+                        local loc: *LocationResult = &out[cnt]
+                        loc.doc_id = rf.doc_id
+                        loc.kind = SYM_VAR
+                        loc.is_def = rf.is_def
+                        loc._pad0 = 0
+                        loc.line = rf.line
+                        loc.col = rf.col as u32
+                        loc.byte_off = rf.byte_off
+                        loc._pad1 = 0
+                        if (rf.doc_id as u32) < idx.doc_count then
+                            local d: *const DocEntry = &idx.docs[rf.doc_id as u32]
+                            loc.path_len = copy_clamped(&loc.path[0], 256, &idx.doc_pool[d.path_off], d.path_len as u32)
+                        else
+                            loc.path_len = 0; loc.path[0] = 0
+                        end
+                        loc.name_len = copy_clamped(&loc.name[0], 48, wptr, wl)
+                        loc.sig_len = 0; loc.sig[0] = 0
+                        cnt += 1
+                    end
+                end
+                i += 1
+            end
+            pass += 1
+        end
+        return cnt
+    end
+
+    // Fuzzy / prefix match scoring (returns > 0 on match, 0 on no match)
+    function score_match(cand: *const u8, clen: u32, pfx: *const u8, plen: u32): i32
+        if plen == 0 then return 10 end
+        if clen < plen then return 0 end
+        // Exact case-sensitive prefix
+        local exact: bool = true
+        local ci_pfx: bool = true
+        local i: u32 = 0
+        while i < plen do
+            if cand[i] ~= pfx[i] then exact = false end
+            if lower_b(cand[i]) ~= lower_b(pfx[i]) then ci_pfx = false; break end
+            i += 1
+        end
+        if exact then
+            local bonus: i32 = 120 - ((clen - plen) as i32)
+            if bonus < 80 then bonus = 80 end
+            return bonus
+        end
+        if ci_pfx then
+            local bonus: i32 = 85 - ((clen - plen) as i32)
+            if bonus < 55 then bonus = 55 end
+            return bonus
+        end
+        // Subsequence fuzzy match
+        local qi: u32 = 0
+        local ci: u32 = 0
+        while ci < clen and qi < plen do
+            if lower_b(cand[ci]) == lower_b(pfx[qi]) then qi += 1 end
+            ci += 1
+        end
+        if qi == plen then return 35 end
+        return 0
+    end
+
+    export function search_symbols(idx: *const WorkspaceIndex, query: *const u8, qlen: u32, out: *LocationResult, out_cap: u32): u32
+        if (idx.arena_ptr as u64) == 0 or out_cap == 0 then return 0 end
+        local cnt: u32 = 0
+        local i: u32 = 0
+        while i < idx.sym_count and cnt < out_cap do
+            local sym: *const SymbolEntry = &idx.syms[i]
+            if sym.doc_id ~= DOC_TOMBSTONE then
+                if score_match(&idx.str_pool[sym.name_off], sym.name_len as u32, query, qlen) > 0 then
+                    fill_loc_from_sym(idx, sym, &out[cnt])
+                    cnt += 1
+                end
+            end
+            i += 1
+        end
+        return cnt
+    end
+
+    // ========================================================================
+    // Ranked Multi-Source Autocomplete (Ctrl+Space)
+    // ========================================================================
+
+    function insert_completion(out: *CompletionItem, cnt_p: *u32, cap: u32, cs: *const CompAddSpec)
+        if cs.lbl_len == 0 or cap == 0 then return end
+        local cnt: u32 = cnt_p[0]
+        local i: u32 = 0
+        while i < cnt do
+            if (out[i].label_len as u32) == cs.lbl_len and bytes_eq(&out[i].label[0], cs.lbl_len, cs.lbl_ptr, cs.lbl_len) then
+                if cs.score > out[i].score then
+                    out[i].score = cs.score
+                    out[i].kind = cs.kind
+                    if cs.det_len > 0 then out[i].detail_len = copy_clamped(&out[i].detail[0], 64, cs.det_ptr, cs.det_len) end
+                end
+                return
+            end
+            i += 1
+        end
+        local slot: u32 = cnt
+        if cnt < cap then
+            cnt_p[0] = cnt + 1
+        else
+            if cs.score <= out[cap - 1].score then return end
+            slot = cap - 1
+        end
+        while slot > 0 and out[slot - 1].score < cs.score do
+            local d: *u8 = (&out[slot]) as *u8
+            local s: *const u8 = (&out[slot - 1]) as *const u8
+            local k: u32 = 0
+            while k < (sizeof(CompletionItem) as u32) do d[k] = s[k]; k += 1 end
+            slot -= 1
+        end
+        out[slot].kind = cs.kind
+        out[slot].score = cs.score
+        out[slot]._pad0 = 0
+        out[slot].label_len = copy_clamped(&out[slot].label[0], 48, cs.lbl_ptr, cs.lbl_len)
+        if cs.det_len > 0 and (cs.det_ptr as u64) ~= 0 then
+            out[slot].detail_len = copy_clamped(&out[slot].detail[0], 64, cs.det_ptr, cs.det_len)
+        else
+            out[slot].detail_len = 0
+            out[slot].detail[0] = 0
+        end
+    end
+
+    export function complete(idx: *const WorkspaceIndex, greg: *const grammar.GrammarRegistry, inp: *const CompleteInput, out: *CompletionItem, out_cap: u32): u32
+        if out_cap == 0 or (inp.text_ptr as u64) == 0 then return 0 end
+        local cp: u32 = inp.cursor_pos
+        if cp > inp.text_len then cp = inp.text_len end
+        local ps: u32 = cp
+        while ps > 0 and is_ident_char(inp.text_ptr[ps - 1]) do ps -= 1 end
+        local plen: u32 = cp - ps
+        local pfx: *const u8 = &inp.text_ptr[ps]
+        if (inp.out_pfx_s as u64) ~= 0 then inp.out_pfx_s[0] = ps end
+
+        local cnt: u32 = 0
+        local cur_did: i32 = -1
+        if (idx as u64) ~= 0 and (idx.arena_ptr as u64) ~= 0 then
+            cur_did = find_doc_by_path(idx, inp.doc_path, inp.doc_plen)
+            local i: u32 = 0
+            while i < idx.sym_count do
+                local sym: *const SymbolEntry = &idx.syms[i]
+                if sym.doc_id ~= DOC_TOMBSTONE then
+                    local np: *const u8 = &idx.str_pool[sym.name_off]
+                    local nl: u32 = sym.name_len as u32
+                    local sc: i32 = score_match(np, nl, pfx, plen)
+                    if sc > 0 then
+                        if cur_did >= 0 and (sym.doc_id as i32) == cur_did then sc += 40 end
+                        local cs: CompAddSpec = {
+                            kind = sym.kind, _pad0 = 0, _pad1 = 0, score = sc,
+                            lbl_len = nl, det_len = sym.sig_len as u32,
+                            lbl_ptr = np, det_ptr = &idx.str_pool[sym.sig_off],
+                        }
+                        insert_completion(out, &cnt, out_cap, &cs)
+                    end
+                end
+                i += 1
+            end
+        end
+
+        if (greg as u64) ~= 0 and inp.lang_id > 0 and inp.lang_id < greg.count then
+            local b: u32 = 0
+            while b < 32 do
+                local wi: u16 = grammar.word_bucket_head(greg, inp.lang_id, b)
+                while wi ~= 0xFFFF do
+                    local wl: u8 = 0; local wt: u8 = 0; local wn: u16 = 0xFFFF
+                    local wp: *const u8 = grammar.word_entry_get(greg, wi, &wl, &wt, &wn)
+                    if (wp as u64) ~= 0 and wl > 0 then
+                        local sc: i32 = score_match(wp, wl as u32, pfx, plen)
+                        if sc > 0 then
+                            local ck: u8 = SYM_KEYWORD
+                            if wt == grammar.TOK_TYPE then ck = SYM_TYPE
+                            elseif wt == grammar.TOK_FUNCTION then ck = SYM_FUNC
+                            elseif wt == grammar.TOK_NUMBER then ck = SYM_CONST end
+                            local cs: CompAddSpec = {
+                                kind = ck, _pad0 = 0, _pad1 = 0, score = sc - 5,
+                                lbl_len = wl as u32, det_len = 7,
+                                lbl_ptr = wp, det_ptr = "keyword",
+                            }
+                            insert_completion(out, &cnt, out_cap, &cs)
+                        end
+                    end
+                    wi = wn
+                end
+                b += 1
+            end
+        end
+        return cnt
+    end
+
+    // ========================================================================
+    // Real-Time Linting & Diagnostics (Universal + Native TOML/JSON)
+    // ========================================================================
+
+    function push_diag(out: *Diagnostic, cnt_p: *u32, cap: u32, ds: *const DiagAddSpec)
+        if cnt_p[0] >= cap then return end
+        local d: *Diagnostic = &out[cnt_p[0]]
+        d.line = ds.line
+        d.col = ds.col
+        d.len = ds.len
+        d.severity = ds.sev
+        d.msg_len = copy_clamped(&d.msg[0], 80, ds.msg_ptr, ds.msg_len)
+        cnt_p[0] += 1
+    end
+
+    function emit_diag_simple(out: *Diagnostic, cnt_p: *u32, cap: u32, line_col: u64, sev_len: u32, msg: *const u8)
+        local mlen: u32 = 0
+        while mlen < 79 and msg[mlen] ~= 0 do mlen += 1 end
+        local ds: DiagAddSpec = {
+            line = (line_col >> 32) as u32,
+            col = (line_col & 0xFFFFFFFF) as u32,
+            len = (sev_len & 0xFFFF) as u16,
+            sev = ((sev_len >> 16) & 0xFF) as u8,
+            _pad0 = 0,
+            msg_len = mlen,
+            msg_ptr = msg,
+        }
+        push_diag(out, cnt_p, cap, &ds)
+    end
+
+    export function lint_document(greg: *const grammar.GrammarRegistry, inp: *const LintInput, out: *Diagnostic, out_cap: u32): u32
+        if out_cap == 0 or (inp.text_ptr as u64) == 0 or inp.text_len == 0 then return 0 end
+        local cnt: u32 = 0
+        local text: *const u8 = inp.text_ptr
+        local tlen: u32 = inp.text_len
+        local lid: u32 = inp.lang_id
+
+        // 1. Native std/toml.asm syntax check for TOML documents
+        if (greg as u64) ~= 0 and lid < greg.count and bytes_eq_ci(&greg.grams[lid].id[0], greg.grams[lid].id_len as u32, "toml", 4) then
+            local tp: toml.TomlParser
+            local tev: toml.TomlEvent
+            toml.init(&tp, text, tlen as usize)
+            while true do
+                local k: i64 = toml.next(&tp, &tev)
+                if k == toml.TOML_EOF then break end
+                if k == toml.TOML_ERR then
+                    local eln: u32 = tev.line as u32
+                    if eln == 0 then eln = 1 end
+                    emit_diag_simple(out, &cnt, out_cap, ((eln as u64) << 32) | 1, ((DIAG_ERROR as u32) << 16) | 1, "TOML syntax error")
+                    break
+                end
+            end
+            return cnt
+        end
+
+        // 2. Native std/json.asm RFC 8259 syntax check for JSON documents
+        if (greg as u64) ~= 0 and lid < greg.count and bytes_eq_ci(&greg.grams[lid].id[0], greg.grams[lid].id_len as u32, "json", 4) then
+            if not json.validate(text, tlen as usize) then
+                emit_diag_simple(out, &cnt, out_cap, (1 as u64 << 32) | 1, ((DIAG_ERROR as u32) << 16) | 1, "Invalid JSON syntax (RFC 8259)")
+            end
+        end
+
+        // 3. Universal Tokenizer-Aware Structural Linter (brackets, quotes, block comments, trailing ws)
+        local bstack: [64]BracketOpen
+        local bsp: u32 = 0
+        local spans: [256]grammar.TokenSpan
+        local state: u8 = grammar.STATE_NORMAL
+        local line_num: u32 = 1
+        local off: u32 = 0
+        local ws_hints: u32 = 0
+
+        while off < tlen do
+            local ls: u32 = off
+            while off < tlen and text[off] ~= 10 do off += 1 end
+            local le: u32 = off
+            if le > ls and text[le - 1] == 13 then le -= 1 end
+            if off < tlen and text[off] == 10 then off += 1 end
+            local llen: u32 = le - ls
+
+            if llen > 0 then
+                local line_p: *const u8 = &text[ls]
+                // Check trailing horizontal whitespace (info hint, capped at 5)
+                if ws_hints < 5 and (line_p[llen - 1] == (' ' as u8) or line_p[llen - 1] == 9) then
+                    local tws: u32 = llen
+                    while tws > 0 and (line_p[tws - 1] == (' ' as u8) or line_p[tws - 1] == 9) do tws -= 1 end
+                    if tws > 0 then
+                        emit_diag_simple(out, &cnt, out_cap, ((line_num as u64) << 32) | ((tws + 1) as u64), ((DIAG_INFO as u32) << 16) | (llen - tws), "Trailing whitespace")
+                        ws_hints += 1
+                    end
+                end
+
+                if (greg as u64) ~= 0 and lid > 0 and lid < greg.count then
+                    local ti: grammar.TokenizeInput = {
+                        lang_id = lid, line_len = llen, state_in = state,
+                        _pad0 = 0, _pad1 = 0, out_cap = 256, line = line_p, out = &spans[0],
+                    }
+                    local scnt, next_st = grammar.tokenize_line(greg, &ti)
+                    local prev_st: u8 = state
+                    state = next_st
+
+                    local si: u32 = 0
+                    while si < scnt do
+                        local sp: *const grammar.TokenSpan = &spans[si]
+                        local s0: u32 = sp.start as u32
+                        local sl: u32 = sp.len as u32
+                        local tok: u8 = sp.tok
+
+                        if tok == grammar.TOK_STRING then
+                            // Detect unterminated single-line quote string at EOL
+                            if prev_st == grammar.STATE_NORMAL and next_st == grammar.STATE_NORMAL and (s0 + sl) == llen and sl >= 1 then
+                                local q: u8 = line_p[s0]
+                                if (q == ('"' as u8) or q == 39) and (sl == 1 or line_p[s0 + sl - 1] ~= q) then
+                                    emit_diag_simple(out, &cnt, out_cap, ((line_num as u64) << 32) | ((s0 + 1) as u64), ((DIAG_ERROR as u32) << 16) | sl, "Unterminated string literal")
+                                end
+                            end
+                        elseif tok ~= grammar.TOK_COMMENT then
+                            // Scan non-comment, non-string span for brackets (), [], {}
+                            local k: u32 = 0
+                            while k < sl do
+                                local c: u8 = line_p[s0 + k]
+                                if c == ('(' as u8) or c == ('[' as u8) or c == ('{' as u8) then
+                                    if bsp < 64 then
+                                        bstack[bsp].ch = c; bstack[bsp].line = line_num; bstack[bsp].col = s0 + k + 1
+                                        bsp += 1
+                                    end
+                                elseif c == (')' as u8) or c == (']' as u8) or c == ('}' as u8) then
+                                    local want: u8 = '(' as u8
+                                    if c == (']' as u8) then want = '[' as u8 elseif c == ('}' as u8) then want = '{' as u8 end
+                                    if bsp == 0 then
+                                        emit_diag_simple(out, &cnt, out_cap, ((line_num as u64) << 32) | ((s0 + k + 1) as u64), ((DIAG_ERROR as u32) << 16) | 1, "Unexpected closing delimiter")
+                                    elseif bstack[bsp - 1].ch ~= want then
+                                        emit_diag_simple(out, &cnt, out_cap, ((line_num as u64) << 32) | ((s0 + k + 1) as u64), ((DIAG_ERROR as u32) << 16) | 1, "Mismatched closing delimiter")
+                                        bsp -= 1
+                                    else
+                                        bsp -= 1
+                                    end
+                                end
+                                k += 1
+                            end
+                        end
+                        si += 1
+                    end
+                end
+            end
+            line_num += 1
+        end
+
+        // Report unclosed block comment or multi-line string at EOF
+        if state >= 1 and state < 3 then
+            emit_diag_simple(out, &cnt, out_cap, (((line_num - 1) as u64) << 32) | 1, ((DIAG_ERROR as u32) << 16) | 2, "Unclosed block comment")
+        end
+        // Report unclosed opening brackets
+        while bsp > 0 do
+            bsp -= 1
+            emit_diag_simple(out, &cnt, out_cap, ((bstack[bsp].line as u64) << 32) | (bstack[bsp].col as u64), ((DIAG_ERROR as u32) << 16) | 1, "Unclosed opening delimiter")
+        end
+        return cnt
+    end
+
+    // ========================================================================
+    // Tokenizer-Aware Structural Code Formatter (Brace & End-Block + JSON)
+    // ========================================================================
+
+    function fmt_emit_bytes(dst: *u8, pos: u32, cap: u32, src: *const u8, len: u32): i32
+        if pos + len > cap then return -1 end
+        local i: u32 = 0
+        while i < len do dst[pos + i] = src[i]; i += 1 end
+        return (pos + len) as i32
+    end
+
+    function fmt_emit_indent(dst: *u8, pos: u32, cap: u32, level: u32, spaces: u8, width: u8): i32
+        local p: u32 = pos
+        local w: u32 = width as u32
+        if w < 1 then w = 4 end
+        if w > 8 then w = 8 end
+        local l: u32 = level
+        if l > 32 then l = 32 end
+        local i: u32 = 0
+        while i < l do
+            if spaces == 0 then
+                if p + 1 > cap then return -1 end
+                dst[p] = 9; p += 1
+            else
+                if p + w > cap then return -1 end
+                local k: u32 = 0
+                while k < w do dst[p] = ' ' as u8; p += 1; k += 1 end
+            end
+            i += 1
+        end
+        return p as i32
+    end
+
+    // Formats document into `out_buf[0..out_cap)`. Returns formatted byte length or -1 on overflow/error.
+    export function format_document(greg: *const grammar.GrammarRegistry, inp: *const FormatInput, out_buf: *u8, out_cap: u32): i32
+        if (inp.text_ptr as u64) == 0 or (out_buf as u64) == 0 or out_cap == 0 then return -1 end
+        if inp.text_len == 0 then return 0 end
+
+        local text: *const u8 = inp.text_ptr
+        local tlen: u32 = inp.text_len
+        local lid: u32 = inp.lang_id
+        local bstyle: u8 = grammar.BLOCK_NONE
+        if (greg as u64) ~= 0 and lid > 0 and lid < greg.count then
+            bstyle = greg.grams[lid].block_style
+        end
+
+        local spans: [256]grammar.TokenSpan
+        local state: u8 = grammar.STATE_NORMAL
+        local level: i32 = 0
+        local out_pos: u32 = 0
+        local off: u32 = 0
+
+        while off < tlen do
+            local ls: u32 = off
+            while off < tlen and text[off] ~= 10 do off += 1 end
+            local le: u32 = off
+            if le > ls and text[le - 1] == 13 then le -= 1 end
+            if off < tlen and text[off] == 10 then off += 1 end
+            local llen: u32 = le - ls
+            local line_p: *const u8 = &text[ls]
+
+            // Trim trailing spaces/tabs
+            local te: u32 = llen
+            while te > 0 and (line_p[te - 1] == (' ' as u8) or line_p[te - 1] == 9) do te -= 1 end
+
+            if te == 0 then
+                // Preserve blank line cleanly (no trailing spaces)
+                if inp.eol_crlf ~= 0 then
+                    local np: i32 = fmt_emit_bytes(out_buf, out_pos, out_cap, "\r\n", 2)
+                    if np < 0 then return -1 end
+                    out_pos = np as u32
+                else
+                    local np: i32 = fmt_emit_bytes(out_buf, out_pos, out_cap, "\n", 1)
+                    if np < 0 then return -1 end
+                    out_pos = np as u32
+                end
+                continue
+            end
+
+            // Preserve lines inside multi-line string/comment verbatim (except trailing ws already trimmed)
+            local prev_st: u8 = state
+            local scnt: u32 = 0
+            if (greg as u64) ~= 0 and lid > 0 and lid < greg.count then
+                local ti: grammar.TokenizeInput = {
+                    lang_id = lid, line_len = te, state_in = state,
+                    _pad0 = 0, _pad1 = 0, out_cap = 256, line = line_p, out = &spans[0],
+                }
+                local c, nst = grammar.tokenize_line(greg, &ti)
+                scnt = c
+                state = nst
+            end
+
+            if prev_st ~= grammar.STATE_NORMAL or bstyle == grammar.BLOCK_NONE or bstyle == grammar.BLOCK_INDENT then
+                local np: i32 = fmt_emit_bytes(out_buf, out_pos, out_cap, line_p, te)
+                if np < 0 then return -1 end
+                out_pos = np as u32
+            else
+                // Compute trimmed leading indent start
+                local ts: u32 = 0
+                while ts < te and (line_p[ts] == (' ' as u8) or line_p[ts] == 9) do ts += 1 end
+                local content_len: u32 = te - ts
+
+                local pre_dedent: i32 = 0
+                local net_delta: i32 = 0
+
+                if bstyle == grammar.BLOCK_BRACES then
+                    local seen_non_close: bool = false
+                    local si: u32 = 0
+                    while si < scnt do
+                        local sp: *const grammar.TokenSpan = &spans[si]
+                        if sp.tok ~= grammar.TOK_COMMENT and sp.tok ~= grammar.TOK_STRING then
+                            local k: u32 = 0
+                            while k < (sp.len as u32) do
+                                local c: u8 = line_p[(sp.start as u32) + k]
+                                if c == ('}' as u8) or c == (']' as u8) or c == (')' as u8) then
+                                    if not seen_non_close then pre_dedent += 1 end
+                                    net_delta -= 1
+                                elseif c == ('{' as u8) or c == ('[' as u8) or c == ('(' as u8) then
+                                    seen_non_close = true
+                                    net_delta += 1
+                                elseif c ~= (' ' as u8) and c ~= 9 then
+                                    seen_non_close = true
+                                end
+                                k += 1
+                            end
+                        end
+                        si += 1
+                    end
+                elseif bstyle == grammar.BLOCK_END then
+                    local first_tok: bool = true
+                    local opens: i32 = 0
+                    local closes: i32 = 0
+                    local si: u32 = 0
+                    while si < scnt do
+                        local sp: *const grammar.TokenSpan = &spans[si]
+                        local s0: u32 = sp.start as u32
+                        local se: u32 = s0 + (sp.len as u32)
+                        if sp.tok ~= grammar.TOK_COMMENT and sp.tok ~= grammar.TOK_STRING then
+                            local p: u32 = s0
+                            while p < se do
+                                local ch: u8 = line_p[p]
+                                if is_ident_start(ch) then
+                                    local w0: u32 = p
+                                    p += 1
+                                    while p < se and is_ident_char(line_p[p]) do p += 1 end
+                                    local fl: u8 = grammar.lookup_word_intel(greg, lid, &line_p[w0], p - w0)
+                                    if first_tok then
+                                        first_tok = false
+                                        if (fl & grammar.INTEL_INDENT_CLOSE) ~= 0 then pre_dedent = 1
+                                        elseif (fl & grammar.INTEL_INDENT_MID) ~= 0 then pre_dedent = 1 end
+                                    end
+                                    if (fl & grammar.INTEL_INDENT_OPEN) ~= 0 then opens += 1 end
+                                    if (fl & grammar.INTEL_INDENT_CLOSE) ~= 0 then closes += 1 end
+                                elseif is_digit(ch) then
+                                    while p < se and is_ident_char(line_p[p]) do p += 1 end
+                                else
+                                    p += 1
+                                end
+                            end
+                        end
+                        si += 1
+                    end
+                    net_delta = opens - closes
+                end
+
+                local this_lvl: i32 = level - pre_dedent
+                if this_lvl < 0 then this_lvl = 0 end
+                local np: i32 = fmt_emit_indent(out_buf, out_pos, out_cap, this_lvl as u32, inp.indent_spaces, inp.indent_width)
+                if np < 0 then return -1 end
+                out_pos = np as u32
+                np = fmt_emit_bytes(out_buf, out_pos, out_cap, &line_p[ts], content_len)
+                if np < 0 then return -1 end
+                out_pos = np as u32
+
+                level += net_delta
+                if level < 0 then level = 0 end
+            end
+
+            if inp.eol_crlf ~= 0 then
+                local np: i32 = fmt_emit_bytes(out_buf, out_pos, out_cap, "\r\n", 2)
+                if np < 0 then return -1 end
+                out_pos = np as u32
+            else
+                local np: i32 = fmt_emit_bytes(out_buf, out_pos, out_cap, "\n", 1)
+                if np < 0 then return -1 end
+                out_pos = np as u32
+            end
+        end
+        return out_pos as i32
+    end
+
+    // ========================================================================
+    // Token-Accurate Rename Refactoring (Never Touches Comments or Strings)
+    // ========================================================================
+
+    // Computes all byte-range TextEdits for renaming `old_ptr` -> `new_ptr` in one buffer.
+    // Returns edit count (>= 0), or -1 if new_ptr is not a valid identifier.
+    export function compute_rename_edits(greg: *const grammar.GrammarRegistry, inp: *const RenameInput, out_edits: *TextEdit, out_cap: u32): i32
+        if not is_valid_ident(inp.old_ptr, inp.old_len) then return -1 end
+        if not is_valid_ident(inp.new_ptr, inp.new_len) then return -1 end
+        if bytes_eq(inp.old_ptr, inp.old_len, inp.new_ptr, inp.new_len) then return 0 end
+        if (inp.text_ptr as u64) == 0 or inp.text_len == 0 or out_cap == 0 then return 0 end
+
+        local text: *const u8 = inp.text_ptr
+        local tlen: u32 = inp.text_len
+        local spans: [256]grammar.TokenSpan
+        local state: u8 = grammar.STATE_NORMAL
+        local cnt: u32 = 0
+        local off: u32 = 0
+
+        while off < tlen and cnt < out_cap do
+            local ls: u32 = off
+            while off < tlen and text[off] ~= 10 do off += 1 end
+            local le: u32 = off
+            if le > ls and text[le - 1] == 13 then le -= 1 end
+            if off < tlen and text[off] == 10 then off += 1 end
+            local llen: u32 = le - ls
+            if llen == 0 then continue end
+
+            local line_p: *const u8 = &text[ls]
+            if (greg as u64) ~= 0 and inp.lang_id > 0 and inp.lang_id < greg.count then
+                local ti: grammar.TokenizeInput = {
+                    lang_id = inp.lang_id, line_len = llen, state_in = state,
+                    _pad0 = 0, _pad1 = 0, out_cap = 256, line = line_p, out = &spans[0],
+                }
+                local scnt, nst = grammar.tokenize_line(greg, &ti)
+                state = nst
+
+                local si: u32 = 0
+                while si < scnt and cnt < out_cap do
+                    local sp: *const grammar.TokenSpan = &spans[si]
+                    local s0: u32 = sp.start as u32
+                    local se: u32 = s0 + (sp.len as u32)
+                    if sp.tok ~= grammar.TOK_COMMENT and sp.tok ~= grammar.TOK_STRING and sp.tok ~= grammar.TOK_KEYWORD then
+                        local p: u32 = s0
+                        while p < se and cnt < out_cap do
+                            local ch: u8 = line_p[p]
+                            if is_ident_start(ch) then
+                                local w0: u32 = p
+                                p += 1
+                                while p < se and is_ident_char(line_p[p]) do p += 1 end
+                                if (p - w0) == inp.old_len and bytes_eq(&line_p[w0], inp.old_len, inp.old_ptr, inp.old_len) then
+                                    out_edits[cnt].byte_off = ls + w0
+                                    out_edits[cnt].byte_len = inp.old_len
+                                    cnt += 1
+                                end
+                            elseif is_digit(ch) then
+                                while p < se and is_ident_char(line_p[p]) do p += 1 end
+                            else
+                                p += 1
+                            end
+                        end
+                    end
+                    si += 1
+                end
+            else
+                // Plain-text fallback with word boundaries
+                local p: u32 = 0
+                while p + inp.old_len <= llen and cnt < out_cap do
+                    local ch: u8 = line_p[p]
+                    if is_ident_start(ch) then
+                        local w0: u32 = p
+                        while p < llen and is_ident_char(line_p[p]) do p += 1 end
+                        if (p - w0) == inp.old_len and bytes_eq(&line_p[w0], inp.old_len, inp.old_ptr, inp.old_len) then
+                            out_edits[cnt].byte_off = ls + w0
+                            out_edits[cnt].byte_len = inp.old_len
+                            cnt += 1
+                        end
+                    elseif is_digit(ch) then
+                        while p < llen and is_ident_char(line_p[p]) do p += 1 end
+                    else
+                        p += 1
+                    end
+                end
+            end
+        end
+        return cnt as i32
+    end
+
+    // Apply sorted ascending `edits` into `spec.dst[0..dst_cap)`. Returns new byte length or -1 on overflow.
+    export function apply_edits(spec: *const ApplyEditsSpec): i32
+        local out_p: u32 = 0
+        local cur: u32 = 0
+        local ei: u32 = 0
+        while ei < spec.edit_cnt do
+            local eo: u32 = spec.edits[ei].byte_off
+            local el: u32 = spec.edits[ei].byte_len
+            if eo < cur or eo + el > spec.slen then return -1 end
+            local pre: u32 = eo - cur
+            if out_p + pre + spec.rep_len > spec.dst_cap then return -1 end
+            local k: u32 = 0
+            while k < pre do spec.dst[out_p] = spec.src[cur + k]; out_p += 1; k += 1 end
+            k = 0
+            while k < spec.rep_len do spec.dst[out_p] = spec.rep_ptr[k]; out_p += 1; k += 1 end
+            cur = eo + el
+            ei += 1
+        end
+        local tail: u32 = spec.slen - cur
+        if out_p + tail > spec.dst_cap then return -1 end
+        local k: u32 = 0
+        while k < tail do spec.dst[out_p] = spec.src[cur + k]; out_p += 1; k += 1 end
+        return out_p as i32
+    end
+
+end

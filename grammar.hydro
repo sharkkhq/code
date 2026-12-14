@@ -114,11 +114,29 @@ struct StringRule
     close:     [8]u8
 end
 
+// Code intelligence block-structure styles (from optional [intel] section)
+export const BLOCK_NONE: u8   = 0
+export const BLOCK_BRACES: u8 = 1
+export const BLOCK_END: u8    = 2
+export const BLOCK_INDENT: u8 = 3
+
+// Code intelligence word-role bitflags stored on WordEntry
+export const INTEL_FUNC: u8         = 1 << 0
+export const INTEL_TYPE: u8         = 1 << 1
+export const INTEL_VAR: u8          = 1 << 2
+export const INTEL_IMPORT: u8       = 1 << 3
+export const INTEL_INDENT_OPEN: u8  = 1 << 4
+export const INTEL_INDENT_CLOSE: u8 = 1 << 5
+export const INTEL_INDENT_MID: u8   = 1 << 6
+
 struct WordEntry
-    off:  u32
-    len:  u8
-    tok:  u8
-    next: u16   // 0xFFFF = end of chain
+    off:         u32
+    len:         u8
+    tok:         u8
+    intel_flags: u8
+    _pad_w:      u8
+    next:        u16   // 0xFFFF = end of chain
+    _pad_w2:     u16
 end
 
 struct ExtEntry
@@ -153,7 +171,7 @@ export struct GrammarDef
     str_cnt:       u8
     ident_ex_len:  u8
     is_textmate:   u8
-    _pad0:         u8
+    block_style:   u8   // BLOCK_NONE | BLOCK_BRACES | BLOCK_END | BLOCK_INDENT
     rule_start:    u16
     rule_count:    u16
     id:            [24]u8
@@ -351,8 +369,24 @@ region text
 
     function add_word(reg: *GrammarRegistry, gram: *GrammarDef, w: *const u8, wlen: u32, tok: u8)
         if wlen == 0 or wlen > 63 then return end
-        if reg.word_count >= MAX_WORDS or reg.word_used + wlen > WORD_POOL_CAP then return end
         local b: u32 = hash_word(w, wlen, gram.case_sens)
+        // If already present in this grammar, update tok (preserving intel_flags)
+        local cur: u16 = gram.word_buckets[b]
+        while cur ~= 0xFFFF do
+            local e: *WordEntry = &reg.words[cur as u32]
+            if (e.len as u32) == wlen then
+                local wp: *const u8 = &reg.word_pool[e.off]
+                local eq: bool = false
+                if gram.case_sens ~= 0 then eq = str_eq(wp, wlen as u64, w, wlen as u64)
+                else eq = str_eq_ci(wp, wlen as u64, w, wlen as u64) end
+                if eq then
+                    if tok ~= TOK_NORMAL then e.tok = tok end
+                    return
+                end
+            end
+            cur = e.next
+        end
+        if reg.word_count >= MAX_WORDS or reg.word_used + wlen > WORD_POOL_CAP then return end
         local off: u32 = reg.word_used
         local i: u32 = 0
         while i < wlen do
@@ -364,9 +398,76 @@ region text
         reg.words[idx].off = off
         reg.words[idx].len = wlen as u8
         reg.words[idx].tok = tok
+        reg.words[idx].intel_flags = 0
+        reg.words[idx]._pad_w = 0
         reg.words[idx].next = gram.word_buckets[b]
+        reg.words[idx]._pad_w2 = 0
         gram.word_buckets[b] = idx as u16
         reg.word_count += 1
+    end
+
+    function add_word_intel_flag(reg: *GrammarRegistry, gram: *GrammarDef, w: *const u8, wlen: u32, flag: u8)
+        if wlen == 0 or wlen > 63 or flag == 0 then return end
+        local b: u32 = hash_word(w, wlen, gram.case_sens)
+        local cur: u16 = gram.word_buckets[b]
+        while cur ~= 0xFFFF do
+            local e: *WordEntry = &reg.words[cur as u32]
+            if (e.len as u32) == wlen then
+                local wp: *const u8 = &reg.word_pool[e.off]
+                local eq: bool = false
+                if gram.case_sens ~= 0 then eq = str_eq(wp, wlen as u64, w, wlen as u64)
+                else eq = str_eq_ci(wp, wlen as u64, w, wlen as u64) end
+                if eq then
+                    e.intel_flags |= flag
+                    return
+                end
+            end
+            cur = e.next
+        end
+        // Not yet in word table: insert with TOK_NORMAL + intel_flags
+        add_word(reg, gram, w, wlen, TOK_NORMAL)
+        cur = gram.word_buckets[b]
+        if cur ~= 0xFFFF then
+            reg.words[cur as u32].intel_flags |= flag
+        end
+    end
+
+    export function lookup_word_intel(reg: *const GrammarRegistry, lang_id: u32, w: *const u8, wlen: u32): u8
+        if lang_id == 0 or lang_id >= reg.count or wlen == 0 or wlen > 63 then return 0 end
+        local gram: *const GrammarDef = &reg.grams[lang_id]
+        local b: u32 = hash_word(w, wlen, gram.case_sens)
+        local cur: u16 = gram.word_buckets[b]
+        while cur ~= 0xFFFF do
+            local e: *const WordEntry = &reg.words[cur as u32]
+            if (e.len as u32) == wlen then
+                local wp: *const u8 = &reg.word_pool[e.off]
+                if gram.case_sens ~= 0 then
+                    if str_eq(wp, wlen as u64, w, wlen as u64) then return e.intel_flags end
+                else
+                    if str_eq_ci(wp, wlen as u64, w, wlen as u64) then return e.intel_flags end
+                end
+            end
+            cur = e.next
+        end
+        return 0
+    end
+
+    // Enumerate words in a grammar for autocomplete (returns word ptr, len, tok, or (null, 0, 0) when done)
+    export function word_bucket_head(reg: *const GrammarRegistry, lang_id: u32, bucket: u32): u16
+        if lang_id >= reg.count or bucket >= WORD_BUCKETS then return 0xFFFF end
+        return reg.grams[lang_id].word_buckets[bucket]
+    end
+
+    export function word_entry_get(reg: *const GrammarRegistry, idx: u16, out_len: *u8, out_tok: *u8, out_next: *u16): *const u8
+        if (idx as u32) >= reg.word_count then
+            out_len[0] = 0; out_tok[0] = 0; out_next[0] = 0xFFFF
+            return 0 as *const u8
+        end
+        local e: *const WordEntry = &reg.words[idx as u32]
+        out_len[0] = e.len
+        out_tok[0] = e.tok
+        out_next[0] = e.next
+        return &reg.word_pool[e.off]
     end
 
     function lookup_word(reg: *const GrammarRegistry, gram: *const GrammarDef, w: *const u8, wlen: u32): u8
@@ -1048,7 +1149,7 @@ region text
         g.ident_extra[0] = '_' as u8
         g.ident_extra[1] = 0
         g.is_textmate = 0
-        g._pad0 = 0
+        g.block_style = BLOCK_NONE
         g.rule_start = 0
         g.rule_count = 0
         g.id[0] = 0
@@ -1187,6 +1288,7 @@ region text
     const GSEC_NUMBERS: u32  = 4
     const GSEC_WORDS: u32    = 5
     const GSEC_RULES: u32    = 6
+    const GSEC_INTEL: u32    = 7
 
     export function load_ruby_toml(reg: *GrammarRegistry, src: *const u8, len: u64): i32
         if (src as u64) == 0 or len == 0 or reg.count >= MAX_GRAMMARS then return -1 end
@@ -1201,8 +1303,9 @@ region text
         toml.init(&p, src, len as usize)
 
         local sec: u32 = GSEC_ROOT
-        local arr_key: u32 = 0 // 1=ext, 2=filenames, 3=line_cmt, 4=blk_open, 5=blk_close, 10..20=words(tok)
+        local arr_key: u32 = 0 // 1=ext, 2=filenames, 3=line_cmt, 4=blk_open, 5=blk_close, 10=words(tok), 11=intel(flag)
         local arr_tok: u8 = TOK_NORMAL
+        local arr_intel_flag: u8 = 0
         local in_arr: bool = false
         local blk_open_i: u32 = 0
         local blk_close_i: u32 = 0
@@ -1259,6 +1362,7 @@ region text
                 elseif str_eq_ci(kp, kl, "identifiers", 11) then sec = GSEC_IDENT
                 elseif str_eq_ci(kp, kl, "numbers", 7) then sec = GSEC_NUMBERS
                 elseif str_eq_ci(kp, kl, "words", 5) then sec = GSEC_WORDS
+                elseif str_eq_ci(kp, kl, "intel", 5) then sec = GSEC_INTEL
                 elseif str_eq_ci(kp, kl, "rules", 5) then
                     sec = GSEC_RULES
                     cur_r_len1 = 0; cur_r_len2 = 0; cur_r_kind = 0; cur_r_tok = TOK_NORMAL
@@ -1280,6 +1384,16 @@ region text
                 elseif sec == GSEC_WORDS then
                     arr_tok = parse_tok_role(kp, kl)
                     if arr_tok ~= TOK_NORMAL then arr_key = 10 end
+                elseif sec == GSEC_INTEL then
+                    arr_intel_flag = 0
+                    if str_eq_ci(kp, kl, "func", 4) then arr_intel_flag = INTEL_FUNC
+                    elseif str_eq_ci(kp, kl, "type", 4) then arr_intel_flag = INTEL_TYPE
+                    elseif str_eq_ci(kp, kl, "var", 3) then arr_intel_flag = INTEL_VAR
+                    elseif str_eq_ci(kp, kl, "import", 6) then arr_intel_flag = INTEL_IMPORT
+                    elseif str_eq_ci(kp, kl, "indent_open", 11) then arr_intel_flag = INTEL_INDENT_OPEN
+                    elseif str_eq_ci(kp, kl, "indent_close", 12) then arr_intel_flag = INTEL_INDENT_CLOSE
+                    elseif str_eq_ci(kp, kl, "indent_mid", 10) then arr_intel_flag = INTEL_INDENT_MID end
+                    if arr_intel_flag ~= 0 then arr_key = 11 end
                 end
             elseif kind == toml.TOML_ARRAY_END then
                 in_arr = false; arr_key = 0
@@ -1337,6 +1451,15 @@ region text
                         blk_close_i += 1
                     elseif arr_key == 10 then
                         add_word(reg, g, vp, vl as u32, arr_tok)
+                    elseif arr_key == 11 then
+                        add_word_intel_flag(reg, g, vp, vl as u32, arr_intel_flag)
+                    end
+                elseif sec == GSEC_INTEL then
+                    if str_eq_ci(kp, kl, "block", 5) then
+                        if str_eq_ci(vp, vl, "braces", 6) then g.block_style = BLOCK_BRACES
+                        elseif str_eq_ci(vp, vl, "end", 3) then g.block_style = BLOCK_END
+                        elseif str_eq_ci(vp, vl, "indent", 6) then g.block_style = BLOCK_INDENT
+                        else g.block_style = BLOCK_NONE end
                     end
                 elseif sec == GSEC_ROOT then
                     if str_eq_ci(kp, kl, "id", 2) then

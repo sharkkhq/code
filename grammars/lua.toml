@@ -58,3 +58,13 @@ function = [
     "require", "select", "next", "rawget", "rawset",
     "setmetatable", "getmetatable",
 ]
+
+[intel]
+block = "end"
+func = ["function"]
+type = []
+var = ["local"]
+import = ["require"]
+indent_open = ["function", "if", "while", "for", "repeat", "do"]
+indent_close = ["end", "until"]
+indent_mid = ["else", "elseif"]

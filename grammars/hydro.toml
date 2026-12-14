@@ -54,3 +54,13 @@ property = [
     "const", "import", "export", "extern",
     "region", "contract", "assert",
 ]
+
+[intel]
+block = "end"
+func = ["function"]
+type = ["struct", "enum"]
+var = ["local", "const"]
+import = ["import"]
+indent_open = ["function", "if", "while", "for", "struct", "enum", "match", "region"]
+indent_close = ["end"]
+indent_mid = ["else", "elseif", "when"]

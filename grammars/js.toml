@@ -72,3 +72,10 @@ function = [
     "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent",
     "require", "eval",
 ]
+
+[intel]
+block = "braces"
+func = ["function"]
+type = ["class", "interface", "type", "enum"]
+var = ["const", "let", "var"]
+import = ["import"]
