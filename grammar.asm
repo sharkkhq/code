@@ -6623,7 +6623,7 @@ detect_for_filename:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l5: u64, l6: u64, e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l6: u64, l7: u64, e0: u64), align 16
             r_s2 := a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
@@ -6633,6 +6633,8 @@ detect_for_filename:
             r0 := t0
             goto .ret
             end
+            t0 = 0
+            mem64[stack + frame.l3] = t0
             r_s0 = 0
             .L174:
             t0 = mem32[r_s2 + 20]
@@ -6677,18 +6679,23 @@ detect_for_filename:
             if t0 ~= 0 then
             t0 = mem8[r_s3]
             t0:32 := t0:32
-            r0 := t0
-            goto .ret
+            mem64[stack + frame.l3] = t0
             end
             .L176:
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L174
             .L175:
-            t0 = 0
-            mem64[stack + frame.l5] = t0
+            t0 = mem64[stack + frame.l3]
+            if t0 ~= 0 then
+            t0 = mem64[stack + frame.l3]
+            r0 := t0
+            goto .ret
+            end
             t0 = 0
             mem64[stack + frame.l6] = t0
+            t0 = 0
+            mem64[stack + frame.l7] = t0
             r_s0 = 0
             .L177:
             t0 = mem32[r_s2 + 20]
@@ -6711,8 +6718,8 @@ detect_for_filename:
             if t0 ~= 0 then
                 goto .L179
             end
-            t0 = mem64[stack + frame.l6]
-            if r_s1 <=u t0 then
+            t0 = mem64[stack + frame.l7]
+            if r_s1 <u t0 then
                 goto .L179
             end
             t0 = mem64[stack + frame.l2]
@@ -6744,17 +6751,17 @@ detect_for_filename:
             t0 := r0
             if t0 ~= 0 then
             t0 := r_s1
-            mem64[stack + frame.l6] = t0
+            mem64[stack + frame.l7] = t0
             t0 = mem8[r_s4]
             t0:32 := t0:32
-            mem64[stack + frame.l5] = t0
+            mem64[stack + frame.l6] = t0
             end
             .L179:
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L177
             .L178:
-            t0 = mem64[stack + frame.l5]
+            t0 = mem64[stack + frame.l6]
             r0 := t0
         .ret:
         end
@@ -7245,7 +7252,7 @@ load_ruby_toml:
             mem64[stack + frame.l36] = t0
             a0 = mem64[stack + frame.l35]
             a1 = mem64[stack + frame.l36]
-            addr.near @t0, _hstr_6401
+            addr.near @t0, _hstr_6412
             a2 := t0
             a3 = 8
             invoke str_eq_ci
@@ -7256,7 +7263,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l35]
             a1 = mem64[stack + frame.l36]
-            addr.near @t0, _hstr_6411
+            addr.near @t0, _hstr_6422
             a2 := t0
             a3 = 7
             invoke str_eq_ci
@@ -7277,7 +7284,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l35]
             a1 = mem64[stack + frame.l36]
-            addr.near @t0, _hstr_6436
+            addr.near @t0, _hstr_6447
             a2 := t0
             a3 = 11
             invoke str_eq_ci
@@ -7288,7 +7295,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l35]
             a1 = mem64[stack + frame.l36]
-            addr.near @t0, _hstr_6446
+            addr.near @t0, _hstr_6457
             a2 := t0
             a3 = 7
             invoke str_eq_ci
@@ -7299,7 +7306,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l35]
             a1 = mem64[stack + frame.l36]
-            addr.near @t0, _hstr_6456
+            addr.near @t0, _hstr_6467
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -7310,7 +7317,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l35]
             a1 = mem64[stack + frame.l36]
-            addr.near @t0, _hstr_6466
+            addr.near @t0, _hstr_6477
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -7359,7 +7366,7 @@ load_ruby_toml:
             if t0 == 0 then
             a0 = mem64[stack + frame.l37]
             a1 = mem64[stack + frame.l38]
-            addr.near @t0, _hstr_6534
+            addr.near @t0, _hstr_6545
             a2 := t0
             a3 = 10
             invoke str_eq_ci
@@ -7370,7 +7377,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l37]
             a1 = mem64[stack + frame.l38]
-            addr.near @t0, _hstr_6544
+            addr.near @t0, _hstr_6555
             a2 := t0
             a3 = 9
             invoke str_eq_ci
@@ -7385,7 +7392,7 @@ load_ruby_toml:
             if t0 == 1 then
             a0 = mem64[stack + frame.l37]
             a1 = mem64[stack + frame.l38]
-            addr.near @t0, _hstr_6560
+            addr.near @t0, _hstr_6571
             a2 := t0
             a3 = 4
             invoke str_eq_ci
@@ -7396,7 +7403,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l37]
             a1 = mem64[stack + frame.l38]
-            addr.near @t0, _hstr_6570
+            addr.near @t0, _hstr_6581
             a2 := t0
             a3 = 10
             invoke str_eq_ci
@@ -7407,7 +7414,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l37]
             a1 = mem64[stack + frame.l38]
-            addr.near @t0, _hstr_6580
+            addr.near @t0, _hstr_6591
             a2 := t0
             a3 = 11
             invoke str_eq_ci
@@ -7454,7 +7461,7 @@ load_ruby_toml:
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6638
+            addr.near @t0, _hstr_6649
             a2 := t0
             a3 = 7
             invoke str_eq_ci
@@ -7493,7 +7500,7 @@ load_ruby_toml:
             end
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6682
+            addr.near @t0, _hstr_6693
             a2 := t0
             a3 = 14
             invoke str_eq_ci
@@ -7517,7 +7524,7 @@ load_ruby_toml:
             end
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6705
+            addr.near @t0, _hstr_6716
             a2 := t0
             a3 = 9
             invoke str_eq_ci
@@ -7541,7 +7548,7 @@ load_ruby_toml:
             end
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6726
+            addr.near @t0, _hstr_6737
             a2 := t0
             a3 = 9
             invoke str_eq_ci
@@ -7565,7 +7572,7 @@ load_ruby_toml:
             mem64[stack + frame.l42] = t0
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6751
+            addr.near @t0, _hstr_6762
             a2 := t0
             a3 = 7
             invoke str_eq_ci
@@ -7576,7 +7583,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6761
+            addr.near @t0, _hstr_6772
             a2 := t0
             a3 = 3
             invoke str_eq_ci
@@ -7587,7 +7594,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6771
+            addr.near @t0, _hstr_6782
             a2 := t0
             a3 = 6
             invoke str_eq_ci
@@ -7598,7 +7605,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6781
+            addr.near @t0, _hstr_6792
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -7609,7 +7616,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6791
+            addr.near @t0, _hstr_6802
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -7620,7 +7627,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6801
+            addr.near @t0, _hstr_6812
             a2 := t0
             a3 = 11
             invoke str_eq_ci
@@ -7631,7 +7638,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l39]
             a1 = mem64[stack + frame.l40]
-            addr.near @t0, _hstr_6811
+            addr.near @t0, _hstr_6822
             a2 := t0
             a3 = 8
             invoke str_eq_ci
@@ -7898,7 +7905,7 @@ load_ruby_toml:
             if t0 == 0 then
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7069
+            addr.near @t0, _hstr_7080
             a2 := t0
             a3 = 2
             invoke str_eq_ci
@@ -7920,7 +7927,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7089
+            addr.near @t0, _hstr_7100
             a2 := t0
             a3 = 4
             invoke str_eq_ci
@@ -7946,7 +7953,7 @@ load_ruby_toml:
             if t0 == 3 then
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7115
+            addr.near @t0, _hstr_7126
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -7968,7 +7975,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7135
+            addr.near @t0, _hstr_7146
             a2 := t0
             a3 = 4
             invoke str_eq_ci
@@ -7982,7 +7989,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7149
+            addr.near @t0, _hstr_7160
             a2 := t0
             a3 = 13
             invoke str_eq_ci
@@ -8003,7 +8010,7 @@ load_ruby_toml:
             if t0 == 2 then
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7173
+            addr.near @t0, _hstr_7184
             a2 := t0
             a3 = 4
             invoke str_eq_ci
@@ -8024,7 +8031,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7191
+            addr.near @t0, _hstr_7202
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -8045,7 +8052,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7209
+            addr.near @t0, _hstr_7220
             a2 := t0
             a3 = 6
             invoke str_eq_ci
@@ -8066,7 +8073,7 @@ load_ruby_toml:
             if t0 == 6 then
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7232
+            addr.near @t0, _hstr_7243
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -8111,7 +8118,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7276
+            addr.near @t0, _hstr_7287
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -8160,7 +8167,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7320
+            addr.near @t0, _hstr_7331
             a2 := t0
             a3 = 3
             invoke str_eq_ci
@@ -8207,7 +8214,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7361
+            addr.near @t0, _hstr_7372
             a2 := t0
             a3 = 5
             invoke str_eq_ci
@@ -8221,7 +8228,7 @@ load_ruby_toml:
             else
             a0 = mem64[stack + frame.l43]
             a1 = mem64[stack + frame.l44]
-            addr.near @t0, _hstr_7374
+            addr.near @t0, _hstr_7385
             a2 := t0
             a3 = 6
             invoke str_eq_ci
@@ -8503,7 +8510,7 @@ tm_collect_patterns:
             r_s3 := t0
             a0 := r_s0
             a1 := r_s3
-            addr.near @t0, _hstr_7629
+            addr.near @t0, _hstr_7640
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8569,7 +8576,7 @@ tm_collect_patterns:
             t0 := r_s1
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_7697
+            addr.near @t0, _hstr_7708
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8578,7 +8585,7 @@ tm_collect_patterns:
             t0 := r_s1
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_7707
+            addr.near @t0, _hstr_7718
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8587,7 +8594,7 @@ tm_collect_patterns:
             t0 := r_s1
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_7717
+            addr.near @t0, _hstr_7728
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8669,7 +8676,7 @@ tm_compile_one_obj:
             r_s2 = 0
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_7817
+            addr.near @t0, _hstr_7828
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8707,7 +8714,7 @@ tm_compile_one_obj:
             end
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_7860
+            addr.near @t0, _hstr_7871
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8792,14 +8799,14 @@ tm_compile_one_obj:
             end
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_7933
+            addr.near @t0, _hstr_7944
             a2 := t0
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l15] = t0
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_7941
+            addr.near @t0, _hstr_7952
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8931,7 +8938,7 @@ tm_compile_one_obj:
             else
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_8068
+            addr.near @t0, _hstr_8079
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -8955,7 +8962,7 @@ tm_compile_one_obj:
             .L232:
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_8096
+            addr.near @t0, _hstr_8107
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -9067,7 +9074,7 @@ load_textmate_json:
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
-            addr.near @t0, _hstr_8229
+            addr.near @t0, _hstr_8240
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -9125,7 +9132,7 @@ load_textmate_json:
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
-            addr.near @t0, _hstr_8287
+            addr.near @t0, _hstr_8298
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -9272,7 +9279,7 @@ load_textmate_json:
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
-            addr.near @t0, _hstr_8434
+            addr.near @t0, _hstr_8445
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -9371,7 +9378,7 @@ load_textmate_json:
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
-            addr.near @t0, _hstr_8538
+            addr.near @t0, _hstr_8549
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -9379,7 +9386,7 @@ load_textmate_json:
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
-            addr.near @t0, _hstr_8547
+            addr.near @t0, _hstr_8558
             a2 := t0
             invoke json.object_get
             t0 := r0
@@ -12075,114 +12082,114 @@ _hstr_5668:
     byte "hydro", 0
 _hstr_5704:
     byte "uiml", 0
-_hstr_6401:
+_hstr_6412:
     byte "comments", 0
-_hstr_6411:
+_hstr_6422:
     byte "strings", 0
-_hstr_6436:
+_hstr_6447:
     byte "identifiers", 0
-_hstr_6446:
+_hstr_6457:
     byte "numbers", 0
-_hstr_6456:
+_hstr_6467:
     byte "words", 0
-_hstr_6466:
+_hstr_6477:
     byte "rules", 0
-_hstr_6534:
+_hstr_6545:
     byte "extensions", 0
-_hstr_6544:
+_hstr_6555:
     byte "filenames", 0
-_hstr_6560:
+_hstr_6571:
     byte "line", 0
-_hstr_6570:
+_hstr_6581:
     byte "block_open", 0
-_hstr_6580:
+_hstr_6591:
     byte "block_close", 0
-_hstr_6638:
+_hstr_6649:
     byte "grammar", 0
-_hstr_6682:
+_hstr_6693:
     byte "case_sensitive", 0
-_hstr_6705:
+_hstr_6716:
     byte "multiline", 0
-_hstr_6726:
+_hstr_6737:
     byte "multiline", 0
-_hstr_6751:
+_hstr_6762:
     byte "enabled", 0
-_hstr_6761:
+_hstr_6772:
     byte "hex", 0
-_hstr_6771:
+_hstr_6782:
     byte "binary", 0
-_hstr_6781:
+_hstr_6792:
     byte "octal", 0
-_hstr_6791:
+_hstr_6802:
     byte "float", 0
-_hstr_6801:
+_hstr_6812:
     byte "underscores", 0
-_hstr_6811:
+_hstr_6822:
     byte "suffixes", 0
-_hstr_7069:
+_hstr_7080:
     byte "id", 0
-_hstr_7089:
+_hstr_7100:
     byte "name", 0
-_hstr_7115:
+_hstr_7126:
     byte "extra", 0
-_hstr_7135:
+_hstr_7146:
     byte "call", 0
-_hstr_7149:
+_hstr_7160:
     byte "method_prefix", 0
-_hstr_7173:
+_hstr_7184:
     byte "open", 0
-_hstr_7191:
+_hstr_7202:
     byte "close", 0
-_hstr_7209:
+_hstr_7220:
     byte "escape", 0
-_hstr_7232:
+_hstr_7243:
     byte "match", 0
-_hstr_7276:
+_hstr_7287:
     byte "begin", 0
-_hstr_7320:
+_hstr_7331:
     byte "end", 0
-_hstr_7361:
+_hstr_7372:
     byte "token", 0
-_hstr_7374:
+_hstr_7385:
     byte "escape", 0
-_hstr_7629:
+_hstr_7640:
     byte "include", 0
-_hstr_7697:
+_hstr_7708:
     byte "match", 0
-_hstr_7707:
+_hstr_7718:
     byte "begin", 0
-_hstr_7717:
+_hstr_7728:
     byte "patterns", 0
-_hstr_7817:
+_hstr_7828:
     byte "name", 0
-_hstr_7860:
+_hstr_7871:
     byte "match", 0
-_hstr_7933:
+_hstr_7944:
     byte "begin", 0
-_hstr_7941:
+_hstr_7952:
     byte "end", 0
-_hstr_8068:
+_hstr_8079:
     byte "patterns", 0
-_hstr_8096:
+_hstr_8107:
     byte "patterns", 0
-_hstr_8229:
+_hstr_8240:
     byte "name", 0
-_hstr_8287:
+_hstr_8298:
     byte "scopeName", 0
-_hstr_8434:
+_hstr_8445:
     byte "fileTypes", 0
-_hstr_8538:
+_hstr_8549:
     byte "repository", 0
-_hstr_8547:
+_hstr_8558:
     byte "patterns", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=de9c7a00c164272bf6e890ae33bf83770af83aa94817edc046037836710fb67e target=portable
-// @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=d71e8d2db5dd1b2584c30d3b101b66aebb414c9aa30886f6ec5f5f7d9f5260aa
+// @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=e1764f8c68b63de391078fff7101f94d77d32883cc6b503b97507466af0b542c
 // @hydro-input kind=asm path=std/fmt_float.asm ver=1.0.0 blake3=2fa394ed2d5b742426a8fb791a8f6dd1a424abdb21f50b7c8c422313984d8c43
 // @hydro-input kind=asm path=std/json.asm ver=1.0.0 blake3=b38c6adee8f21efb0e13748777ad13231fa14c54528a939859a18fca1b5aced6
 // @hydro-input kind=asm path=std/parse.asm ver=1.0.0 blake3=36cc28a9042243f4292129a1d21504cf468a97901525d5f41ecc967527bf40e1
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=802e30af78968f2517c1ac1808fa6dfc4aec362e73bca40ce1ddb76caa2a2502
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=bf07d1d9768195a1c508f657652ea82e6594c76cb0fea253dada9e33710b1bfe
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end

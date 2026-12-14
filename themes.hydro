@@ -701,4 +701,45 @@ region text
         tc.tok_error = d.tok_error
     end
 
+    // Stack-tiny fallback when called before bind_registries (zero ThemeRegistry on stack!)
+    export function resolve_fallback(is_dark_u32: u32, focused: u32, accent500: u32, accent300: u32, tc: *ThemeColors)
+        local is_dark: bool = (is_dark_u32 ~= 0)
+        tc.scheme_id = 0
+        if is_dark then tc.dark = 1 else tc.dark = 0 end
+        if is_dark then
+            tc.canvas_bg = 0xFF212730; tc.canvas_fg = 0xFFD4D4D4
+            tc.hb_top = 0xFF2A313D; tc.hb_bot = 0xFF212730; tc.hb_border = 0xFF15191E
+            tc.hb_fg = 0xFFE6E9EE; tc.hb_sub_fg = 0xFF9AA7B4; tc.hb_hi = 0x16FFFFFF
+            tc.side_bg = 0xFF1D222A; tc.side_sep = 0xFF15191E; tc.tab_bar_bg = 0xFF171B22
+            tc.status_bg = 0xFF1D222A; tc.pop_bg = 0xFF282F3A; tc.pop_border = 0xFF15191E
+            tc.side_hov = 0x18FFFFFF; tc.cur_line_bg = 0xFF2A3441; tc.gutter_bg = 0xFF1D2125
+            tc.gutter_sep = 0xFF15191E; tc.gutter_fg = 0xFF667885; tc.gutter_act = 0xFFD4D4D4
+            tc.sel_bg = 0x57000000 | (accent300 & 0x00FFFFFF)
+            tc.tok_comment = 0xFF667885; tc.tok_keyword = 0xFFFFA154; tc.tok_string = 0xFF28BCA3
+            tc.tok_number = 0xFF28BCA3; tc.tok_type = 0xFFFFE16B; tc.tok_ident = 0xFF64BAFF
+            tc.tok_operator = 0xFF9BDB4D; tc.tok_tag = 0xFF28BCA3; tc.tok_prop = 0xFFCD9EF7; tc.tok_error = 0xFFED5353
+            tc.check_a = 0xFF2A2A2D; tc.check_b = 0xFF1E1E21
+        else
+            tc.canvas_bg = 0xFFF7EFE1; tc.canvas_fg = 0xFF555761
+            tc.hb_top = 0xFFEFE7D8; tc.hb_bot = 0xFFE6DBC6; tc.hb_border = 0xFFD4C5A9
+            tc.hb_fg = 0xFF3E4047; tc.hb_sub_fg = 0xFF6E7078; tc.hb_hi = 0x66FFFFFF
+            tc.side_bg = 0xFFF2E9D9; tc.side_sep = 0xFFDCD0B9; tc.tab_bar_bg = 0xFFE8DEC9
+            tc.status_bg = 0xFFEEE5D3; tc.pop_bg = 0xFFFAF5EB; tc.pop_border = 0xFFD4C5A9
+            tc.side_hov = 0x16000000; tc.cur_line_bg = 0xFFF3E7D3; tc.gutter_bg = 0xFFF3E7D3
+            tc.gutter_sep = 0xFFE5D6BD; tc.gutter_fg = 0xFF7E8087; tc.gutter_act = 0xFF555761
+            tc.sel_bg = 0x47000000 | (accent500 & 0x00FFFFFF)
+            tc.tok_comment = 0xFF7E8087; tc.tok_keyword = 0xFFCC3B02; tc.tok_string = 0xFF0E9A83
+            tc.tok_number = 0xFF0E9A83; tc.tok_type = 0xFFD48E15; tc.tok_ident = 0xFF3689E6
+            tc.tok_operator = 0xFF68B723; tc.tok_tag = 0xFF0E9A83; tc.tok_prop = 0xFFA56DE2; tc.tok_error = 0xFFC6262E
+            tc.check_a = 0xFFF0F0F0; tc.check_b = 0xFFDCDCDC
+        end
+        if focused == 0 then tc.hb_bot = tc.hb_top; tc.hb_hi = 0 end
+        tc.tab_in_bg = tc.tab_bar_bg; tc.tab_act_bg = tc.canvas_bg
+        tc.tab_fg = tc.hb_fg; tc.tab_fg_dim = tc.hb_sub_fg
+        tc.side_fg = tc.hb_fg; tc.side_dim = tc.hb_sub_fg
+        tc.content_bg = tc.canvas_bg; tc.status_sep = tc.side_sep; tc.status_fg = tc.hb_sub_fg
+        tc.caret_fg = tc.canvas_fg; tc.search_bg = 0x60D48E15; tc.search_act_bg = tc.tok_keyword
+        tc.bracket_bg = 0x44888888; tc.bracket_err_fg = tc.tok_error; tc.margin_line = tc.gutter_sep
+    end
+
 end

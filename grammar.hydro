@@ -1112,25 +1112,27 @@ region text
 
     export function detect_for_filename(reg: *const GrammarRegistry, name: *const u8, nlen: u32): u32
         if nlen == 0 then return 0 end
-        // Pass 1: exact basename matches (e.g. Makefile, Cargo.toml)
+        // Pass 1: exact basename matches (later user grammar overrides earlier bundled grammar)
+        local exact_g: u32 = 0
         local i: u32 = 0
         while i < reg.ext_count do
             local e: *const ExtEntry = &reg.exts[i]
             if e.is_exact ~= 0 and (e.len as u32) == nlen then
                 if str_eq_ci(&reg.ext_pool[e.off as u32], e.len as u64, name, nlen as u64) then
-                    return e.gram_id as u32
+                    exact_g = e.gram_id as u32
                 end
             end
             i += 1
         end
-        // Pass 2: suffix extension matches (prefer longest matching suffix, e.g. .tmLanguage.json)
+        if exact_g ~= 0 then return exact_g end
+        // Pass 2: suffix extension matches (prefer longest suffix; ties favor later user override)
         local best_g: u32 = 0
         local best_len: u32 = 0
         i = 0
         while i < reg.ext_count do
             local e: *const ExtEntry = &reg.exts[i]
             local elen: u32 = e.len as u32
-            if e.is_exact == 0 and elen > best_len and nlen > elen then
+            if e.is_exact == 0 and elen >= best_len and nlen > elen then
                 if str_eq_ci(&reg.ext_pool[e.off as u32], elen as u64, &name[nlen - elen], elen as u64) then
                     best_len = elen
                     best_g = e.gram_id as u32

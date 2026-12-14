@@ -1,4 +1,5 @@
-// user/apps/code/tests/code_host_test.asm — Host Verification Binary for Code Themes, Grammars, TextMate & Lua Plugins
+// user/apps/code/tests/code_host_test.asm — End-to-End Host Verification Binary for Code.app
+// Tests the REAL packed Code.app GRD1 bundle (all 18 TOML themes, all 15 Ruby+TextMate grammars, Lua plugins) + code_core!
 
 if_abi darwin_a64
     org 0x100000000
@@ -11,14 +12,26 @@ else
 end
 import "std/os/io.asm" as osio
 import "std/mem.asm" as mem
+import "std/unicode.asm" as unicode
 import "std/toml.asm" as toml
 import "std/parse.asm" as parse
 import "std/json.asm" as json
+import "std/gfx/blit.asm" as blit
+import "std/compress/deflate.asm" as deflate
+import "std/enc/codec.asm" as codec
+import "std/gfx/png.asm" as png
+import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/motion.asm" as motion
+import "user/lib/gfx/surface.asm" as surface
+import "user/lib/gfx/blur_shadow.asm" as effects
+import "user/lib/gfx/font.asm" as font
+import "user/vex/vector.asm" as vector
 import "kahlua/lib.asm" as klua
 import "user/apps/code/themes.asm" as themes
 import "user/apps/code/grammar.asm" as grammar
 import "user/apps/code/plugins.asm" as plugins
+import "user/apps/code/code_core.asm" as core
 import "user/apps/code/tests/test_core.asm" as tcore
 
 PLUGIN_HEAP_BYTES = 524288
@@ -39,7 +52,6 @@ contract plugin_dispatch_trampoline
 end
 
 // ---- Code ----
-    // plugin_dispatch_trampoline(vm_ptr, nat_id, nargs) -> nret
     align 4
     plugin_dispatch_trampoline:
         do
@@ -80,45 +92,10 @@ end
             frame save abi.lr, abi.s0, align 16
 
             addr @t0, g_assets
-            addr @t1, inc_mocha
-            mem64[t0 + tcore.TestAssets.theme_mocha_p] = t1
-            movi @t1, inc_mocha_end - inc_mocha
-            mem64[t0 + tcore.TestAssets.theme_mocha_n] = t1
-
-            addr @t1, inc_dracula
-            mem64[t0 + tcore.TestAssets.theme_dracula_p] = t1
-            movi @t1, inc_dracula_end - inc_dracula
-            mem64[t0 + tcore.TestAssets.theme_dracula_n] = t1
-
-            addr @t1, inc_solar
-            mem64[t0 + tcore.TestAssets.theme_solar_p] = t1
-            movi @t1, inc_solar_end - inc_solar
-            mem64[t0 + tcore.TestAssets.theme_solar_n] = t1
-
-            addr @t1, inc_rust
-            mem64[t0 + tcore.TestAssets.gram_rust_p] = t1
-            movi @t1, inc_rust_end - inc_rust
-            mem64[t0 + tcore.TestAssets.gram_rust_n] = t1
-
-            addr @t1, inc_lua
-            mem64[t0 + tcore.TestAssets.gram_lua_p] = t1
-            movi @t1, inc_lua_end - inc_lua
-            mem64[t0 + tcore.TestAssets.gram_lua_n] = t1
-
-            addr @t1, inc_toml
-            mem64[t0 + tcore.TestAssets.gram_toml_p] = t1
-            movi @t1, inc_toml_end - inc_toml
-            mem64[t0 + tcore.TestAssets.gram_toml_n] = t1
-
-            addr @t1, inc_json
-            mem64[t0 + tcore.TestAssets.gram_json_p] = t1
-            movi @t1, inc_json_end - inc_json
-            mem64[t0 + tcore.TestAssets.gram_json_n] = t1
-
-            addr @t1, inc_wc
-            mem64[t0 + tcore.TestAssets.plug_wc_p] = t1
-            movi @t1, inc_wc_end - inc_wc
-            mem64[t0 + tcore.TestAssets.plug_wc_n] = t1
+            addr @t1, inc_code_app
+            mem64[t0 + tcore.TestAssets.code_app_grd_p] = t1
+            movi @t1, inc_code_app_end - inc_code_app
+            mem64[t0 + tcore.TestAssets.code_app_grd_n] = t1
 
             addr @t1, plugin_dispatch_trampoline
             mem64[t0 + tcore.TestAssets.plugin_dispatch] = t1
@@ -133,6 +110,16 @@ end
             mem64[t0 + tcore.TestAssets.gram_reg] = t1
             addr @t1, g_plug_host
             mem64[t0 + tcore.TestAssets.plug_host] = t1
+            addr @t1, g_code_st
+            mem64[t0 + tcore.TestAssets.code_st] = t1
+            addr @t1, g_all_texts
+            mem64[t0 + tcore.TestAssets.all_texts] = t1
+            addr @t1, g_all_lines
+            mem64[t0 + tcore.TestAssets.all_lines] = t1
+            addr @t1, g_all_lstates
+            mem64[t0 + tcore.TestAssets.all_lstates] = t1
+            addr @t1, g_all_undos
+            mem64[t0 + tcore.TestAssets.all_undos] = t1
             addr @t1, g_json_toks
             mem64[t0 + tcore.TestAssets.json_toks] = t1
             movi @t1, JSON_TOK_CAP
@@ -161,44 +148,49 @@ end
 
     emit osio.text
     emit mem.text
+    emit unicode.text
     emit toml.text
     emit parse.text
     emit json.text
+    emit blit.text
+    emit deflate.text
+    emit codec.text
+    emit png.text
+    emit math.text
     emit color.text
+    emit motion.text
+    emit surface.text
+    emit effects.text
+    emit font.text
+    emit vector.text
     emit klua.text
     emit themes.text
     emit grammar.text
     emit plugins.text
+    emit core.text
     emit tcore.text
 
 align 8
-    msg_pass: byte "[PASS] code_host_test: themes + headerbar + ruby-grammar + textmate + redos + kahlua-plugins\n"
+    msg_pass: byte "[PASS] code_host_test: 18 TOML themes + HeaderBar + 15 Ruby/TextMate grammars + ReDoS + empty window + project tree + Kahlua plugins\n"
     msg_pass_end:
     msg_fail: byte "[FAIL] code_host_test failed (see exit code)\n"
     msg_fail_end:
 
-    inc_mocha:   incbin "user/apps/code/themes/catppuccin-mocha.toml"
-    inc_mocha_end:
-    inc_dracula: incbin "user/apps/code/themes/dracula.toml"
-    inc_dracula_end:
-    inc_solar:   incbin "user/apps/code/themes/solarized-light.toml"
-    inc_solar_end:
-    inc_rust:    incbin "user/apps/code/grammars/rust.toml"
-    inc_rust_end:
-    inc_lua:     incbin "user/apps/code/grammars/lua.toml"
-    inc_lua_end:
-    inc_toml:    incbin "user/apps/code/grammars/toml.toml"
-    inc_toml_end:
-    inc_json:    incbin "user/apps/code/grammars/json.tmLanguage.json"
-    inc_json_end:
-    inc_wc:      incbin "user/apps/code/plugins/word-count.lua"
-    inc_wc_end:
+    inc_code_app: incbin "build/x64/apps/Code.app"
+    inc_code_app_end:
 
+    emit unicode.rodata
+    emit deflate.rodata
+    emit codec.rodata
+    emit png.rodata
+    emit math.rodata
     emit color.rodata
+    emit vector.rodata
     emit klua.rodata
     emit themes.rodata
     emit grammar.rodata
     emit plugins.rodata
+    emit core.rodata
     emit tcore.rodata
 text_end:
 if_abi darwin_a64
@@ -210,11 +202,16 @@ file_end:
 
 region bss, address=file_end
 bss_start:
-    g_assets:    reserve u8[tcore.TestAssets.SIZE], align=16
-    g_theme_reg: reserve u8[themes.ThemeRegistry.SIZE], align=16
-    g_gram_reg:  reserve u8[grammar.GrammarRegistry.SIZE], align=16
-    g_plug_host: reserve u8[plugins.PluginHost.SIZE], align=16
-    g_json_toks: reserve u8[JSON_TOK_CAP * json.JsonToken.SIZE], align=16
-    g_plug_heap: reserve u8[PLUGIN_HEAP_BYTES], align=16
+    g_assets:      reserve u8[tcore.TestAssets.SIZE], align=16
+    g_theme_reg:   reserve u8[themes.ThemeRegistry.SIZE], align=16
+    g_gram_reg:    reserve u8[grammar.GrammarRegistry.SIZE], align=16
+    g_plug_host:   reserve u8[plugins.PluginHost.SIZE], align=16
+    g_code_st:     reserve u8[core.State.SIZE], align=16
+    g_all_texts:   reserve u8[core.MAX_TABS * core.TEXT_CAP], align=16
+    g_all_lines:   reserve u32[core.MAX_TABS * core.MAX_LINES], align=16
+    g_all_lstates: reserve u8[core.MAX_TABS * core.MAX_LINES], align=16
+    g_all_undos:   reserve u8[core.MAX_TABS * core.UNDO_CAP * core.UndoEntry.SIZE], align=16
+    g_json_toks:   reserve u8[JSON_TOK_CAP * json.JsonToken.SIZE], align=16
+    g_plug_heap:   reserve u8[PLUGIN_HEAP_BYTES], align=16
 bss_end:
 end

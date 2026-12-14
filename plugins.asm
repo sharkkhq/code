@@ -3052,7 +3052,7 @@ _hstr_3093:
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=de9c7a00c164272bf6e890ae33bf83770af83aa94817edc046037836710fb67e target=portable
-// @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=d71e8d2db5dd1b2584c30d3b101b66aebb414c9aa30886f6ec5f5f7d9f5260aa
+// @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=e1764f8c68b63de391078fff7101f94d77d32883cc6b503b97507466af0b542c
 // @hydro-input kind=asm path=kahlua/comp.asm ver=0.0.0 blake3=6a1c18e47b80a43d0836a5ab0fa61634aab14d4c1f18e5118505201f4835407c
 // @hydro-input kind=asm path=kahlua/core.asm ver=0.0.0 blake3=e6741f5842db46f8642e43f60222ca930d48eb3b9f6e45dd085e540b3cf69445
 // @hydro-input kind=asm path=kahlua/jit_rt.asm ver=0.0.0 blake3=8abee69d5482d2ba19fd70dca885ebfc4ceff0960052e3d898228e05a9d34750
@@ -3067,6 +3067,6 @@ end
 // @hydro-input kind=asm path=std/json.asm ver=1.0.0 blake3=b38c6adee8f21efb0e13748777ad13231fa14c54528a939859a18fca1b5aced6
 // @hydro-input kind=asm path=std/parse.asm ver=1.0.0 blake3=36cc28a9042243f4292129a1d21504cf468a97901525d5f41ecc967527bf40e1
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=802e30af78968f2517c1ac1808fa6dfc4aec362e73bca40ce1ddb76caa2a2502
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=bf07d1d9768195a1c508f657652ea82e6594c76cb0fea253dada9e33710b1bfe
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end

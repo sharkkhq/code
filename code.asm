@@ -15,6 +15,9 @@ import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "std/mem.asm" as mem
 import "std/unicode.asm" as unicode
+import "std/toml.asm" as toml
+import "std/parse.asm" as parse
+import "std/json.asm" as json
 import "std/gfx/blit.asm" as blit
 import "std/compress/deflate.asm" as deflate
 import "std/enc/codec.asm" as codec
@@ -32,6 +35,10 @@ import "user/vex/vector.asm" as vector
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/runtime.asm" as rt
+import "kahlua/lib.asm" as klua
+import "user/apps/code/themes.asm" as themes
+import "user/apps/code/grammar.asm" as grammar
+import "user/apps/code/plugins.asm" as plugins
 import "user/apps/code/code_core.asm" as core
 
 export _start
@@ -56,19 +63,123 @@ contract init_storage
     stack_net 0
 end
 
-contract scan_dir_to_tree
-    inputs    abi.arg0, abi.arg1, abi.arg2
-    outputs   none
+contract scan_dir_children
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   abi.ret0
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
     stack_max 6144
     stack_net 0
 end
 
-contract populate_file_tree
+contract refresh_active_project_tree
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 11264
+    stack_net 0
+end
+
+contract gfs_toggle_tree_dir
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract open_folder_bar
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 11264
+    stack_net 0
+end
+
+contract init_shell_ctl
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract init_bundle
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 1024
+    stack_net 0
+end
+
+contract load_gfs_subdir_assets
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract load_user_settings
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
     stack_max 7168
+    stack_net 0
+end
+
+contract save_user_settings
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 8192
+    stack_net 0
+end
+
+contract plugin_dispatch_trampoline
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 4096
+    stack_net 0
+end
+
+contract init_themes_grammars_plugins
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 10240
+    stack_net 0
+end
+
+contract reload_plugins
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract run_plugin_command
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract emit_plugin_event
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract spawn_new_window
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 1024
     stack_net 0
 end
 
@@ -76,7 +187,7 @@ contract gfs_open_folder
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 7168
+    stack_max 9728
     stack_net 0
 end
 
@@ -84,7 +195,7 @@ contract gfs_open_dropped_path
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 8192
+    stack_max 11264
     stack_net 0
 end
 
@@ -92,7 +203,7 @@ contract gfs_handle_launch_arg
     inputs    none
     outputs   abi.ret0
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 8192
+    stack_max 11264
     stack_net 0
 end
 
@@ -116,7 +227,7 @@ contract gfs_save_file
     inputs    none
     outputs   abi.ret0
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 8192
+    stack_max 11776
     stack_net 0
 end
 
@@ -132,7 +243,7 @@ contract do_reload
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 8192
+    stack_max 11776
     stack_net 0
 end
 
@@ -156,7 +267,7 @@ contract open_tree_file
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 7680
+    stack_max 9728
     stack_net 0
 end
 
@@ -164,7 +275,7 @@ contract open_path_file
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 7680
+    stack_max 11776
     stack_net 0
 end
 
@@ -220,7 +331,7 @@ contract on_build_proc_terminated
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 8192
+    stack_max 11776
     stack_net 0
 end
 
@@ -228,7 +339,7 @@ contract start_build
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 9216
+    stack_max 12800
     stack_net 0
 end
 
@@ -244,7 +355,7 @@ contract dispatch_outcome
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 10240
+    stack_max 13312
     stack_net 0
 end
 
@@ -252,7 +363,7 @@ contract handle_window_event
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
-    stack_max 11264
+    stack_max 14336
     stack_net 0
 end
 
@@ -260,6 +371,7 @@ end
 // Constants & Runtime State Layout
 // ============================================================================
 
+HANDLE_SHELL_CTL    = (1 << 16) | 7
 HANDLE_STORAGE_DIR  = (1 << 16) | 8
 KEY_WINDOW          = 1
 KEY_ANIM_TIMER      = 2
@@ -268,6 +380,9 @@ KEY_BUILD_PROC      = 4
 ANIM_FRAME_NS       = 16000000
 FONT_CACHE_BYTES    = 262144                // >= font.MIN_CACHE_BYTES (192,512 B)
 VEC_SCRATCH_BYTES   = 2097152               // 2 MiB VEX v1 Retina live preview & icon rasterizer scratch
+PLUGIN_HEAP_BYTES   = 524288                // 512 KiB dedicated Kahlua Lua 5.5 plugin heap
+JSON_TOK_CAP        = 2048                  // TextMate .tmLanguage.json flat DOM token cap
+ASSET_MAX_BYTES     = 262144                // 256 KiB cap per theme/grammar/plugin file
 BUILD_MEM_LIMIT     = 67108864              // 64 MiB isolated compiler child Job quota
 BUILD_MAX_HANDLES   = 32
 BUILD_STACK_BYTES   = 262144                // 256 KiB stack for sapphire.exe / hydro.exe
@@ -280,11 +395,11 @@ STREAM_WR_RIGHTS    = typ.RIGHT_WRITE | typ.RIGHT_WAIT | typ.RIGHT_INSPECT
 VMO_RO_RIGHTS       = typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
 
 struct RuntimeState, layout=c
-    pool:             rt.SurfacePool        // +0x000 (376 B: backing VmObj, old pool, native_w/h, cursor, frame pacing, prev_dirty_rects, pending_serial)
+    pool:             rt.SurfacePool        // +0x000 (376 B)
     port_h:           u64                   // +0x170  main window event Port
     fs_port_h:        u64                   // +0x178  optional Port slot passed to storage.*
-    fonts_va:         u64                   // +0x180 prefix-stripped Slot 4 data_ptr from rt.map_ro_asset_vmo (fallback only, never unmapped)
-    fonts_map_len:    u64                   // +0x188 prefix-stripped Slot 4 data_len from rt.map_ro_asset_vmo (fallback only, never unmapped)
+    fonts_va:         u64                   // +0x180
+    fonts_map_len:    u64                   // +0x188
     icons_va:         u64                   // +0x190
     icons_map_len:    u64                   // +0x198
     config_serial:    u32                   // +0x1A0
@@ -295,13 +410,19 @@ struct RuntimeState, layout=c
     custom_font_va:   u64                   // +0x1B8
     custom_font_mlen: u64                   // +0x1C0
     anim_timer:       rt.AnimTimer          // +0x1C8 (24 B)
-    build_job_h:      u64                   // +0x1E0  isolated child Job for sapphire.exe / hydro.exe
-    build_proc_h:     u64                   // +0x1E8  in-flight compiler Proc bound to port_h (KEY_BUILD_PROC)
-    build_stream_rx:  u64                   // +0x1F0  ByteStream read-end bound to port_h (KEY_BUILD_STREAM)
-    build_active:     u32                   // +0x1F8  1 while compiler child is running
-    build_pad:        u32                   // +0x1FC
+    build_job_h:      u64                   // +0x1E0
+    build_proc_h:     u64                   // +0x1E8
+    build_stream_rx:  u64                   // +0x1F0
+    build_active:     u32                   // +0x1F8
+    has_shell_ctl:    u32                   // +0x1FC
+    bundle_kind:      u32                   // +0x200  0=none, 1=GFS dir ChannelEnd, 2=GRD1 VmObj
+    bundle_pad:       u32                   // +0x204
+    bundle_va:        u64                   // +0x208  GRD1 mapped data_ptr (if bundle_kind==2)
+    bundle_len:       u64                   // +0x210  GRD1 data_len
+    plug_heap_vmo:    u64                   // +0x218  512 KiB RW VmObj for Kahlua plugin VM
+    plug_heap_va:     u64                   // +0x220
 end
-assert RuntimeState.SIZE == 0x208
+assert RuntimeState.SIZE == 0x230
 assert RuntimeState.ALIGN == 8
 
 // ============================================================================
@@ -322,10 +443,25 @@ STR_BLD_UNSUP_LEN   = 36
 STR_BLD_NOSAVE_LEN  = 25
 STR_BLD_ERR_LEN     = 21
 STR_BLD_NOTOOL_LEN  = 18
+STR_NOT_DIR_LEN     = 21
+STR_PLUG_OK_LEN     = 20
+STR_PLUG_ERR_LEN    = 19
 
 region rodata, alloc, align=8
-    str_init_title:   byte "startup.lua - Code", 0
+    str_init_title:   byte "Code", 0
     str_app_id:       byte "ruby.code", 0
+    str_code_app:     byte "/Applications/Code.app", 0
+    str_new_win_arg:  byte "--new-window", 0
+    str_empty_arg:    byte "--empty", 0
+    str_themes_dir:   byte "themes", 0
+    str_grammars_dir: byte "grammars", 0
+    str_plugins_dir:  byte "plugins", 0
+    str_cfg_themes:   byte "Settings/Code/themes", 0
+    str_cfg_grammars: byte "Settings/Code/grammars", 0
+    str_cfg_plugins:  byte "Settings/Code/plugins", 0
+    str_cfg_code:     byte "Settings/Code", 0
+    str_cfg_settings: byte "Settings/Code/settings.toml", 0
+    str_code_sub:     byte "Code", 0
     str_home_dir:     byte "Home", 0
     str_temp_dir:     byte "Temp", 0
     str_std_dir:      byte "System/Toolchain/std", 0
@@ -401,6 +537,15 @@ end
     str_bld_notool:   byte "Compiler not found"
     assert $ - str_bld_notool == STR_BLD_NOTOOL_LEN
     byte 0
+    str_not_dir:      byte "Could not open folder"
+    assert $ - str_not_dir == STR_NOT_DIR_LEN
+    byte 0
+    str_plug_ok:      byte "Reloaded Lua plugins"
+    assert $ - str_plug_ok == STR_PLUG_OK_LEN
+    byte 0
+    str_plug_err:     byte "Plugin error / fuel"
+    assert $ - str_plug_err == STR_PLUG_ERR_LEN
+    byte 0
 
     emit unicode.rodata
     emit deflate.rodata
@@ -409,6 +554,10 @@ end
     emit math.rodata
     emit color.rodata
     emit vector.rodata
+    emit klua.rodata
+    emit themes.rodata
+    emit grammar.rodata
+    emit plugins.rodata
     emit core.rodata
 end
 
@@ -418,7 +567,14 @@ region bss, write, nobits, align=16
     code_state:      reserve u8[core.State.SIZE]
     all_texts:       reserve u8[core.MAX_TABS * core.TEXT_CAP]
     all_lines:       reserve u32[core.MAX_TABS * core.MAX_LINES]
+    all_line_states: reserve u8[core.MAX_TABS * core.MAX_LINES]
     all_undos:       reserve u8[core.MAX_TABS * core.UNDO_CAP * core.UndoEntry.SIZE]
+    theme_reg:       reserve u8[themes.ThemeRegistry.SIZE]
+    gram_reg:        reserve u8[grammar.GrammarRegistry.SIZE]
+    plug_host:       reserve u8[plugins.PluginHost.SIZE]
+    plug_ctx:        reserve u8[plugins.PluginContext.SIZE]
+    json_toks:       reserve u8[JSON_TOK_CAP * json.JsonToken.SIZE]
+    prefs_buf:       reserve u8[512]
     font_svc:        reserve u8[font.Service.SIZE]
     font_cache:      reserve u8[FONT_CACHE_BYTES]
     vec_scratch:     reserve u8[VEC_SCRATCH_BYTES]
@@ -540,19 +696,665 @@ region text, exec, align=16
             ret
         end
 
-    // scan_dir_to_tree(dir_id, prefix_ptr, prefix_len) — appends all files in dir_id to sidebar tree via storage.list_directory
+    // init_shell_ctl() — probes Slot 7 (HANDLE_SHELL_CTL) for New Window spawning
     align 4
-    scan_dir_to_tree:
+    init_shell_ctl:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_SHELL_CTL
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    r0 &= 0xFFFF
+                    if r0 == typ.OBJ_CHANNEL_END then
+                        addr @t0, rstate
+                        t1 = 1
+                        mem32[t0 + RuntimeState.has_shell_ctl] = t1:32
+                    end
+                end
+            end
+            ret
+        end
+
+    // init_bundle() — probes Slot 6 (HANDLE_BUNDLE: GFS dir ChannelEnd OR initrd GRD1 VmObj)
+    align 4
+    init_bundle:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, proto.HANDLE_BUNDLE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                r0 &= 0xFFFF
+                if r0 == typ.OBJ_CHANNEL_END then
+                    addr @t0, rstate
+                    t1 = 1
+                    mem32[t0 + RuntimeState.bundle_kind] = t1:32
+                elseif r0 == typ.OBJ_VMOBJ then
+                    movi @a0, proto.HANDLE_BUNDLE
+                    movi @a1, st.GRD1_MAGIC
+                    a2 = 32
+                    a3 = 1
+                    invoke rt.map_ro_asset_vmo
+                    if r0 ~= 0 then
+                        addr @t0, rstate
+                        t1 = 2
+                        mem32[t0 + RuntimeState.bundle_kind] = t1:32
+                        mem64[t0 + RuntimeState.bundle_va] = r0
+                        mem64[t0 + RuntimeState.bundle_len] = r1
+                    end
+                end
+            .done:
+            end
+            ret
+        end
+
+    // plugin_dispatch_trampoline(vm_ptr, nat_id, nargs) -> nret
+    align 4
+    plugin_dispatch_trampoline:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            a3 := a2
+            a2 := a1
+            a1 := a0
+            addr @a0, plug_host
+            tail_invoke plugins.handle_native
+        end
+
+    // load_gfs_subdir_assets(arg0=chan_h, arg1=subdir_ptr, arg2=subdir_len, arg3=kind)
+    // Opens `subdir` inside GFS ChannelEnd `chan_h`, maps every regular file (<= 256 KiB), and dispatches to core.dispatch_asset_blob.
+    align 4
+    load_gfs_subdir_assets:
+        do
+            let ch_h @ abi.s0, kind @ abi.s1, dir_id @ abi.s2, page_len @ abi.s3, off @ abi.s4, rec_sz @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sub_p: u64, sub_l: u64, vmo_h: u64, map_va: u64, map_len: u64, fsize: u64, info: u8[sproto.ObjectInfo.SIZE], cursor: u8[sproto.DirectoryCursor.SIZE], blob: u8[core.AssetBlob.SIZE]), align 16
+                ch_h := a0
+                mem64[stack + frame.sub_p] = a1
+                mem64[stack + frame.sub_l] = a2
+                kind := a3
+
+                a0 := ch_h
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                a3 = mem64[stack + frame.sub_p]
+                a4 = mem64[stack + frame.sub_l]
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    goto .done
+                end
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 ~= sproto.OBJECT_KIND_DIRECTORY then
+                    goto .done
+                end
+                dir_id = mem64[t0 + sproto.ObjectInfo.object_id]
+
+                addr_stack @t0, frame.cursor
+                t1 = 0
+                mem64[t0 + sproto.DirectoryCursor.primary] = t1
+                mem64[t0 + sproto.DirectoryCursor.secondary] = t1
+
+            .page_loop:
+                a0 := ch_h
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 := dir_id
+                addr_stack @a3, frame.cursor
+                addr @a4, dir_list_buf
+                movi @a5, 3824
+                invoke storage.list_directory
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                page_len := r0
+                if page_len == 0 then
+                    goto .done
+                end
+
+                off = 0
+            .entry_loop:
+                t0 := off
+                t0 += sproto.DirectoryListEntry.SIZE
+                if t0 >u page_len then
+                    goto .next_page
+                end
+                addr @t0, dir_list_buf
+                t0 += off
+                a3:32 = mem32[t0 + sproto.DirectoryListEntry.inline_name_bytes]
+                rec_sz := a3
+                rec_sz += 7
+                movi @t1, ~7
+                rec_sz &= t1
+                rec_sz += sproto.DirectoryListEntry.SIZE
+                t1 := off
+                t1 += rec_sz
+                if t1 >u page_len then
+                    goto .next_page
+                end
+
+                t1 = mem16[t0 + sproto.DirectoryListEntry.kind]
+                if t1 == sproto.OBJECT_KIND_FILE then
+                    if a3 ~= 0 then
+                        a2 = mem64[t0 + sproto.DirectoryListEntry.object_id]
+                        a0 := ch_h
+                        addr @a1, rstate
+                        a1 += RuntimeState.fs_port_h
+                        addr_stack @a3, frame.info
+                        invoke storage.get_object_info
+                        if r0 == err.OK then
+                            addr_stack @t0, frame.info
+                            t1 = mem64[t0 + sproto.ObjectInfo.size_bytes]
+                            if t1 ~= 0 then
+                                movi @a4, ASSET_MAX_BYTES
+                                if t1 <=u a4 then
+                                    mem64[stack + frame.fsize] = t1
+                                    t1 = 0
+                                    mem64[stack + frame.vmo_h] = t1
+                                    mem64[stack + frame.map_va] = t1
+                                    mem64[stack + frame.map_len] = t1
+
+                                    a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                                    a0 := ch_h
+                                    addr @a1, rstate
+                                    a1 += RuntimeState.fs_port_h
+                                    addr_stack @a3, frame.vmo_h
+                                    invoke storage.map_file_as_memory
+                                    if r0 == err.OK then
+                                        t1 = mem64[stack + frame.fsize]
+                                        t1 += 4095
+                                        movi @t0, typ.PAGE_MASK
+                                        t1 &= t0
+                                        mem64[stack + frame.map_len] = t1
+
+                                        movi @a0, proto.HANDLE_SELF_SPACE
+                                        a1 = 0
+                                        a2 = mem64[stack + frame.vmo_h]
+                                        a3 = 0
+                                        a4 := t1
+                                        a5 = mm.VM_PROT_READ
+                                        invoke usys.u_sys_vm_map
+                                        if r1 == err.OK then
+                                            mem64[stack + frame.map_va] = r0
+                                            // Build AssetBlob pointing into dir_list_buf inline name + mapped VMO
+                                            addr @t0, dir_list_buf
+                                            t0 += off
+                                            t1:32 = mem32[t0 + sproto.DirectoryListEntry.inline_name_bytes]
+                                            t0 += sproto.DirectoryListEntry.SIZE
+
+                                            addr_stack @a1, frame.blob
+                                            mem32[a1 + core.AssetBlob.kind] = kind:32
+                                            mem32[a1 + core.AssetBlob.name_len] = t1:32
+                                            mem64[a1 + core.AssetBlob.name_ptr] = t0
+                                            mem64[a1 + core.AssetBlob.data_ptr] = r0
+                                            t1 = mem64[stack + frame.fsize]
+                                            mem64[a1 + core.AssetBlob.data_len] = t1
+
+                                            addr @a0, code_state
+                                            addr @a2, plug_ctx
+                                            invoke core.dispatch_asset_blob
+                                        end
+                                    end
+
+                                    a0 = mem64[stack + frame.vmo_h]
+                                    a1 = mem64[stack + frame.map_va]
+                                    a2 = mem64[stack + frame.map_len]
+                                    invoke rt.free_vmo
+                                end
+                            end
+                        end
+                    end
+                end
+
+                off += rec_sz
+                goto .entry_loop
+
+            .next_page:
+                addr_stack @t0, frame.cursor
+                t1 = mem64[t0 + sproto.DirectoryCursor.primary]
+                a0 = mem64[t0 + sproto.DirectoryCursor.secondary]
+                t1 |= a0
+                if t1 ~= 0 then
+                    goto .page_loop
+                end
+            .done:
+            end
+            ret
+        end
+
+    // load_user_settings() — loads /Settings/Code/settings.toml if present
+    align 4
+    load_user_settings:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, locals(vmo_h: u64, map_va: u64, map_len: u64, fsize: u64, info: u8[sproto.ObjectInfo.SIZE]), align 16
+                t0 = 0
+                mem64[stack + frame.vmo_h] = t0
+                mem64[stack + frame.map_va] = t0
+                mem64[stack + frame.map_len] = t0
+
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                addr @a3, str_cfg_settings
+                a4 = 27
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    goto .done
+                end
+
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 ~= sproto.OBJECT_KIND_FILE then
+                    goto .done
+                end
+                t1 = mem64[t0 + sproto.ObjectInfo.size_bytes]
+                if t1 == 0 then
+                    goto .done
+                end
+                movi @a4, 16384
+                if t1 >u a4 then
+                    goto .done
+                end
+                mem64[stack + frame.fsize] = t1
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                addr_stack @a3, frame.vmo_h
+                invoke storage.map_file_as_memory
+                if r0 ~= err.OK then
+                    goto .done
+                end
+
+                t1 = mem64[stack + frame.fsize]
+                t1 += 4095
+                movi @t0, typ.PAGE_MASK
+                t1 &= t0
+                mem64[stack + frame.map_len] = t1
+
+                movi @a0, proto.HANDLE_SELF_SPACE
+                a1 = 0
+                a2 = mem64[stack + frame.vmo_h]
+                a3 = 0
+                a4 := t1
+                a5 = mm.VM_PROT_READ
+                invoke usys.u_sys_vm_map
+                if r1 == err.OK then
+                    mem64[stack + frame.map_va] = r0
+                    a1 := r0
+                    addr @a0, code_state
+                    a2 = mem64[stack + frame.fsize]
+                    invoke core.parse_settings_toml
+                end
+            .done:
+                a0 = mem64[stack + frame.vmo_h]
+                a1 = mem64[stack + frame.map_va]
+                a2 = mem64[stack + frame.map_len]
+                invoke rt.free_vmo
+            end
+            ret
+        end
+
+    // save_user_settings() — ensures /Settings/Code exists and atomically writes /Settings/Code/settings.toml
+    align 4
+    save_user_settings:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, locals(info: u8[sproto.ObjectInfo.SIZE], new_id: u64), align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                // Ensure /Settings/Code directory exists
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                addr @a3, str_cfg_code
+                a4 = 13
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, rstate
+                    a1 += RuntimeState.fs_port_h
+                    a2 = 0
+                    addr @a3, str_settings_dir
+                    a4 = 8
+                    addr_stack @a5, frame.info
+                    invoke storage.open_path
+                    if r0 == err.OK then
+                        addr_stack @t0, frame.info
+                        a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                        movi @a0, HANDLE_STORAGE_DIR
+                        addr @a1, rstate
+                        a1 += RuntimeState.fs_port_h
+                        a3 = sproto.OBJECT_KIND_DIRECTORY
+                        addr @a4, str_code_sub
+                        a5 = 4
+                        invoke storage.create_object
+                    end
+                end
+
+                addr @a0, code_state
+                addr @a1, prefs_buf
+                a2 = 511
+                invoke core.format_settings_toml
+                if r0 ~= 0 then
+                    a5 := r0
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, rstate
+                    a1 += RuntimeState.fs_port_h
+                    addr @a2, str_cfg_settings
+                    a3 = 27
+                    addr @a4, prefs_buf
+                    invoke storage.write_path_atomic
+                end
+            .done:
+            end
+            ret
+        end
+
+    // init_themes_grammars_plugins() — loads bundled + user TOML themes, Ruby/TextMate grammars & Kahlua Lua plugins
+    align 4
+    init_themes_grammars_plugins:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, align 16
+                // Wire TextMate JSON token scratch into plug_ctx
+                addr @t0, plug_ctx
+                addr @t1, json_toks
+                mem64[t0 + plugins.PluginContext.json_scratch] = t1
+                movi @t1, JSON_TOK_CAP
+                mem32[t0 + plugins.PluginContext.json_cap] = t1:32
+
+                // 1. Seed compiled-in fallback themes & Plain Text grammar
+                addr @a0, theme_reg
+                invoke themes.init_registry
+                addr @a0, gram_reg
+                invoke grammar.init_registry
+
+                // 2. Bind registries to code_state before loading assets
+                addr @a0, code_state
+                addr @a1, theme_reg
+                addr @a2, gram_reg
+                addr @a3, plug_host
+                addr @a4, all_line_states
+                invoke core.bind_registries
+
+                // 3. Load bundled themes & grammars from Slot 6 (GFS dir or GRD1)
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.bundle_kind]
+                if t1:32 == 1 then
+                    movi @a0, proto.HANDLE_BUNDLE
+                    addr @a1, str_themes_dir
+                    a2 = 6
+                    a3 = 0
+                    invoke load_gfs_subdir_assets
+
+                    movi @a0, proto.HANDLE_BUNDLE
+                    addr @a1, str_grammars_dir
+                    a2 = 8
+                    a3 = 1
+                    invoke load_gfs_subdir_assets
+                elseif t1:32 == 2 then
+                    addr @a0, code_state
+                    a1 = mem64[t0 + RuntimeState.bundle_va]
+                    a2 = mem64[t0 + RuntimeState.bundle_len]
+                    a3 = 0
+                    addr @a4, plug_ctx
+                    invoke core.load_grd1_assets
+
+                    addr @t0, rstate
+                    addr @a0, code_state
+                    a1 = mem64[t0 + RuntimeState.bundle_va]
+                    a2 = mem64[t0 + RuntimeState.bundle_len]
+                    a3 = 1
+                    addr @a4, plug_ctx
+                    invoke core.load_grd1_assets
+                end
+
+                // 4. Load user custom themes & grammars from /Settings/Code/{themes,grammars}
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 ~= 0 then
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, str_cfg_themes
+                    a2 = 20
+                    a3 = 0
+                    invoke load_gfs_subdir_assets
+
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, str_cfg_grammars
+                    a2 = 22
+                    a3 = 1
+                    invoke load_gfs_subdir_assets
+                end
+
+                // 5. Restore persisted theme & preferences from /Settings/Code/settings.toml
+                invoke load_user_settings
+
+                // 6. Allocate dedicated 512 KiB RW VmObj heap for Kahlua Lua 5.5 plugin VM
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, proto.HANDLE_SELF_JOB
+                movi @a2, PLUGIN_HEAP_BYTES
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, rstate
+                    mem64[t0 + RuntimeState.plug_heap_vmo] = r0
+
+                    a2 := r0
+                    movi @a0, proto.HANDLE_SELF_SPACE
+                    a1 = 0
+                    a3 = 0
+                    movi @a4, PLUGIN_HEAP_BYTES
+                    a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                    invoke usys.u_sys_vm_map
+                    if r1 == err.OK then
+                        addr @t0, rstate
+                        mem64[t0 + RuntimeState.plug_heap_va] = r0
+                        invoke reload_plugins
+                    end
+                end
+            end
+            ret
+        end
+
+    // reload_plugins() — (re-)initializes Kahlua VM on dedicated heap and loads bundled + /Settings/Code/plugins/*.lua
+    align 4
+    reload_plugins:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, align 16
+                addr @t0, rstate
+                a1 = mem64[t0 + RuntimeState.plug_heap_va]
+                if a1 == 0 then
+                    goto .done
+                end
+
+                addr @a0, plug_host
+                movi @a2, PLUGIN_HEAP_BYTES
+                addr @a3, plugin_dispatch_trampoline
+                invoke plugins.init_host
+                if r0 == 0 then
+                    goto .done
+                end
+
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.bundle_kind]
+                if t1:32 == 1 then
+                    movi @a0, proto.HANDLE_BUNDLE
+                    addr @a1, str_plugins_dir
+                    a2 = 7
+                    a3 = 2
+                    invoke load_gfs_subdir_assets
+                elseif t1:32 == 2 then
+                    addr @a0, code_state
+                    a1 = mem64[t0 + RuntimeState.bundle_va]
+                    a2 = mem64[t0 + RuntimeState.bundle_len]
+                    a3 = 2
+                    addr @a4, plug_ctx
+                    invoke core.load_grd1_assets
+                end
+
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 ~= 0 then
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, str_cfg_plugins
+                    a2 = 21
+                    a3 = 2
+                    invoke load_gfs_subdir_assets
+                end
+            .done:
+            end
+            ret
+        end
+
+    // run_plugin_command(cmd_idx)
+    align 4
+    run_plugin_command:
+        do
+            let cidx @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0
+            frame save abi.lr, abi.s0, align 16
+                cidx:32 := a0:32
+                addr @a0, code_state
+                addr @a1, plug_ctx
+                invoke core.fill_plugin_context
+
+                addr @a0, plug_host
+                addr @a1, plug_ctx
+                a2:32 := cidx:32
+                invoke plugins.run_command
+                if r0:32 ~= klua.KAHLUA_ERR_OK then
+                    addr @a0, code_state
+                    addr @a1, str_plug_err
+                    a2 = STR_PLUG_ERR_LEN
+                    invoke core.set_status
+                end
+                addr @a0, code_state
+                addr @a1, plug_host
+                invoke core.sync_plugin_effects
+                if r0 ~= 0 then
+                    invoke save_user_settings
+                end
+            end
+            ret
+        end
+
+    // emit_plugin_event(ev_kind)
+    align 4
+    emit_plugin_event:
+        do
+            let evk @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0
+            frame save abi.lr, abi.s0, align 16
+                evk:32 := a0:32
+                addr @a0, code_state
+                addr @a1, plug_ctx
+                invoke core.fill_plugin_context
+
+                addr @a0, plug_host
+                addr @a1, plug_ctx
+                a2:32 := evk:32
+                invoke plugins.emit_event
+
+                addr @a0, code_state
+                addr @a1, plug_host
+                invoke core.sync_plugin_effects
+                if r0 ~= 0 then
+                    invoke save_user_settings
+                end
+            end
+            ret
+        end
+
+    // spawn_new_window() — launches a fresh isolated Code.app window with --new-window (no project, no file)
+    align 4
+    spawn_new_window:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_shell_ctl]
+                if t1:32 ~= 0 then
+                    movi @a0, HANDLE_SHELL_CTL
+                    addr @a1, str_code_app
+                    a2 = 22
+                    addr @a3, str_new_win_arg
+                    a4 = 12
+                    invoke window.send_launch_app_args
+                end
+            end
+            ret
+        end
+
+    // scan_dir_children(dir_id, prefix_ptr, prefix_len, child_indent, insert_pos) -> inserted_count
+    // Two-pass directory listing: adds subdirectories FIRST (with dir_id stored), then files!
+    // If insert_pos == 0xFFFFFFFF, appends to end of tree; else inserts sequentially starting at insert_pos.
+    align 4
+    scan_dir_children:
         do
             let dir_id @ abi.s0, pfx_p @ abi.s1, pfx_l @ abi.s2, page_len @ abi.s3, off @ abi.s4, rec_sz @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(cursor: u8[sproto.DirectoryCursor.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(cind: u64, ins_pos: u64, added: u64, pass: u64, child_oid: u64, cursor: u8[sproto.DirectoryCursor.SIZE]), align 16
                 dir_id := a0
                 pfx_p := a1
                 pfx_l := a2
+                mem64[stack + frame.cind] = a3
+                mem64[stack + frame.ins_pos] = a4
+                t0 = 0
+                mem64[stack + frame.added] = t0
+                mem64[stack + frame.pass] = t0
 
+            .pass_loop:
                 addr_stack @t0, frame.cursor
                 t1 = 0
                 mem64[t0 + sproto.DirectoryCursor.primary] = t1
@@ -568,11 +1370,11 @@ region text, exec, align=16
                 movi @a5, 3824
                 invoke storage.list_directory
                 if r1 ~= err.OK then
-                    goto .done
+                    goto .next_pass
                 end
                 page_len := r0
                 if page_len == 0 then
-                    goto .done
+                    goto .next_pass
                 end
 
                 off = 0
@@ -599,46 +1401,113 @@ region text, exec, align=16
                 end
 
                 t1 = mem16[t0 + sproto.DirectoryListEntry.kind]
-                if t1 == sproto.OBJECT_KIND_FILE then
-                    if a3 ~= 0 then
-                        // Build full relative path into path_scratch: [prefix/]name
-                        addr @a4, path_scratch
-                        a5 = 0
-                        if pfx_l ~= 0 then
-                            a1 = 0
-                            while a1 <u pfx_l do
-                                if a5 >=u 254 then
-                                    break
-                                end
-                                t1 = mem8[pfx_p + a1]
-                                mem8[a4 + a5] = t1
-                                a1 += 1
-                                a5 += 1
-                            end
-                            if a5 <u 255 then
-                                t1 = '/'
-                                mem8[a4 + a5] = t1
-                                a5 += 1
-                            end
-                        end
-                        a2 := t0
-                        a2 += sproto.DirectoryListEntry.SIZE
+                a0 = mem64[stack + frame.pass]
+                // pass 0 = directories only; pass 1 = files only
+                if a0 == 0 then
+                    if t1 ~= sproto.OBJECT_KIND_DIRECTORY then
+                        goto .skip_entry
+                    end
+                else
+                    if t1 ~= sproto.OBJECT_KIND_FILE then
+                        goto .skip_entry
+                    end
+                end
+
+                if a3 ~= 0 then
+                    a0 = mem64[t0 + sproto.DirectoryListEntry.object_id]
+                    mem64[stack + frame.child_oid] = a0
+
+                    // Build full relative path into path_scratch: [prefix/]name + NUL
+                    addr @a4, path_scratch
+                    a5 = 0
+                    if pfx_l ~= 0 then
                         a1 = 0
-                        while a1 <u a3 do
-                            if a5 >=u 255 then
+                        while a1 <u pfx_l do
+                            if a5 >=u 254 then
                                 break
                             end
-                            t1 = mem8[a2 + a1]
+                            t1 = mem8[pfx_p + a1]
                             mem8[a4 + a5] = t1
                             a1 += 1
                             a5 += 1
                         end
+                        if a5 <u 255 then
+                            t1 = '/'
+                            mem8[a4 + a5] = t1
+                            a5 += 1
+                        end
+                    end
+                    a2 := t0
+                    a2 += sproto.DirectoryListEntry.SIZE
+                    a1 = 0
+                    while a1 <u a3 do
+                        if a5 >=u 255 then
+                            break
+                        end
+                        t1 = mem8[a2 + a1]
+                        mem8[a4 + a5] = t1
+                        a1 += 1
+                        a5 += 1
+                    end
+                    t1 = 0
+                    mem8[a4 + a5] = t1
+
+                    // flags_indent = (is_dir << 8) | child_indent
+                    t1 = mem64[stack + frame.cind]
+                    a0 = mem64[stack + frame.pass]
+                    if a0 == 0 then
+                        t1 |= (1 << 8)
+                    end
+
+                    a0 = mem64[stack + frame.ins_pos]
+                    movi @t0, 0xFFFFFFFF
+                    if a0 == t0 then
+                        // Append mode
                         addr @a0, code_state
-                        a1 = 1              // is_dir=0, indent=1
+                        a1 := t1
+                        // a2 = name_ptr, a3 = name_len, a4 = path_scratch, a5 = path_len
                         invoke core.tree_add_item
+
+                        addr @a0, code_state
+                        invoke core.tree_count
+                        if r0 ~= 0 then
+                            r0 -= 1
+                            a1 := r0
+                            addr @a0, code_state
+                            a2 = mem64[stack + frame.child_oid]
+                            invoke core.tree_set_item_dir_id
+                        end
+                        t0 = mem64[stack + frame.added]
+                        t0 += 1
+                        mem64[stack + frame.added] = t0
+                    else
+                        // Insert mode at ins_pos + added
+                        a1 := a0
+                        a0 = mem64[stack + frame.added]
+                        a1 += a0
+                        // tree_insert_slot(st, pos, flags_indent, name_ptr, name_len, path_cstr)
+                        a5 := a4
+                        a4 := a3
+                        a3 := a2
+                        a2 := t1
+                        addr @a0, code_state
+                        invoke core.tree_insert_slot
+                        if r0 ~= 0 then
+                            a1 = mem64[stack + frame.ins_pos]
+                            a0 = mem64[stack + frame.added]
+                            a1 += a0
+                            addr @a0, code_state
+                            a2 = mem64[stack + frame.child_oid]
+                            invoke core.tree_set_item_dir_id
+
+                            t0 = mem64[stack + frame.added]
+                            t0 += 1
+                            mem64[stack + frame.added] = t0
+                        end
                     end
                 end
 
+            .skip_entry:
                 off += rec_sz
                 goto .entry_loop
 
@@ -650,132 +1519,28 @@ region text, exec, align=16
                 if t1 ~= 0 then
                     goto .page_loop
                 end
-            .done:
-            end
-            ret
-        end
 
-    // populate_file_tree() — populates sidebar with /Home, /Settings, and /Applications from Slot 8 Storage Protocol v1 (or demo tree if diskless)
-    align 4
-    populate_file_tree:
-        do
-            let sub_id @ abi.s0
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-
-            frame save abi.lr, abi.s0, locals(info: u8[sproto.ObjectInfo.SIZE]), align 16
-                addr @t0, rstate
-                t1:32 = mem32[t0 + RuntimeState.has_storage]
-                if t1:32 == 0 then
-                    addr @a0, code_state
-                    invoke core.seed_demo_tree
-                    goto .done
+            .next_pass:
+                t0 = mem64[stack + frame.pass]
+                t0 += 1
+                mem64[stack + frame.pass] = t0
+                if t0 <u 2 then
+                    goto .pass_loop
                 end
 
-                addr @a0, code_state
-                invoke core.tree_clear
-
-                // 1. `/Home`
-                movi @a0, HANDLE_STORAGE_DIR
-                addr @a1, rstate
-                a1 += RuntimeState.fs_port_h
-                a2 = 0
-                addr @a3, str_home_dir
-                a4 = 4
-                addr_stack @a5, frame.info
-                invoke storage.open_path
-                if r0 == err.OK then
-                    addr_stack @t0, frame.info
-                    t1 = mem16[t0 + sproto.ObjectInfo.kind]
-                    if t1 == sproto.OBJECT_KIND_DIRECTORY then
-                        sub_id = mem64[t0 + sproto.ObjectInfo.object_id]
-                        addr @a0, code_state
-                        movi @a1, (1 << 8) | 0
-                        addr @a2, str_home_lbl
-                        a3 = 5
-                        addr @a4, str_home_dir
-                        a5 = 4
-                        invoke core.tree_add_item
-
-                        a0 := sub_id
-                        addr @a1, str_home_dir
-                        a2 = 4
-                        invoke scan_dir_to_tree
-                    end
-                end
-
-                // 2. `/Settings`
-                movi @a0, HANDLE_STORAGE_DIR
-                addr @a1, rstate
-                a1 += RuntimeState.fs_port_h
-                a2 = 0
-                addr @a3, str_settings_dir
-                a4 = 8
-                addr_stack @a5, frame.info
-                invoke storage.open_path
-                if r0 == err.OK then
-                    addr_stack @t0, frame.info
-                    t1 = mem16[t0 + sproto.ObjectInfo.kind]
-                    if t1 == sproto.OBJECT_KIND_DIRECTORY then
-                        sub_id = mem64[t0 + sproto.ObjectInfo.object_id]
-                        addr @a0, code_state
-                        movi @a1, (1 << 8) | 0
-                        addr @a2, str_settings_lbl
-                        a3 = 9
-                        addr @a4, str_settings_dir
-                        a5 = 8
-                        invoke core.tree_add_item
-
-                        a0 := sub_id
-                        addr @a1, str_settings_dir
-                        a2 = 8
-                        invoke scan_dir_to_tree
-                    end
-                end
-
-                // 3. `/Applications`
-                movi @a0, HANDLE_STORAGE_DIR
-                addr @a1, rstate
-                a1 += RuntimeState.fs_port_h
-                a2 = 0
-                addr @a3, str_apps_dir
-                a4 = 12
-                addr_stack @a5, frame.info
-                invoke storage.open_path
-                if r0 == err.OK then
-                    addr_stack @t0, frame.info
-                    t1 = mem16[t0 + sproto.ObjectInfo.kind]
-                    if t1 == sproto.OBJECT_KIND_DIRECTORY then
-                        sub_id = mem64[t0 + sproto.ObjectInfo.object_id]
-                        addr @a0, code_state
-                        movi @a1, (1 << 8) | 0
-                        addr @a2, str_apps_lbl
-                        a3 = 13
-                        addr @a4, str_apps_dir
-                        a5 = 12
-                        invoke core.tree_add_item
-
-                        a0 := sub_id
-                        addr @a1, str_apps_dir
-                        a2 = 12
-                        invoke scan_dir_to_tree
-                    end
-                end
-            .done:
+                r0 = mem64[stack + frame.added]
             end
             ret
         end
 
     // gfs_open_folder(arg0=path_ptr, arg1=path_len, arg2=dir_id, arg3=set_status_flag)
-    // Scans a directory into the sidebar tree, ensures sidebar_open = 1, and optionally sets status "Opened folder".
+    // Sets active project folder, scans its directories + files into sidebar tree, opens sidebar, and fires EV_FOLDER_OPEN.
     align 4
     gfs_open_folder:
         do
-            let pp @ abi.s0, pl @ abi.s1, dir_id @ abi.s2, do_st @ abi.s3, lbl_len @ abi.s4
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let t0 @ abi.t0, t1 @ abi.t1
-
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(lbl: u8[256]), align 16
+            let pp @ abi.s0, pl @ abi.s1, dir_id @ abi.s2, do_st @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, align 16
                 pp := a0
                 pl := a1
                 dir_id := a2
@@ -784,38 +1549,17 @@ region text, exec, align=16
                 addr @a0, code_state
                 invoke core.tree_clear
 
-                // Build display label "/<path>" (or "/" for root)
-                addr_stack @t0, frame.lbl
-                t1 = '/'
-                mem8[t0] = t1
-                lbl_len = 1
-                if pl ~= 0 then
-                    a0 = 0
-                    while a0 <u pl do
-                        if lbl_len >=u 255 then
-                            break
-                        end
-                        t1 = mem8[pp + a0]
-                        mem8[t0 + lbl_len] = t1
-                        lbl_len += 1
-                        a0 += 1
-                    end
-                end
-                t1 = 0
-                mem8[t0 + lbl_len] = t1
-
                 addr @a0, code_state
-                movi @a1, (1 << 8) | 0
-                addr_stack @a2, frame.lbl
-                a3 := lbl_len
-                a4 := pp
-                a5 := pl
-                invoke core.tree_add_item
+                a1 := pp
+                a2 := pl
+                invoke core.set_project_info
 
                 a0 := dir_id
                 a1 := pp
                 a2 := pl
-                invoke scan_dir_to_tree
+                a3 = 0
+                movi @a4, 0xFFFFFFFF
+                invoke scan_dir_children
 
                 addr @a0, code_state
                 a1 = 1
@@ -827,6 +1571,230 @@ region text, exec, align=16
                     a2 = STR_OPENED_DIR_LEN
                     invoke core.set_status
                 end
+
+                a0 = plugins.EV_FOLDER_OPEN
+                invoke emit_plugin_event
+            end
+            ret
+        end
+
+    // gfs_toggle_tree_dir(arg0=tree_idx) — expands or collapses a directory row in the sidebar tree
+    align 4
+    gfs_toggle_tree_dir:
+        do
+            let tidx @ abi.s0, did @ abi.s1, pind @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(plen: u32, pcopy: u8[256], info: u8[sproto.ObjectInfo.SIZE]), align 16
+                tidx:32 := a0:32
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                addr @a0, code_state
+                a1 := tidx
+                invoke core.tree_item_is_expanded
+                if r0 ~= 0 then
+                    addr @a0, code_state
+                    a1 := tidx
+                    invoke core.tree_collapse_dir
+                    goto .done
+                end
+
+                addr @a0, code_state
+                a1 := tidx
+                invoke core.tree_item_indent
+                pind := r0
+
+                addr @a0, code_state
+                a1 := tidx
+                addr_stack @a2, frame.plen
+                invoke core.get_tree_path
+                t1:32 = mem32[stack + frame.plen]
+                if t1 >u 255 then
+                    t1 = 255
+                end
+                mem32[stack + frame.plen] = t1:32
+                // Copy path onto stack so tree_insert_slot shifting doesn't invalidate pointer!
+                a1 := r0
+                addr_stack @a0, frame.pcopy
+                a2 := t1
+                invoke mem.copy
+
+                addr @a0, code_state
+                a1 := tidx
+                invoke core.tree_item_dir_id
+                did := r0
+                if did == 0 then
+                    movi @a0, HANDLE_STORAGE_DIR
+                    addr @a1, rstate
+                    a1 += RuntimeState.fs_port_h
+                    a2 = 0
+                    addr_stack @a3, frame.pcopy
+                    a4:32 = mem32[stack + frame.plen]
+                    addr_stack @a5, frame.info
+                    invoke storage.open_path
+                    if r0 ~= err.OK then
+                        goto .done
+                    end
+                    addr_stack @t0, frame.info
+                    did = mem64[t0 + sproto.ObjectInfo.object_id]
+                end
+
+                a0 := did
+                addr_stack @a1, frame.pcopy
+                a2:32 = mem32[stack + frame.plen]
+                a3 := pind
+                a3 += 1
+                a4 := tidx
+                a4 += 1
+                invoke scan_dir_children
+
+                addr @a0, code_state
+                a1 := tidx
+                invoke core.tree_mark_expanded
+            .done:
+            end
+            ret
+        end
+
+    // refresh_active_project_tree() — re-scans active project folder if one is open (never clobbers empty/project state!)
+    align 4
+    refresh_active_project_tree:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, locals(plen: u32, pcopy: u8[256], info: u8[sproto.ObjectInfo.SIZE]), align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+
+                addr @a0, code_state
+                invoke core.has_active_project
+                if r0 == 0 then
+                    goto .done
+                end
+
+                addr @a0, code_state
+                addr_stack @a1, frame.plen
+                invoke core.get_project_path
+                t1:32 = mem32[stack + frame.plen]
+                if t1 == 0 then
+                    addr_stack @a0, frame.pcopy
+                    a1 = 0
+                    a2 = 0
+                    a3 = 0
+                    invoke gfs_open_folder
+                    goto .done
+                end
+                if t1 >u 255 then
+                    t1 = 255
+                end
+                mem32[stack + frame.plen] = t1:32
+                a1 := r0
+                addr_stack @a0, frame.pcopy
+                a2 := t1
+                invoke mem.copy
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                addr_stack @a3, frame.pcopy
+                a4:32 = mem32[stack + frame.plen]
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 == err.OK then
+                    addr_stack @t0, frame.info
+                    t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                    if t1 == sproto.OBJECT_KIND_DIRECTORY then
+                        a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                        addr_stack @a0, frame.pcopy
+                        a1:32 = mem32[stack + frame.plen]
+                        a3 = 0
+                        invoke gfs_open_folder
+                    end
+                end
+            .done:
+            end
+            ret
+        end
+
+    // open_folder_bar() — opens folder path typed in Ctrl+Shift+O "Open Folder:" bar
+    align 4
+    open_folder_bar:
+        do
+            let pp @ abi.s0, pl @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, locals(plen: u32, info: u8[sproto.ObjectInfo.SIZE]), align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    addr @a0, code_state
+                    addr @a1, str_no_gfs
+                    a2 = STR_NO_GFS_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+                addr @a0, code_state
+                addr_stack @a1, frame.plen
+                invoke core.get_path_bar
+                a0 := r0
+                a1:32 = mem32[stack + frame.plen]
+                invoke storage.strip_slashes
+                pp := r0
+                pl := r1
+
+                if pl == 0 then
+                    // Root "/"
+                    a0 := pp
+                    a1 = 0
+                    a2 = 0
+                    a3 = 1
+                    invoke gfs_open_folder
+                    goto .done
+                end
+
+                movi @a0, HANDLE_STORAGE_DIR
+                addr @a1, rstate
+                a1 += RuntimeState.fs_port_h
+                a2 = 0
+                a3 := pp
+                a4 := pl
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    addr @a0, code_state
+                    addr @a1, str_not_dir
+                    a2 = STR_NOT_DIR_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 ~= sproto.OBJECT_KIND_DIRECTORY then
+                    addr @a0, code_state
+                    addr @a1, str_not_dir
+                    a2 = STR_NOT_DIR_LEN
+                    invoke core.set_status
+                    goto .done
+                end
+
+                a2 = mem64[t0 + sproto.ObjectInfo.object_id]
+                a0 := pp
+                a1 := pl
+                a3 = 1
+                invoke gfs_open_folder
+            .done:
             end
             ret
         end
@@ -904,6 +1872,8 @@ region text, exec, align=16
                         addr @a1, str_loaded
                         a2 = STR_LOADED_LEN
                         invoke core.set_status
+                        a0 = plugins.EV_BUFFER_OPEN
+                        invoke emit_plugin_event
                     elseif r0 == 0 then
                         addr @a0, code_state
                         addr @a1, str_open_err
@@ -921,7 +1891,7 @@ region text, exec, align=16
             ret
         end
 
-    // gfs_handle_launch_arg() -> ret0 = 1 if HANDLE_LAUNCH_ARGS opened a file or folder, 0 to use default startup
+    // gfs_handle_launch_arg() -> ret0 = 1 if HANDLE_LAUNCH_ARGS handled startup (empty/folder/file), 0 otherwise
     align 4
     gfs_handle_launch_arg:
         do
@@ -939,6 +1909,27 @@ region text, exec, align=16
                     goto .done
                 end
                 pl := r0
+
+                // Check "--new-window" (12 B) or "--empty" (7 B) -> clean empty window (0 tabs, no project!)
+                if pl == 12 then
+                    addr_stack @a0, frame.arg_buf
+                    addr @a1, str_new_win_arg
+                    a2 = 12
+                    invoke mem.cmp
+                    if r0 == 0 then
+                        handled = 1
+                        goto .done
+                    end
+                elseif pl == 7 then
+                    addr_stack @a0, frame.arg_buf
+                    addr @a1, str_empty_arg
+                    a2 = 7
+                    invoke mem.cmp
+                    if r0 == 0 then
+                        handled = 1
+                        goto .done
+                    end
+                end
 
                 addr @t0, rstate
                 t1:32 = mem32[t0 + RuntimeState.has_storage]
@@ -985,7 +1976,7 @@ region text, exec, align=16
                     invoke gfs_open_folder
                     handled = 1
                 elseif t1 == sproto.OBJECT_KIND_FILE then
-                    // Scan parent folder into sidebar if present, else populate default tree
+                    // Open parent folder as project in sidebar if present
                     a0 := pp
                     a1 := pl
                     invoke storage.split_parent_leaf
@@ -1008,31 +1999,22 @@ region text, exec, align=16
                                 a1 := par_len
                                 a3 = 0
                                 invoke gfs_open_folder
-                            else
-                                invoke populate_file_tree
                             end
-                        else
-                            invoke populate_file_tree
                         end
-                    else
-                        invoke populate_file_tree
                     end
 
-                    // Open file directly into Tab 0 (replacing default startup.lua)
-                    addr @a0, code_state
-                    a1 := pp
-                    a2 := pl
-                    invoke core.set_active_path
-
+                    // Open file in a tab (starts from 0 tabs -> creates Tab 0)
                     a0 := pp
                     a1 := pl
-                    a2 = 0
+                    a2 = 1
                     invoke gfs_load_path
                     if r0 == 1 then
                         addr @a0, code_state
                         addr @a1, str_loaded
                         a2 = STR_LOADED_LEN
                         invoke core.set_status
+                        a0 = plugins.EV_BUFFER_OPEN
+                        invoke emit_plugin_event
                     end
                     handled = 1
                 end
@@ -1283,7 +2265,9 @@ region text, exec, align=16
                 addr @a0, code_state
                 invoke core.mark_saved
                 close_win := r0
-                invoke populate_file_tree
+                invoke refresh_active_project_tree
+                a0 = plugins.EV_BUFFER_SAVE
+                invoke emit_plugin_event
                 goto .done
 
             .fail:
@@ -1441,7 +2425,7 @@ region text, exec, align=16
                     invoke core.set_status
                     goto .done
                 end
-                invoke populate_file_tree
+                invoke refresh_active_project_tree
                 invoke gfs_load_active
                 if r0 == 1 then
                     addr @a0, code_state
@@ -1542,6 +2526,8 @@ region text, exec, align=16
                     addr @a1, str_loaded
                     a2 = STR_LOADED_LEN
                     invoke core.set_status
+                    a0 = plugins.EV_BUFFER_OPEN
+                    invoke emit_plugin_event
                 elseif r0 == 0 then
                     addr @a0, code_state
                     addr @a1, str_open_err
@@ -1553,41 +2539,19 @@ region text, exec, align=16
             ret
         end
 
-    // open_path_file() — opens typed path from inline Ctrl+O Open bar
+    // open_path_file() — opens typed path from inline Ctrl+O Open bar (supports both files AND folders!)
     align 4
     open_path_file:
         do
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let a0 @ abi.arg0, a1 @ abi.arg1
+            let r0 @ abi.ret0
             frame save abi.lr, locals(plen: u32), align 16
-                addr @t0, rstate
-                t1:32 = mem32[t0 + RuntimeState.has_storage]
-                if t1:32 == 0 then
-                    addr @a0, code_state
-                    addr @a1, str_no_gfs
-                    a2 = STR_NO_GFS_LEN
-                    invoke core.set_status
-                    goto .done
-                end
                 addr @a0, code_state
                 addr_stack @a1, frame.plen
                 invoke core.get_path_bar
                 a0 := r0
                 a1:32 = mem32[stack + frame.plen]
-                a2 = 1
-                invoke gfs_load_path
-                if r0 == 1 then
-                    addr @a0, code_state
-                    addr @a1, str_loaded
-                    a2 = STR_LOADED_LEN
-                    invoke core.set_status
-                elseif r0 == 0 then
-                    addr @a0, code_state
-                    addr @a1, str_open_err
-                    a2 = STR_OPEN_ERR_LEN
-                    invoke core.set_status
-                end
-            .done:
+                invoke gfs_open_dropped_path
             end
             ret
         end
@@ -2232,7 +3196,7 @@ region text, exec, align=16
                 invoke core.build_on_finished
 
                 if rc == 0 then
-                    invoke populate_file_tree
+                    invoke refresh_active_project_tree
                 end
             .done:
             end
@@ -2291,7 +3255,7 @@ region text, exec, align=16
 
                 addr @a0, code_state
                 invoke core.active_lang
-                if r0 == core.LANG_ASM then
+                if r0 == core.LANG_BUILD_ASM then
                     t0 = core.BUILD_TOOL_SAPPHIRE
                     mem32[stack + frame.tool] = t0:32
                     if chk ~= 0 then
@@ -2300,7 +3264,7 @@ region text, exec, align=16
                         t0 = 0
                     end
                     mem32[stack + frame.mode] = t0:32
-                elseif r0 == core.LANG_HYDRO then
+                elseif r0 == core.LANG_BUILD_HYDRO then
                     t0 = core.BUILD_TOOL_HYDRO
                     mem32[stack + frame.tool] = t0:32
                     t0 = 2
@@ -2868,6 +3832,26 @@ region text, exec, align=16
                     invoke stop_build
                 elseif act:32 == core.ACTION_OPEN_DIAG_FILE then
                     invoke open_diag_file
+                elseif act:32 == core.ACTION_OPEN_FOLDER then
+                    invoke open_folder_bar
+                elseif act:32 == core.ACTION_TOGGLE_TREE_DIR then
+                    a0 := aux_v
+                    invoke gfs_toggle_tree_dir
+                elseif act:32 == core.ACTION_NEW_WINDOW then
+                    invoke spawn_new_window
+                elseif act:32 == core.ACTION_SAVE_PREFS then
+                    invoke save_user_settings
+                    a0 = plugins.EV_THEME_CHANGE
+                    invoke emit_plugin_event
+                elseif act:32 == core.ACTION_RUN_PLUGIN_CMD then
+                    a0 := aux_v
+                    invoke run_plugin_command
+                elseif act:32 == core.ACTION_RELOAD_PLUGINS then
+                    invoke reload_plugins
+                    addr @a0, code_state
+                    addr @a1, str_plug_ok
+                    a2 = STR_PLUG_OK_LEN
+                    invoke core.set_status
                 end
             .done_act:
             end
@@ -3107,7 +4091,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            // 1. Initialize multi-tab editor state, build ring, load optional RO fonts/icons, and probe GFS storage
+            // 1. Initialize empty-window editor state, build ring, RO fonts/icons, ShellCtl, Bundle, Storage, Themes, Grammars & Lua Plugins
             addr @a0, code_state
             addr @a1, all_texts
             addr @a2, all_lines
@@ -3118,36 +4102,11 @@ region text, exec, align=16
             movi @a2, core.BUILD_RING_CAP
             invoke core.init_build_ring
             invoke init_assets
+            invoke init_shell_ctl
+            invoke init_bundle
             invoke init_storage
+            invoke init_themes_grammars_plugins
             invoke gfs_handle_launch_arg
-            if r0 == 0 then
-                invoke populate_file_tree
-
-                // Load startup.lua from GFS if present; otherwise seed starter buffer
-                invoke gfs_load_active
-                if r0 == 1 then
-                    addr @a0, code_state
-                    addr @a1, str_loaded
-                    a2 = STR_LOADED_LEN
-                    invoke core.set_status
-                elseif r0 == 0 then
-                    addr @a0, code_state
-                    invoke core.seed_default_document
-                    addr @t0, rstate
-                    t1:32 = mem32[t0 + RuntimeState.has_storage]
-                    if t1:32 ~= 0 then
-                        addr @a0, code_state
-                        addr @a1, str_new_file
-                        a2 = STR_NEW_LEN
-                        invoke core.set_status
-                    else
-                        addr @a0, code_state
-                        addr @a1, str_no_gfs
-                        a2 = STR_NO_GFS_LEN
-                        invoke core.set_status
-                    end
-                end
-            end
 
             // 2. Create single master Port (0% idle CPU) and bind HANDLE_WINDOW
             a0 = sc.SYS_PORT_CREATE
@@ -3193,7 +4152,7 @@ region text, exec, align=16
             mem32[a1 + proto.OpenRequest.min_height] = t0:32
             t0 = proto.FLAG_RESIZABLE | proto.FLAG_CLOSABLE | proto.FLAG_MAXIMIZABLE | proto.FLAG_PREMUL_ALPHA | proto.FLAG_ROUNDED_CLIP
             mem32[a1 + proto.OpenRequest.surface_flags] = t0:32
-            t0 = 18
+            t0 = 4
             mem32[a1 + proto.OpenRequest.title_len] = t0:32
             t0 = 9
             mem32[a1 + proto.OpenRequest.app_id_len] = t0:32
@@ -3202,7 +4161,7 @@ region text, exec, align=16
             a3 := a1
             a3 += proto.OpenRequest.title
             a0 = 0
-            while a0 <u 18 do
+            while a0 <u 4 do
                 t0 = mem8[a2 + a0]
                 mem8[a3 + a0] = t0
                 a0 += 1
@@ -3319,6 +4278,12 @@ region text, exec, align=16
             a2 = mem64[t0 + RuntimeState.custom_font_mlen]
             invoke rt.free_vmo
 
+            addr @t0, rstate
+            a0 = mem64[t0 + RuntimeState.plug_heap_vmo]
+            a1 = mem64[t0 + RuntimeState.plug_heap_va]
+            movi @a2, PLUGIN_HEAP_BYTES
+            invoke rt.free_vmo
+
             a0 = sc.SYS_PROC_EXIT
             a1 = 0
             a2 = 0
@@ -3340,6 +4305,9 @@ region text, exec, align=16
     emit usys.text
     emit mem.text
     emit unicode.text
+    emit toml.text
+    emit parse.text
+    emit json.text
     emit storage.text
     emit blit.text
     emit deflate.text
@@ -3354,5 +4322,9 @@ region text, exec, align=16
     emit vector.text
     emit window.text
     emit rt.text
+    emit klua.text
+    emit themes.text
+    emit grammar.text
+    emit plugins.text
     emit core.text
 end

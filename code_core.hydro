@@ -3,7 +3,10 @@
 // Zero duplication: delegates all graphics, color ramps, typography, and VEX v1 rasterization to std/gfx/blit.asm, user/lib/gfx/*.asm & user/vex/vector.asm.
 
 import "std/unicode.asm" as unicode
+import "std/toml.asm" as toml
+import "std/json.asm" as json
 import "std/gfx/blit.asm" as blit
+import "src/l0_abi/sys_types.asm" as syst
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/motion.asm" as motion
@@ -13,6 +16,9 @@ import "user/lib/gfx/font.asm" as font
 import "user/vex/vector.asm" as vec
 import "user/lib/emerald/protocol.asm" as proto
 import "src/l0_abi/dev_types.asm" as devt
+import "user/apps/code/themes.hydro" as themes
+import "user/apps/code/grammar.hydro" as grammar
+import "user/apps/code/plugins.hydro" as plugins
 
 // ============================================================================
 // Constants & Limits
@@ -23,7 +29,7 @@ export const TEXT_CAP: u32          = 32768
 export const MAX_LINES: u32         = 2048
 export const UNDO_CAP: u32          = 64
 export const UNDO_DATA_MAX: u32     = 128
-export const MAX_TREE_ITEMS: u32    = 64
+export const MAX_TREE_ITEMS: u32    = 512
 export const CLOSED_HISTORY_CAP: u32 = 16
 export const KEY_ANIM_TIMER: u32     = 2
 
@@ -61,12 +67,6 @@ export const TEXT_PAD_Y_PT: i32     = 6
 export const RESIZE_BORDER_PT: i32  = 6
 export const DOUBLE_CLICK_NS: u64   = 400000000
 
-// Color scheme IDs
-export const SCHEME_ELEM_LIGHT: u8  = 0
-export const SCHEME_SOLAR_LIGHT: u8 = 1
-export const SCHEME_ELEM_DARK: u8   = 2
-export const SCHEME_SOLAR_DARK: u8  = 3
-
 // Mutually exclusive popover modes
 const POP_NONE: u8                  = 0
 const POP_SETTINGS: u8              = 1
@@ -75,14 +75,21 @@ const POP_GOTO_LINE: u8             = 3
 const POP_LANG_PICKER: u8           = 4
 const POP_INDENT: u8                = 5
 const POP_CTX_MENU: u8              = 6
+const POP_THEME_PICKER: u8          = 7
+const POP_PLUGINS: u8               = 8
 
 // Popover dimensions (logical pt)
-const SETTINGS_W_PT: i32            = 268
-const SETTINGS_H_PT: i32            = 258
+const SETTINGS_W_PT: i32            = 272
+const SETTINGS_H_PT: i32            = 338
+const THEME_PICK_W_PT: i32          = 264
+const THEME_PICK_MAX_VIS: u32       = 11
+const PLUGINS_W_PT: i32             = 264
+const PLUGINS_MAX_VIS: u32          = 10
 const CLOSED_W_PT: i32              = 256
 const GOTO_W_PT: i32                = 196
 const GOTO_H_PT: i32                = 44
-const LANG_W_PT: i32                = 168
+const LANG_W_PT: i32                = 188
+const LANG_MAX_VIS: u32             = 11
 const INDENT_W_PT: i32              = 184
 
 // Editor right-click context menu layout (logical pt)
@@ -92,15 +99,10 @@ const CTX_SEP_H_PT: i32             = 9
 const CTX_PAD_PT: i32               = 6
 const CTX_H_PT: i32                 = (7 * CTX_ROW_H_PT) + (2 * CTX_SEP_H_PT) + (CTX_PAD_PT * 2)
 
-// Syntax languages
-export const LANG_PLAIN: u32        = 0
-export const LANG_LUA: u32          = 1
-export const LANG_HYDRO: u32        = 2
-export const LANG_ASM: u32          = 3
-export const LANG_TOML: u32         = 4
-export const LANG_UIML: u32         = 5
-export const LANG_CSS: u32          = 6
-export const LANG_VEX: u32         = 7
+// Build tool language classification returned to code.asm
+export const LANG_BUILD_NONE: u32   = 0
+export const LANG_BUILD_ASM: u32    = 1
+export const LANG_BUILD_HYDRO: u32  = 2
 
 // Undo operation kinds
 const UNDO_INSERT: u8               = 1
@@ -123,6 +125,12 @@ export const ACTION_RUN_BUILD: u32       = 12
 export const ACTION_STOP_BUILD: u32      = 13
 export const ACTION_OPEN_DIAG_FILE: u32  = 14
 export const ACTION_MINIMIZE: u32        = 15
+export const ACTION_OPEN_FOLDER: u32     = 16
+export const ACTION_TOGGLE_TREE_DIR: u32 = 17
+export const ACTION_NEW_WINDOW: u32      = 18
+export const ACTION_SAVE_PREFS: u32      = 19
+export const ACTION_RUN_PLUGIN_CMD: u32  = 20
+export const ACTION_RELOAD_PLUGINS: u32  = 21
 
 // HeaderBar interactive control IDs
 const CTRL_NONE: u8     = 0
@@ -203,6 +211,14 @@ export struct Outcome
     aux:    u32
 end
 
+export struct AssetBlob
+    kind:     u32
+    name_len: u32
+    name_ptr: *const u8
+    data_ptr: *const u8
+    data_len: u64
+end
+
 struct IconBox
     x:    i32
     y:    i32
@@ -270,59 +286,6 @@ struct LabelSpec
     align:   u32
 end
 
-struct ThemeColors
-    hb_top:         u32
-    hb_bot:         u32
-    hb_border:      u32
-    hb_hi:          u32
-    hb_fg:          u32
-    hb_sub_fg:      u32
-    tab_bar_bg:     u32
-    tab_act_bg:     u32
-    tab_in_bg:      u32
-    tab_fg:         u32
-    tab_fg_dim:     u32
-    side_bg:        u32
-    side_sep:       u32
-    side_fg:        u32
-    side_dim:       u32
-    side_hov:       u32
-    content_bg:     u32
-    pop_bg:         u32
-    pop_border:     u32
-    canvas_bg:      u32
-    canvas_fg:      u32
-    cur_line_bg:    u32
-    gutter_bg:      u32
-    gutter_sep:     u32
-    gutter_fg:      u32
-    gutter_act:     u32
-    caret_fg:       u32
-    sel_bg:         u32
-    search_bg:      u32
-    search_act_bg:  u32
-    bracket_bg:     u32
-    bracket_err_fg: u32
-    margin_line:    u32
-    status_bg:      u32
-    status_sep:     u32
-    status_fg:      u32
-    tok_comment:    u32
-    tok_string:     u32
-    tok_keyword:    u32
-    tok_number:     u32
-    tok_type:       u32
-    tok_ident:      u32
-    tok_operator:   u32
-    tok_tag:        u32
-    tok_prop:       u32
-    tok_error:      u32
-    check_a:        u32
-    check_b:        u32
-    dark:           u32
-    scheme_id:      u32
-end
-
 export struct UndoEntry
     kind:          u8
     _pad0:         u8
@@ -335,14 +298,18 @@ end
 const assert(sizeof(UndoEntry) == 144)
 
 export struct TreeItem
+    dir_id:   u64
     is_dir:   u8
     indent:   u8
     name_len: u8
     path_len: u8
+    expanded: u8
+    loaded:   u8
+    _pad0:    u16
     name:     [32]u8
     path:     [256]u8
 end
-const assert(sizeof(TreeItem) == 292)
+const assert(sizeof(TreeItem) == 304)
 
 export struct ClosedTabEntry
     path_len: u32
@@ -353,6 +320,7 @@ const assert(sizeof(ClosedTabEntry) == 260)
 export struct TabDoc
     text_buf:       *u8
     line_starts:    *u32
+    line_states:    *u8
     undo_ring:      *UndoEntry
     buf_id:         u32
     text_len:       u32
@@ -381,7 +349,7 @@ export struct TabDoc
     indent_spaces:  u8
     indent_width:   u8
     preview_wanted: u8
-    _pad_t0:        u8
+    states_dirty:   u8
     _pad_t1:        u16
     name:           [32]u8
     path:           [256]u8
@@ -390,19 +358,30 @@ end
 export struct State
     all_texts:           *u8
     all_lines:           *u32
+    all_line_states:     *u8
     all_undos:           *UndoEntry
+    theme_reg:           *themes.ThemeRegistry
+    gram_reg:            *grammar.GrammarRegistry
+    plug_host:           *plugins.PluginHost
     tabs:                [6]TabDoc
     tab_count:           u32
     active_tab:          u32
     next_untitled:       u32
-    // Sidebar file tree
-    tree:                [64]TreeItem
+    // Sidebar project & expandable file tree
+    tree:                [512]TreeItem
     tree_count:          u32
     tree_scroll:         u32
     tree_hover:          i32
     sidebar_open:        u32
     sidebar_w_pt:        i32
     sidebar_drag:        u32
+    has_project:         u8
+    sidebar_btn_hot:     u8
+    _pad_proj:           u16
+    project_path_len:    u32
+    project_name_len:    u32
+    project_path:        [256]u8
+    project_name:        [48]u8
     // Live VEX v1 preview split
     preview_open:        u32
     preview_w_pt:        i32
@@ -418,7 +397,7 @@ export struct State
     find_matches:        u32
     find_buf:            [64]u8
     replace_buf:         [64]u8
-    // Inline Open (1) / Save As (2) path bar
+    // Inline Open File (1) / Save As (2) / Open Folder (3) path bar
     path_bar_mode:       u32
     path_bar_len:        u32
     path_bar_match:      i32
@@ -432,12 +411,13 @@ export struct State
     popover_hover:       i8
     goto_len:            u8
     status_hover:        u8      // 0=none, 1=lncol, 2=indent, 3=lang, 4=eol
+    popover_scroll:      u32
     ctx_x:               i32
     ctx_y:               i32
     goto_buf:            [16]u8
     // Appearance, zoom & editor behavior
     follow_system_style: u8
-    scheme_override:     u8
+    active_theme_idx:    u8
     mono_pt:             u8
     font_metrics_dirty:  u8
     show_margin_80:      u8
@@ -571,15 +551,19 @@ region text
         return true
     end
 
-    function detect_language(name: *const u8, nlen: u32): u32
-        if has_ext(name, nlen, ".lua", 4) then return LANG_LUA end
-        if has_ext(name, nlen, ".hydro", 6) then return LANG_HYDRO end
-        if has_ext(name, nlen, ".asm", 4) then return LANG_ASM end
-        if has_ext(name, nlen, ".toml", 5) then return LANG_TOML end
-        if has_ext(name, nlen, ".uiml", 5) then return LANG_UIML end
-        if has_ext(name, nlen, ".css", 4) then return LANG_CSS end
-        if has_ext(name, nlen, ".vex", 4) then return LANG_VEX end
-        return LANG_PLAIN
+    function is_vex_id(st: *const State, lang_id: u32): bool
+        if (st.gram_reg as u64) == 0 then return false end
+        return grammar.is_vex_lang(st.gram_reg, lang_id)
+    end
+
+    function is_uiml_id(st: *const State, lang_id: u32): bool
+        if (st.gram_reg as u64) == 0 then return false end
+        return grammar.is_uiml_lang(st.gram_reg, lang_id)
+    end
+
+    function detect_language(st: *const State, name: *const u8, nlen: u32): u32
+        if (st.gram_reg as u64) == 0 then return 0 end
+        return grammar.detect_for_filename(st.gram_reg, name, nlen)
     end
 
     function append_str(dst: *u8, pos: u32, cap: u32, src: *const u8, slen: u32): u32
@@ -626,7 +610,7 @@ region text
 
     function has_vex_active(st: *const State): bool
         if st.tab_count == 0 then return false end
-        return st.tabs[st.active_tab].lang == LANG_VEX
+        return is_vex_id(st, st.tabs[st.active_tab].lang)
     end
 
     function find_bar_h_pt(st: *const State): i32
@@ -683,7 +667,7 @@ region text
 
     function preview_cur_w_pt(st: *const State): i32
         if st.tab_count == 0 or st.preview_open == 0 then return 0 end
-        if st.tabs[st.active_tab].lang ~= LANG_VEX then return 0 end
+        if not is_vex_id(st, st.tabs[st.active_tab].lang) then return 0 end
         local rem: i32 = st.log_w - sidebar_cur_w_pt(st)
         if rem < 320 then return 0 end
         local max_w: i32 = math.divide_unsigned_64((rem as u64) * 45, 100) as i32
@@ -768,10 +752,10 @@ region text
         st.dirty_header = 1
     end
 
-    function parse_vex_canvas(tab: *TabDoc)
+    function parse_vex_canvas(st: *const State, tab: *TabDoc)
         tab.vex_canvas_w = 0
         tab.vex_canvas_h = 0
-        if tab.lang ~= LANG_VEX or tab.text_len < 9 then return end
+        if (not is_vex_id(st, tab.lang)) or tab.text_len < 9 then return end
         local i: u32 = 0
         while i + 7 < tab.text_len do
             // Match "canvas " at start of line (or after whitespace)
@@ -904,6 +888,7 @@ region text
         end
         tab.cursor_line = lo
         tab.cursor_col = tab.cursor_pos - tab.line_starts[lo]
+        tab.states_dirty = 1
     end
 
     function line_end_pos(tab: *const TabDoc, line: u32): u32
@@ -1008,6 +993,7 @@ region text
             st.popover_mode = new_mode
             st.closing_popover_mode = POP_NONE
             st.popover_hover = -1
+            st.popover_scroll = 0
             motion.tween_init(&st.pop_fade, 0)
             fade_set(&st.pop_fade, true, 110, now_ns, rm)
         end
@@ -1138,14 +1124,14 @@ region text
         return vcols
     end
 
-    function bracket_pair(ch: u8, lang: u32, out_match: *u8): i32
+    function bracket_pair(ch: u8, is_uiml: bool, out_match: *u8): i32
         if ch == ('(' as u8) then out_match[0] = ')' as u8; return 1 end
         if ch == ('[' as u8) then out_match[0] = ']' as u8; return 1 end
         if ch == ('{' as u8) then out_match[0] = '}' as u8; return 1 end
         if ch == (')' as u8) then out_match[0] = '(' as u8; return -1 end
         if ch == (']' as u8) then out_match[0] = '[' as u8; return -1 end
         if ch == ('}' as u8) then out_match[0] = '{' as u8; return -1 end
-        if lang == LANG_UIML then
+        if is_uiml then
             if ch == ('<' as u8) then out_match[0] = '>' as u8; return 1 end
             if ch == ('>' as u8) then out_match[0] = '<' as u8; return -1 end
         end
@@ -1165,9 +1151,10 @@ region text
         local dir: i32 = 0
         local open_ch: u8 = 0
         local match_ch: u8 = 0
+        local uiml_b: bool = is_uiml_id(st, tab.lang)
         if tab.cursor_pos < tab.text_len then
             local c0: u8 = tab.text_buf[tab.cursor_pos]
-            dir = bracket_pair(c0, tab.lang, &match_ch)
+            dir = bracket_pair(c0, uiml_b, &match_ch)
             if dir ~= 0 then
                 pos_a = tab.cursor_pos as i32
                 open_ch = c0
@@ -1175,7 +1162,7 @@ region text
         end
         if pos_a < 0 and tab.cursor_pos > 0 then
             local c1: u8 = tab.text_buf[tab.cursor_pos - 1]
-            dir = bracket_pair(c1, tab.lang, &match_ch)
+            dir = bracket_pair(c1, uiml_b, &match_ch)
             if dir ~= 0 then
                 pos_a = (tab.cursor_pos - 1) as i32
                 open_ch = c1
@@ -1371,8 +1358,9 @@ region text
             tab.modified = 1
             rebuild_title(st)
         end
-        if tab.lang == LANG_VEX then
-            parse_vex_canvas(tab)
+        tab.states_dirty = 1
+        if is_vex_id(st, tab.lang) then
+            parse_vex_canvas(st, tab)
         end
         st.dirty_body = 1
         st.dirty_status = 1
@@ -1521,7 +1509,7 @@ region text
         return &path[s]
     end
 
-    function tab_set_path(tab: *TabDoc, path: *const u8, plen: u32)
+    function tab_set_path(st: *const State, tab: *TabDoc, path: *const u8, plen: u32)
         local pl: u32 = 0
         local cp: *const u8 = strip_slashes(path, plen, &pl)
         if pl > 255 then pl = 255 end
@@ -1540,13 +1528,19 @@ region text
         copy_bytes(&tab.name[0], &cp[base_off], nl)
         tab.name[nl] = 0
         tab.name_len = nl
-        tab.lang = detect_language(&tab.name[0], tab.name_len)
+        tab.lang = detect_language(st, &tab.name[0], tab.name_len)
+        tab.states_dirty = 1
     end
 
     function init_tab_doc(st: *State, tab: *TabDoc, buf_id: u32, path: *const u8, plen: u32)
         tab.buf_id = buf_id
         tab.text_buf = &st.all_texts[buf_id * TEXT_CAP]
         tab.line_starts = &st.all_lines[buf_id * MAX_LINES]
+        if (st.all_line_states as u64) ~= 0 then
+            tab.line_states = &st.all_line_states[buf_id * MAX_LINES]
+        else
+            tab.line_states = 0 as *u8
+        end
         tab.undo_ring = &st.all_undos[buf_id * UNDO_CAP]
         tab.text_len = 0
         tab.line_count = 1
@@ -1568,12 +1562,12 @@ region text
         tab.indent_spaces = 1
         tab.indent_width = 4
         tab.preview_wanted = 1
-        tab._pad_t0 = 0
+        tab.states_dirty = 1
         tab._pad_t1 = 0
         tab.undo_pos = 0
         tab.undo_top = 0
         tab.next_group = 1
-        tab_set_path(tab, path, plen)
+        tab_set_path(st, tab, path, plen)
         rebuild_lines(tab)
     end
 
@@ -1641,7 +1635,7 @@ region text
         set_popover_mode(st, POP_NONE, 0)
         st.sb_anim.flags = st.sb_anim.flags & ~(motion.SB_FLAG_DRAGGING as u32)
         st.sb_hover = 0
-        if st.tabs[idx].lang == LANG_VEX then
+        if is_vex_id(st, st.tabs[idx].lang) then
             st.preview_open = st.tabs[idx].preview_wanted as u32
         else
             st.preview_open = 0
@@ -1712,7 +1706,7 @@ region text
         elseif idx < st.active_tab then
             st.active_tab -= 1
         end
-        if st.tabs[st.active_tab].lang == LANG_VEX then
+        if is_vex_id(st, st.tabs[st.active_tab].lang) then
             st.preview_open = st.tabs[st.active_tab].preview_wanted as u32
         else
             st.preview_open = 0
@@ -1879,9 +1873,9 @@ region text
                 return
             end
             if st.path_bar_len > 0 then
-                tab_set_path(tab, &st.path_bar_buf[0], st.path_bar_len)
-                if tab.lang == LANG_VEX then
-                    parse_vex_canvas(tab)
+                tab_set_path(st, tab, &st.path_bar_buf[0], st.path_bar_len)
+                if is_vex_id(st, tab.lang) then
+                    parse_vex_canvas(st, tab)
                     st.preview_open = tab.preview_wanted as u32
                 else
                     st.preview_open = 0
@@ -1896,6 +1890,16 @@ region text
             st.path_bar_mode = 0
             recompute_visible_lines(st)
             st.dirty_full = 1
+            out.action = ACTION_REPAINT
+        elseif mode == 3 then
+            // Open Project / Open Folder
+            st.path_bar_mode = 0
+            recompute_visible_lines(st)
+            st.dirty_full = 1
+            if st.path_bar_len > 0 then
+                out.action = ACTION_OPEN_FOLDER
+                return
+            end
             out.action = ACTION_REPAINT
         end
     end
@@ -1936,12 +1940,24 @@ region text
         motion.scroller_init(&st.tree_scroller, 0, 0)
     end
 
-    // flags_indent: (is_dir << 8) | indent
+    function copy_tree_item(dst: *TreeItem, src: *const TreeItem)
+        local d: *u8 = dst as *u8
+        local s: *const u8 = src as *const u8
+        local n: u32 = sizeof(TreeItem) as u32
+        local i: u32 = 0
+        while i < n do d[i] = s[i]; i += 1 end
+    end
+
+    // flags_indent: (is_dir << 8) | (expanded << 9) | indent
     export function tree_add_item(st: *State, flags_indent: u32, name_ptr: *const u8, name_len: u32, path_ptr: *const u8, path_len: u32)
         if st.tree_count >= MAX_TREE_ITEMS then return end
         local it: *TreeItem = &st.tree[st.tree_count]
+        it.dir_id = 0
         it.is_dir = ((flags_indent >> 8) & 1) as u8
+        it.expanded = ((flags_indent >> 9) & 1) as u8
+        it.loaded = it.expanded
         it.indent = (flags_indent & 0xFF) as u8
+        it._pad0 = 0
         local nl: u32 = name_len
         if nl > 31 then nl = 31 end
         copy_bytes(&it.name[0], name_ptr, nl)
@@ -1956,6 +1972,146 @@ region text
         st.dirty_body = 1
     end
 
+    export function tree_count(st: *const State): u32
+        return st.tree_count
+    end
+
+    export function tree_item_is_expanded(st: *const State, idx: u32): u32
+        if idx >= st.tree_count then return 0 end
+        return st.tree[idx].expanded as u32
+    end
+
+    export function tree_item_indent(st: *const State, idx: u32): u32
+        if idx >= st.tree_count then return 0 end
+        return st.tree[idx].indent as u32
+    end
+
+    export function tree_item_dir_id(st: *const State, idx: u32): u64
+        if idx >= st.tree_count then return 0 end
+        return st.tree[idx].dir_id
+    end
+
+    export function tree_set_item_dir_id(st: *State, idx: u32, dir_id: u64)
+        if idx >= st.tree_count then return end
+        st.tree[idx].dir_id = dir_id
+    end
+
+    // Collapse an expanded directory at `idx`: removes all immediately following items with indent > parent.indent
+    export function tree_collapse_dir(st: *State, idx: u32)
+        if idx >= st.tree_count or st.tree[idx].is_dir == 0 then return end
+        local pind: u8 = st.tree[idx].indent
+        st.tree[idx].expanded = 0
+        local first_rm: u32 = idx + 1
+        local end_rm: u32 = first_rm
+        while end_rm < st.tree_count and st.tree[end_rm].indent > pind do
+            end_rm += 1
+        end
+        local del_n: u32 = end_rm - first_rm
+        if del_n > 0 then
+            local k: u32 = first_rm
+            while k + del_n < st.tree_count do
+                copy_tree_item(&st.tree[k], &st.tree[k + del_n])
+                k += 1
+            end
+            st.tree_count -= del_n
+            st.tree_hover = -1
+        end
+        recompute_visible_lines(st)
+        st.dirty_body = 1
+    end
+
+    // Shifts items at [pos..tree_count) right by 1 and populates slot `pos` (portable 6-arg signature)
+    export function tree_insert_slot(st: *State, pos: u32, flags_indent: u32, name_ptr: *const u8, name_len: u32, path_ptr: *const u8): u32
+        if st.tree_count >= MAX_TREE_ITEMS or pos > st.tree_count then return 0 end
+        local k: u32 = st.tree_count
+        while k > pos do
+            k -= 1
+            copy_tree_item(&st.tree[k + 1], &st.tree[k])
+        end
+        st.tree_count += 1
+        local it: *TreeItem = &st.tree[pos]
+        it.dir_id = 0
+        it.is_dir = ((flags_indent >> 8) & 1) as u8
+        it.expanded = ((flags_indent >> 9) & 1) as u8
+        it.loaded = it.expanded
+        it.indent = (flags_indent & 0xFF) as u8
+        it._pad0 = 0
+        local nl: u32 = name_len
+        if nl > 31 then nl = 31 end
+        copy_bytes(&it.name[0], name_ptr, nl)
+        it.name[nl] = 0
+        it.name_len = nl as u8
+        // Copy NUL-terminated path_ptr (up to 255 B)
+        local pl: u32 = 0
+        while pl < 255 and path_ptr[pl] ~= 0 do
+            it.path[pl] = path_ptr[pl]
+            pl += 1
+        end
+        it.path[pl] = 0
+        it.path_len = pl as u8
+        st.dirty_body = 1
+        return 1
+    end
+
+    export function tree_mark_expanded(st: *State, idx: u32)
+        if idx >= st.tree_count then return end
+        st.tree[idx].expanded = 1
+        st.tree[idx].loaded = 1
+        recompute_visible_lines(st)
+        st.dirty_body = 1
+    end
+
+    export function set_project_info(st: *State, path_ptr: *const u8, path_len: u32)
+        local pl: u32 = 0
+        local cp: *const u8 = strip_slashes(path_ptr, path_len, &pl)
+        if pl > 255 then pl = 255 end
+        copy_bytes(&st.project_path[0], cp, pl)
+        st.project_path[pl] = 0
+        st.project_path_len = pl
+        st.has_project = 1
+        if pl == 0 then
+            st.project_name[0] = '/' as u8
+            st.project_name[1] = 0
+            st.project_name_len = 1
+        else
+            local b0: u32 = 0
+            local k: u32 = 0
+            while k < pl do
+                if cp[k] == ('/' as u8) and k + 1 < pl then b0 = k + 1 end
+                k += 1
+            end
+            local nl: u32 = pl - b0
+            if nl > 47 then nl = 47 end
+            copy_bytes(&st.project_name[0], &cp[b0], nl)
+            st.project_name[nl] = 0
+            st.project_name_len = nl
+        end
+        st.dirty_body = 1
+    end
+
+    export function clear_project(st: *State)
+        st.has_project = 0
+        st.project_path_len = 0
+        st.project_path[0] = 0
+        st.project_name_len = 0
+        st.project_name[0] = 0
+        tree_clear(st)
+        st.dirty_body = 1
+    end
+
+    export function get_project_path(st: *const State, out_len: *u32): *const u8
+        if st.has_project == 0 then
+            out_len[0] = 0
+            return &st.project_path[0]
+        end
+        out_len[0] = st.project_path_len
+        return &st.project_path[0]
+    end
+
+    export function has_active_project(st: *const State): u32
+        return st.has_project as u32
+    end
+
     export function set_sidebar_open(st: *State, open: u32)
         if open ~= 0 then st.sidebar_open = 1 else st.sidebar_open = 0 end
         recompute_visible_lines(st)
@@ -1965,8 +2121,8 @@ region text
     export function set_active_path(st: *State, path: *const u8, plen: u32)
         if st.tab_count == 0 then return end
         local tab: *TabDoc = cur_tab(st)
-        tab_set_path(tab, path, plen)
-        if tab.lang == LANG_VEX then
+        tab_set_path(st, tab, path, plen)
+        if is_vex_id(st, tab.lang) then
             tab.preview_wanted = 1
             st.preview_open = 1
         else
@@ -2070,7 +2226,7 @@ region text
         st.active_tab = target
         set_popover_mode(st, POP_NONE, 0)
         load_document(st, data, dlen)
-        if st.tabs[target].lang == LANG_VEX then
+        if is_vex_id(st, st.tabs[target].lang) then
             st.tabs[target].preview_wanted = 1
             st.preview_open = 1
         else
@@ -2111,16 +2267,27 @@ region text
     export function init(st: *State, all_texts: *u8, all_lines: *u32, all_undos: *UndoEntry)
         st.all_texts = all_texts
         st.all_lines = all_lines
+        st.all_line_states = 0 as *u8
         st.all_undos = all_undos
-        st.tab_count = 1
+        st.theme_reg = 0 as *themes.ThemeRegistry
+        st.gram_reg = 0 as *grammar.GrammarRegistry
+        st.plug_host = 0 as *plugins.PluginHost
+        st.tab_count = 0
         st.active_tab = 0
         st.next_untitled = 1
         st.tree_count = 0
         st.tree_scroll = 0
         st.tree_hover = -1
-        st.sidebar_open = 1
+        st.sidebar_open = 0
         st.sidebar_w_pt = SIDEBAR_DEF_PT
         st.sidebar_drag = 0
+        st.has_project = 0
+        st.sidebar_btn_hot = 0
+        st._pad_proj = 0
+        st.project_path_len = 0
+        st.project_name_len = 0
+        st.project_path[0] = 0
+        st.project_name[0] = 0
         st.preview_open = 0
         st.preview_w_pt = PREVIEW_DEF_PT
         st.preview_drag = 0
@@ -2145,11 +2312,12 @@ region text
         st.popover_hover = -1
         st.goto_len = 0
         st.status_hover = 0
+        st.popover_scroll = 0
         st.ctx_x = 0
         st.ctx_y = 0
         st.goto_buf[0] = 0
         st.follow_system_style = 1
-        st.scheme_override = SCHEME_ELEM_LIGHT
+        st.active_theme_idx = 0
         st.mono_pt = MONO_PT_DEFAULT
         st.font_metrics_dirty = 0
         st.show_margin_80 = 0
@@ -2231,9 +2399,260 @@ region text
         st.build_dir[0] = 0
         st.diag_target_path[0] = 0
 
-        init_tab_doc(st, &st.tabs[0], 0, "startup.lua", 11)
         rebuild_title(st)
         set_status(st, "Ready", 5)
+    end
+
+    export function bind_registries(st: *State, treg: *themes.ThemeRegistry, greg: *grammar.GrammarRegistry, ph: *plugins.PluginHost, all_line_states: *u8)
+        st.theme_reg = treg
+        st.gram_reg = greg
+        st.plug_host = ph
+        st.all_line_states = all_line_states
+        // Refresh line_states pointers and re-detect language for any already-open tabs
+        local i: u32 = 0
+        while i < st.tab_count do
+            st.tabs[i].line_states = &all_line_states[st.tabs[i].buf_id * MAX_LINES]
+            st.tabs[i].lang = detect_language(st, &st.tabs[i].name[0], st.tabs[i].name_len)
+            st.tabs[i].states_dirty = 1
+            i += 1
+        end
+        st.dirty_full = 1
+    end
+
+    export function apply_theme_by_name(st: *State, name: *const u8, len: u32, follow_sys: u32)
+        if follow_sys ~= 0 then
+            st.follow_system_style = 1
+        else
+            st.follow_system_style = 0
+        end
+        if (st.theme_reg as u64) ~= 0 and len > 0 then
+            local idx: i32 = themes.find_by_name_or_id(st.theme_reg, name, len)
+            if idx >= 0 then
+                st.active_theme_idx = idx as u8
+            end
+        end
+        st.dirty_full = 1
+    end
+
+    export function format_settings_toml(st: *const State, out_buf: *u8, cap: u32): u32
+        local p: u32 = 0
+        p = append_str(out_buf, p, cap, "# Ruby Code.app Settings\nfollow_system_style = ", 47)
+        if st.follow_system_style ~= 0 then
+            p = append_str(out_buf, p, cap, "true\n", 5)
+        else
+            p = append_str(out_buf, p, cap, "false\n", 6)
+        end
+        p = append_str(out_buf, p, cap, "theme = \"", 9)
+        if (st.theme_reg as u64) ~= 0 and (st.active_theme_idx as u32) < st.theme_reg.count then
+            local td: *const themes.ThemeDef = &st.theme_reg.items[st.active_theme_idx as u32]
+            p = append_str(out_buf, p, cap, &td.id[0], td.id_len as u32)
+        else
+            p = append_str(out_buf, p, cap, "elem-light", 10)
+        end
+        p = append_str(out_buf, p, cap, "\"\nfont_size = ", 14)
+        p = append_u32(out_buf, p, cap, st.mono_pt as u32)
+        p = append_str(out_buf, p, cap, "\nshow_margin_80 = ", 18)
+        if st.show_margin_80 ~= 0 then p = append_str(out_buf, p, cap, "true\n", 5)
+        else p = append_str(out_buf, p, cap, "false\n", 6) end
+        p = append_str(out_buf, p, cap, "smart_cut_copy = ", 17)
+        if st.smart_cut_copy ~= 0 then p = append_str(out_buf, p, cap, "true\n", 5)
+        else p = append_str(out_buf, p, cap, "false\n", 6) end
+        return p
+    end
+
+    export function resolve_active_theme_idx(st: *const State): u32
+        if (st.theme_reg as u64) == 0 or st.theme_reg.count == 0 then return 0 end
+        if st.follow_system_style ~= 0 then
+            if st.theme == (color.THEME_DARK as u32) then
+                if st.theme_reg.default_dark < st.theme_reg.count then return st.theme_reg.default_dark end
+                return 0
+            else
+                if st.theme_reg.default_light < st.theme_reg.count then return st.theme_reg.default_light end
+                return 0
+            end
+        end
+        local idx: u32 = st.active_theme_idx as u32
+        if idx >= st.theme_reg.count then idx = 0 end
+        return idx
+    end
+
+    export function fill_plugin_context(st: *State, ctx: *plugins.PluginContext)
+        ctx.theme_reg = st.theme_reg
+        ctx.gram_reg = st.gram_reg
+        ctx.active_theme = resolve_active_theme_idx(st)
+        if st.tab_count > 0 then
+            local tab: *TabDoc = cur_tab(st)
+            ctx.has_tab = 1
+            ctx.buf_ro = tab.read_only
+            ctx.buf_cap = TEXT_CAP
+            ctx.buf_ptr = tab.text_buf
+            ctx.buf_len_ptr = &tab.text_len
+            ctx.buf_line_starts = tab.line_starts
+            ctx.buf_line_count = tab.line_count
+            ctx.buf_lang = tab.lang
+            ctx.buf_path = &tab.path[0]
+            ctx.buf_path_len = tab.path_len
+            ctx.buf_cursor_pos = tab.cursor_pos
+            ctx.buf_cursor_ln = tab.cursor_line
+            ctx.buf_cursor_col = tab.cursor_col
+            local ss: u32 = 0
+            local se: u32 = 0
+            sel_bounds(tab, &ss, &se)
+            ctx.buf_sel_start = ss
+            ctx.buf_sel_end = se
+        else
+            ctx.has_tab = 0
+            ctx.buf_ro = 1
+            ctx.buf_cap = 0
+            ctx.buf_ptr = 0 as *u8
+            ctx.buf_len_ptr = 0 as *u32
+            ctx.buf_line_starts = 0 as *const u32
+            ctx.buf_line_count = 0
+            ctx.buf_lang = 0
+            ctx.buf_path = 0 as *const u8
+            ctx.buf_path_len = 0
+            ctx.buf_cursor_pos = 0
+            ctx.buf_cursor_ln = 0
+            ctx.buf_cursor_col = 0
+            ctx.buf_sel_start = 0
+            ctx.buf_sel_end = 0
+        end
+    end
+
+    // Apply pending side effects after a plugin script/command/hook finishes; returns 1 if prefs should save
+    export function sync_plugin_effects(st: *State, h: *plugins.PluginHost): u32
+        local save_prefs: u32 = 0
+        if h.status_changed ~= 0 then
+            set_status(st, &h.status_buf[0], h.status_len)
+        end
+        if h.theme_changed ~= 0 and h.theme_req_idx >= 0 then
+            st.follow_system_style = 0
+            st.active_theme_idx = h.theme_req_idx as u8
+            st.dirty_full = 1
+            save_prefs = 1
+        end
+        if st.tab_count > 0 then
+            local tab: *TabDoc = cur_tab(st)
+            if h.lang_changed ~= 0 and h.lang_req_id >= 0 then
+                tab.lang = h.lang_req_id as u32
+                tab.states_dirty = 1
+                if is_vex_id(st, tab.lang) then
+                    parse_vex_canvas(st, tab)
+                    st.preview_open = tab.preview_wanted as u32
+                else
+                    st.preview_open = 0
+                end
+                recompute_visible_lines(st)
+                st.dirty_full = 1
+            end
+            if h.buf_changed ~= 0 then
+                rebuild_lines(tab)
+                mark_tab_modified(st, tab)
+                ensure_cursor_visible(st)
+                st.dirty_full = 1
+            end
+            if h.cursor_changed ~= 0 then
+                jump_to_line_col(st, h.req_line, h.req_col)
+            end
+        end
+        plugins.clear_pending(h)
+        return save_prefs
+    end
+
+    export function parse_settings_toml(st: *State, src: *const u8, len: u64)
+        if (src as u64) == 0 or len == 0 then return end
+        local p: toml.TomlParser
+        local ev: toml.TomlEvent
+        toml.init(&p, src, len as usize)
+        local unesc: [64]u8
+        while true do
+            local kind: i64 = toml.next(&p, &ev)
+            if kind == toml.TOML_EOF or kind == toml.TOML_ERR then break end
+            local kp: *const u8 = ev.key_ptr as *const u8
+            local kl: u32 = ev.key_len as u32
+            if kind == toml.TOML_KV_BOOL then
+                local bv: u8 = 0
+                if ev.int_val ~= 0 then bv = 1 end
+                if bytes_eq(kp, kl, "follow_system_style", 19) then st.follow_system_style = bv
+                elseif bytes_eq(kp, kl, "show_margin_80", 14) then st.show_margin_80 = bv
+                elseif bytes_eq(kp, kl, "smart_cut_copy", 14) then st.smart_cut_copy = bv end
+            elseif kind == toml.TOML_KV_INT then
+                if bytes_eq(kp, kl, "font_size", 9) then
+                    local fs: i64 = ev.int_val
+                    if fs >= (MONO_PT_MIN as i64) and fs <= (MONO_PT_MAX as i64) then
+                        st.mono_pt = fs as u8
+                        st.font_metrics_dirty = 1
+                    end
+                end
+            elseif kind == toml.TOML_KV_STR then
+                if bytes_eq(kp, kl, "theme", 5) and (st.theme_reg as u64) ~= 0 then
+                    local vp: *const u8 = ev.val_ptr as *const u8
+                    local vl: u64 = ev.val_len
+                    local ul, uok = toml.unescape(vp, vl as usize, &unesc[0], 63)
+                    if uok then vp = &unesc[0]; vl = ul as u64 end
+                    local idx: i32 = themes.find_by_name_or_id(st.theme_reg, vp, vl as u32)
+                    if idx >= 0 then st.active_theme_idx = idx as u8 end
+                end
+            end
+        end
+        st.dirty_full = 1
+    end
+
+    // kind: 0=theme (.toml), 1=grammar (.toml or .json), 2=plugin (.lua)
+    export function dispatch_asset_blob(st: *State, blob: *const AssetBlob, ctx: *plugins.PluginContext)
+        if (blob.data_ptr as u64) == 0 or blob.data_len == 0 then return end
+        if blob.kind == 0 then
+            if (st.theme_reg as u64) ~= 0 and has_ext(blob.name_ptr, blob.name_len, ".toml", 5) then
+                themes.load_toml(st.theme_reg, blob.data_ptr, blob.data_len)
+            end
+        elseif blob.kind == 1 then
+            if (st.gram_reg as u64) ~= 0 then
+                if has_ext(blob.name_ptr, blob.name_len, ".toml", 5) then
+                    grammar.load_ruby_toml(st.gram_reg, blob.data_ptr, blob.data_len)
+                elseif has_ext(blob.name_ptr, blob.name_len, ".json", 5) and (ctx as u64) ~= 0 and (ctx.json_scratch as u64) ~= 0 then
+                    grammar.load_textmate_json(st.gram_reg, blob.data_ptr, blob.data_len, ctx.json_scratch, ctx.json_cap)
+                end
+            end
+        elseif blob.kind == 2 then
+            if (st.plug_host as u64) ~= 0 and (ctx as u64) ~= 0 and has_ext(blob.name_ptr, blob.name_len, ".lua", 4) then
+                fill_plugin_context(st, ctx)
+                plugins.eval_plugin(st.plug_host, ctx, blob.data_ptr, blob.data_len)
+                sync_plugin_effects(st, st.plug_host)
+            end
+        end
+    end
+
+    // Scans a verified GRD1 archive (Slot 6 initrd fallback) for themes/, grammars/, or plugins/ entries
+    export function load_grd1_assets(st: *State, grd_ptr: *const u8, grd_len: u64, kind: u32, ctx: *plugins.PluginContext)
+        if (grd_ptr as u64) == 0 or grd_len < (sizeof(syst.Grd1Header) as u64) then return end
+        local hdr: *const syst.Grd1Header = grd_ptr as *const syst.Grd1Header
+        if hdr.magic ~= (syst.GRD1_MAGIC as u32) or hdr.version ~= 1 then return end
+        local ecnt: u32 = hdr.entry_count
+        local tbl_end: u64 = (sizeof(syst.Grd1Header) as u64) + ((ecnt as u64) * (sizeof(syst.Grd1Entry) as u64))
+        if tbl_end > grd_len or hdr.total_bytes > grd_len then return end
+        local ents: *const syst.Grd1Entry = ((grd_ptr as u64) + (sizeof(syst.Grd1Header) as u64)) as *const syst.Grd1Entry
+
+        local i: u32 = 0
+        while i < ecnt do
+            local e: *const syst.Grd1Entry = &ents[i]
+            local nlen: u32 = 0
+            while nlen < 32 and e.name[nlen] ~= 0 do nlen += 1 end
+            local want: bool = false
+            if kind == 0 and nlen > 7 and bytes_eq(&e.name[0], 7, "themes/", 7) then want = true
+            elseif kind == 1 and nlen > 9 and bytes_eq(&e.name[0], 9, "grammars/", 9) then want = true
+            elseif kind == 2 and nlen > 8 and bytes_eq(&e.name[0], 8, "plugins/", 8) then want = true end
+            if want and e.data_size > 0 and e.data_off <= grd_len and e.data_size <= (grd_len - e.data_off) then
+                local blob: AssetBlob = {
+                    kind = kind,
+                    name_len = nlen,
+                    name_ptr = &e.name[0],
+                    data_ptr = ((grd_ptr as u64) + e.data_off) as *const u8,
+                    data_len = e.data_size,
+                }
+                dispatch_asset_blob(st, &blob, ctx)
+            end
+            i += 1
+        end
     end
 
     // ========================================================================
@@ -2255,8 +2674,11 @@ region text
     end
 
     export function active_lang(st: *const State): u32
-        if st.tab_count == 0 then return LANG_PLAIN end
-        return st.tabs[st.active_tab].lang
+        if st.tab_count == 0 or (st.gram_reg as u64) == 0 then return LANG_BUILD_NONE end
+        local lid: u32 = st.tabs[st.active_tab].lang
+        if grammar.is_asm_lang(st.gram_reg, lid) then return LANG_BUILD_ASM end
+        if grammar.is_hydro_lang(st.gram_reg, lid) then return LANG_BUILD_HYDRO end
+        return LANG_BUILD_NONE
     end
 
     export function get_diag_target(st: *const State, out_len: *u32): *const u8
@@ -2579,7 +3001,7 @@ region text
         end
         rebuild_lines(tab)
         jump_editor_scroll(st, 0)
-        parse_vex_canvas(tab)
+        parse_vex_canvas(st, tab)
         update_bracket_match(st)
         rebuild_title(st)
         st.dirty_body = 1
@@ -3463,26 +3885,12 @@ region text
             warn_read_only(st)
             return
         end
-        local lang: u32 = tab.lang
-        if lang == LANG_PLAIN then return end
-
-        local pfx: [6]u8
+        if (st.gram_reg as u64) == 0 then return end
+        local pfx: [8]u8
         local plen: u32 = 0
-        local sfx: [6]u8
+        local sfx: [8]u8
         local slen: u32 = 0
-        if lang == LANG_LUA then
-            pfx[0] = '-' as u8; pfx[1] = '-' as u8; plen = 2
-        elseif lang == LANG_HYDRO or lang == LANG_ASM or lang == LANG_VEX then
-            pfx[0] = '/' as u8; pfx[1] = '/' as u8; plen = 2
-        elseif lang == LANG_TOML then
-            pfx[0] = '#' as u8; plen = 1
-        elseif lang == LANG_UIML then
-            pfx[0] = '<' as u8; pfx[1] = '!' as u8; pfx[2] = '-' as u8; pfx[3] = '-' as u8; plen = 4
-            sfx[0] = '-' as u8; sfx[1] = '-' as u8; sfx[2] = '>' as u8; slen = 3
-        elseif lang == LANG_CSS then
-            pfx[0] = '/' as u8; pfx[1] = '*' as u8; plen = 2
-            sfx[0] = '*' as u8; sfx[1] = '/' as u8; slen = 2
-        else
+        if not grammar.get_comment_delims(st.gram_reg, tab.lang, &pfx[0], &plen, &sfx[0], &slen) then
             return
         end
 
@@ -3863,8 +4271,12 @@ region text
         // Ctrl shortcuts (window-level shortcuts work even with 0 tabs)
         if has_ctrl then
             if hid == HID_KEY_N then
-                open_scratch_tab(st)
-                out.action = ACTION_REPAINT
+                if has_shift then
+                    out.action = ACTION_NEW_WINDOW
+                else
+                    open_scratch_tab(st)
+                    out.action = ACTION_REPAINT
+                end
                 return
             elseif hid == HID_KEY_T then
                 if has_shift then
@@ -3877,7 +4289,20 @@ region text
                 end
                 return
             elseif hid == HID_KEY_O then
-                open_path_bar(st, 1)
+                if has_shift then
+                    open_path_bar(st, 3)
+                else
+                    open_path_bar(st, 1)
+                end
+                out.action = ACTION_REPAINT
+                return
+            elseif hid == HID_KEY_P and (not has_shift) then
+                if st.popover_mode == POP_PLUGINS then
+                    set_popover_mode(st, POP_NONE, ev.timestamp_ns)
+                else
+                    set_popover_mode(st, POP_PLUGINS, ev.timestamp_ns)
+                end
+                st.dirty_full = 1
                 out.action = ACTION_REPAINT
                 return
             elseif hid == HID_KEY_B then
@@ -3936,7 +4361,7 @@ region text
                 out.action = ACTION_REPAINT
                 return
             elseif hid == HID_KEY_P then
-                if tab.lang == LANG_VEX then
+                if is_vex_id(st, tab.lang) then
                     if st.preview_open ~= 0 then
                         st.preview_open = 0
                         tab.preview_wanted = 0
@@ -4579,27 +5004,84 @@ region text
         // Row 1: Zoom capsule [ - | 100% | + ] (y=12..40)
         if ry >= 12 and ry < 40 and rx >= 12 and rx < SETTINGS_W_PT - 12 then
             if rx < 86 then return 0 end
-            if rx < 162 then return 1 end
+            if rx < 164 then return 1 end
             return 2
         end
-        // Row 2: Follow System Style (y=50..78)
-        if ry >= 50 and ry < 78 then return 3 end
-        // Row 3: 4 circular color scheme swatches (y=82..116)
-        if ry >= 82 and ry < 116 then
-            if rx >= 24 and rx < 68 then return 4 end
-            if rx >= 74 and rx < 118 then return 5 end
-            if rx >= 124 and rx < 168 then return 6 end
-            if rx >= 174 and rx < 218 then return 7 end
-            return 99
-        end
-        // Row 4: Show Line Width Guide (80) (y=128..156)
-        if ry >= 128 and ry < 156 then return 8 end
-        // Row 5: Smart Cut/Copy Lines (y=158..186)
-        if ry >= 158 and ry < 186 then return 9 end
-        // Row 6: Save As... (y=198..224)
-        if ry >= 198 and ry < 224 then return 10 end
-        // Row 7: Reload File (y=226..252)
-        if ry >= 226 and ry < 252 then return 11 end
+        // Row 2: Follow System Style (y=48..76)
+        if ry >= 48 and ry < 76 then return 3 end
+        // Row 3: Color Theme... picker (y=78..106)
+        if ry >= 78 and ry < 106 then return 4 end
+        // Sep @ 112
+        // Row 4: New Window (y=118..144)
+        if ry >= 118 and ry < 144 then return 5 end
+        // Row 5: Open Folder... (y=146..172)
+        if ry >= 146 and ry < 172 then return 6 end
+        // Sep @ 178
+        // Row 6: Show Line Width Guide (80) (y=184..212)
+        if ry >= 184 and ry < 212 then return 7 end
+        // Row 7: Smart Cut/Copy Lines (y=214..242)
+        if ry >= 214 and ry < 242 then return 8 end
+        // Sep @ 248
+        // Row 8: Plugin Commands... (y=254..280)
+        if ry >= 254 and ry < 280 then return 9 end
+        // Row 9: Save As... (y=282..308)
+        if ry >= 282 and ry < 308 then return 10 end
+        // Row 10: Reload File (y=310..334)
+        if ry >= 310 and ry < 334 then return 11 end
+        return 99
+    end
+
+    function theme_picker_geom(st: *const State, out_x: *i32, out_y: *i32, out_h: *i32, out_vis: *u32)
+        local cnt: u32 = 2
+        if (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then cnt = st.theme_reg.count end
+        local vis: u32 = cnt
+        if vis > THEME_PICK_MAX_VIS then vis = THEME_PICK_MAX_VIS end
+        local hl: HeaderLayout
+        compute_header_layout(st, &hl)
+        local px: i32 = (hl.menu_x + 28) - THEME_PICK_W_PT
+        if px < 8 then px = 8 end
+        if px + THEME_PICK_W_PT > st.log_w - 8 then px = st.log_w - THEME_PICK_W_PT - 8 end
+        out_x[0] = px
+        out_y[0] = HEADER_HEIGHT_PT + 4
+        out_h[0] = 36 + ((vis as i32) * 26)
+        out_vis[0] = vis
+    end
+
+    function hit_theme_picker(st: *const State, lx: i32, ly: i32): i8
+        local px: i32 = 0; local py: i32 = 0; local ph: i32 = 0; local vis: u32 = 0
+        theme_picker_geom(st, &px, &py, &ph, &vis)
+        if lx < px or lx >= px + THEME_PICK_W_PT or ly < py or ly >= py + ph then return -1 end
+        local ry: i32 = ly - py - 30
+        if ry < 0 then return 99 end
+        local idx: u32 = math.divide_unsigned_64(ry as u64, 26) as u32
+        if idx < vis then return idx as i8 end
+        return 99
+    end
+
+    function plugins_pop_geom(st: *const State, out_x: *i32, out_y: *i32, out_h: *i32, out_vis: *u32)
+        local cnt: u32 = 0
+        if (st.plug_host as u64) ~= 0 then cnt = st.plug_host.cmd_count end
+        local rows: u32 = cnt + 1 // +1 for "Reload Plugins" footer row
+        if rows > PLUGINS_MAX_VIS then rows = PLUGINS_MAX_VIS end
+        local hl: HeaderLayout
+        compute_header_layout(st, &hl)
+        local px: i32 = (hl.menu_x + 28) - PLUGINS_W_PT
+        if px < 8 then px = 8 end
+        if px + PLUGINS_W_PT > st.log_w - 8 then px = st.log_w - PLUGINS_W_PT - 8 end
+        out_x[0] = px
+        out_y[0] = HEADER_HEIGHT_PT + 4
+        out_h[0] = 36 + ((rows as i32) * 26)
+        out_vis[0] = rows
+    end
+
+    function hit_plugins_popover(st: *const State, lx: i32, ly: i32): i8
+        local px: i32 = 0; local py: i32 = 0; local ph: i32 = 0; local vis: u32 = 0
+        plugins_pop_geom(st, &px, &py, &ph, &vis)
+        if lx < px or lx >= px + PLUGINS_W_PT or ly < py or ly >= py + ph then return -1 end
+        local ry: i32 = ly - py - 30
+        if ry < 0 then return 99 end
+        local idx: u32 = math.divide_unsigned_64(ry as u64, 26) as u32
+        if idx < vis then return idx as i8 end
         return 99
     end
 
@@ -4649,19 +5131,30 @@ region text
         return 99
     end
 
-    function hit_lang_popover(st: *const State, lx: i32, ly: i32): i8
-        local sx: i32 = 0
-        local sw: i32 = 0
+    function lang_pop_geom(st: *const State, out_x: *i32, out_y: *i32, out_h: *i32, out_vis: *u32)
+        local cnt: u32 = 1
+        if (st.gram_reg as u64) ~= 0 and st.gram_reg.count > 0 then cnt = st.gram_reg.count end
+        local vis: u32 = cnt
+        if vis > LANG_MAX_VIS then vis = LANG_MAX_VIS end
+        local sx: i32 = 0; local sw: i32 = 0
         status_pill_bounds(st, 3, &sx, &sw)
         local px: i32 = sx
         if px + LANG_W_PT > st.log_w - 6 then px = st.log_w - LANG_W_PT - 6 end
-        local ph: i32 = 12 + (8 * 26)
-        local py: i32 = st.log_h - STATUS_HEIGHT_PT - ph - 4
+        local ph: i32 = 12 + ((vis as i32) * 26)
+        out_x[0] = px
+        out_y[0] = st.log_h - STATUS_HEIGHT_PT - ph - 4
+        out_h[0] = ph
+        out_vis[0] = vis
+    end
+
+    function hit_lang_popover(st: *const State, lx: i32, ly: i32): i8
+        local px: i32 = 0; local py: i32 = 0; local ph: i32 = 0; local vis: u32 = 0
+        lang_pop_geom(st, &px, &py, &ph, &vis)
         if lx < px or lx >= px + LANG_W_PT or ly < py or ly >= py + ph then return -1 end
         local ry: i32 = ly - py - 6
         if ry < 0 then return 99 end
         local idx: u32 = math.divide_unsigned_64(ry as u64, 26) as u32
-        if idx < 8 then return idx as i8 end
+        if idx < vis then return idx as i8 end
         return 99
     end
 
@@ -4800,15 +5293,31 @@ region text
             elseif it == 3 then
                 if st.follow_system_style ~= 0 then st.follow_system_style = 0 else st.follow_system_style = 1 end
                 st.dirty_full = 1
-            elseif it >= 4 and it <= 7 then
-                st.follow_system_style = 0
-                st.scheme_override = (it - 4) as u8
+                out.action = ACTION_SAVE_PREFS
+                return
+            elseif it == 4 then
+                set_popover_mode(st, POP_THEME_PICKER, now_ns)
                 st.dirty_full = 1
-            elseif it == 8 then
+            elseif it == 5 then
+                set_popover_mode(st, POP_NONE, now_ns)
+                st.dirty_full = 1
+                out.action = ACTION_NEW_WINDOW
+                return
+            elseif it == 6 then
+                set_popover_mode(st, POP_NONE, now_ns)
+                open_path_bar(st, 3)
+            elseif it == 7 then
                 if st.show_margin_80 ~= 0 then st.show_margin_80 = 0 else st.show_margin_80 = 1 end
                 st.dirty_full = 1
-            elseif it == 9 then
+                out.action = ACTION_SAVE_PREFS
+                return
+            elseif it == 8 then
                 if st.smart_cut_copy ~= 0 then st.smart_cut_copy = 0 else st.smart_cut_copy = 1 end
+                st.dirty_full = 1
+                out.action = ACTION_SAVE_PREFS
+                return
+            elseif it == 9 then
+                set_popover_mode(st, POP_PLUGINS, now_ns)
                 st.dirty_full = 1
             elseif it == 10 then
                 set_popover_mode(st, POP_NONE, now_ns)
@@ -4819,6 +5328,52 @@ region text
                 st.dirty_full = 1
                 if st.tab_count > 0 then
                     out.action = ACTION_RELOAD
+                    return
+                end
+            end
+            out.action = ACTION_REPAINT
+            return
+        elseif pm == POP_THEME_PICKER then
+            local it: i8 = hit_theme_picker(st, lx, ly)
+            if it < 0 then
+                set_popover_mode(st, POP_NONE, now_ns)
+                st.dirty_full = 1
+                out.action = ACTION_REPAINT
+                return
+            end
+            if it < 99 and (st.theme_reg as u64) ~= 0 then
+                local real_i: u32 = st.popover_scroll + (it as u32)
+                if real_i < st.theme_reg.count then
+                    st.follow_system_style = 0
+                    st.active_theme_idx = real_i as u8
+                    set_popover_mode(st, POP_NONE, now_ns)
+                    st.dirty_full = 1
+                    out.action = ACTION_SAVE_PREFS
+                    return
+                end
+            end
+            out.action = ACTION_REPAINT
+            return
+        elseif pm == POP_PLUGINS then
+            local it: i8 = hit_plugins_popover(st, lx, ly)
+            if it < 0 then
+                set_popover_mode(st, POP_NONE, now_ns)
+                st.dirty_full = 1
+                out.action = ACTION_REPAINT
+                return
+            end
+            if it < 99 then
+                local cnt: u32 = 0
+                if (st.plug_host as u64) ~= 0 then cnt = st.plug_host.cmd_count end
+                local real_i: u32 = st.popover_scroll + (it as u32)
+                set_popover_mode(st, POP_NONE, now_ns)
+                st.dirty_full = 1
+                if real_i < cnt then
+                    out.action = ACTION_RUN_PLUGIN_CMD
+                    out.aux = real_i
+                    return
+                elseif real_i == cnt then
+                    out.action = ACTION_RELOAD_PLUGINS
                     return
                 end
             end
@@ -4868,16 +5423,20 @@ region text
         elseif pm == POP_LANG_PICKER then
             local it: i8 = hit_lang_popover(st, lx, ly)
             set_popover_mode(st, POP_NONE, now_ns)
-            if it >= 0 and it < 8 and st.tab_count > 0 then
-                local tab: *TabDoc = cur_tab(st)
-                tab.lang = it as u32
-                if tab.lang == LANG_VEX then
-                    parse_vex_canvas(tab)
-                    st.preview_open = tab.preview_wanted as u32
-                else
-                    st.preview_open = 0
+            if it >= 0 and it < 99 and st.tab_count > 0 and (st.gram_reg as u64) ~= 0 then
+                local real_l: u32 = st.popover_scroll + (it as u32)
+                if real_l < st.gram_reg.count then
+                    local tab: *TabDoc = cur_tab(st)
+                    tab.lang = real_l
+                    tab.states_dirty = 1
+                    if is_vex_id(st, tab.lang) then
+                        parse_vex_canvas(st, tab)
+                        st.preview_open = tab.preview_wanted as u32
+                    else
+                        st.preview_open = 0
+                    end
+                    recompute_visible_lines(st)
                 end
-                recompute_visible_lines(st)
             end
             st.dirty_full = 1
             out.action = ACTION_REPAINT
@@ -4964,8 +5523,32 @@ region text
         end
 
         if kind == (proto.POINTER_SCROLL as u32) then
-            if st.popover_mode ~= POP_NONE then return end
             local dy: i32 = ev.scroll_y
+            if st.popover_mode ~= POP_NONE then
+                if dy == 0 then return end
+                local total_p: u32 = 0
+                local max_vis: u32 = 1
+                if st.popover_mode == POP_THEME_PICKER and (st.theme_reg as u64) ~= 0 then
+                    total_p = st.theme_reg.count; max_vis = THEME_PICK_MAX_VIS
+                elseif st.popover_mode == POP_LANG_PICKER and (st.gram_reg as u64) ~= 0 then
+                    total_p = st.gram_reg.count; max_vis = LANG_MAX_VIS
+                elseif st.popover_mode == POP_PLUGINS and (st.plug_host as u64) ~= 0 then
+                    total_p = st.plug_host.cmd_count + 1; max_vis = PLUGINS_MAX_VIS
+                end
+                if total_p > max_vis then
+                    local max_s: u32 = total_p - max_vis
+                    local ns: i32 = (st.popover_scroll as i32)
+                    if dy > 0 then ns += 2 else ns -= 2 end
+                    if ns < 0 then ns = 0 end
+                    if (ns as u32) > max_s then ns = max_s as i32 end
+                    if (ns as u32) ~= st.popover_scroll then
+                        st.popover_scroll = ns as u32
+                        st.dirty_full = 1
+                        out.action = ACTION_REPAINT
+                    end
+                end
+                return
+            end
             // Ctrl + Mouse Wheel -> Zoom In / Out
             if (ev.modifiers & (devt.MOD_CTRL as u32)) ~= 0 then
                 if dy < 0 then
@@ -5090,6 +5673,8 @@ region text
             if st.popover_mode ~= POP_NONE then
                 local ph: i8 = -1
                 if st.popover_mode == POP_SETTINGS then ph = hit_settings_popover(st, lx, ly)
+                elseif st.popover_mode == POP_THEME_PICKER then ph = hit_theme_picker(st, lx, ly)
+                elseif st.popover_mode == POP_PLUGINS then ph = hit_plugins_popover(st, lx, ly)
                 elseif st.popover_mode == POP_CLOSED_TABS then ph = hit_closed_popover(st, lx, ly)
                 elseif st.popover_mode == POP_INDENT then ph = hit_indent_popover(st, lx, ly)
                 elseif st.popover_mode == POP_LANG_PICKER then ph = hit_lang_popover(st, lx, ly)
@@ -5303,7 +5888,21 @@ region text
                 return
             end
 
-            // Sidebar file click
+            // Sidebar header Open Folder button click
+            if sw > 0 and lx >= sw - 28 and lx < sw - 4 and ly >= HEADER_HEIGHT_PT + 3 and ly < HEADER_HEIGHT_PT + 25 then
+                open_path_bar(st, 3)
+                out.action = ACTION_REPAINT
+                return
+            end
+
+            // Sidebar empty-project "Open Folder" button click
+            if sw > 0 and st.has_project == 0 and st.tree_count == 0 and lx >= 12 and lx < sw - 12 and ly >= HEADER_HEIGHT_PT + 58 and ly < HEADER_HEIGHT_PT + 88 then
+                open_path_bar(st, 3)
+                out.action = ACTION_REPAINT
+                return
+            end
+
+            // Sidebar file / directory click (files open tab; directories toggle expand/collapse!)
             if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
                 local tpos_q8: i32 = st.tree_scroller.pos_q8
                 if tpos_q8 < 0 then tpos_q8 = 0 end
@@ -5313,9 +5912,14 @@ region text
                 if rel_ty < 0 then rel_ty = 0 end
                 local row_i: u32 = math.divide_unsigned_64(rel_ty as u64, TREE_ROW_H_PT as u64) as u32
                 local idx: u32 = base_tr + row_i
-                if idx < st.tree_count and st.tree[idx].is_dir == 0 then
-                    out.action = ACTION_OPEN_TREE_FILE
-                    out.aux = idx
+                if idx < st.tree_count then
+                    if st.tree[idx].is_dir ~= 0 then
+                        out.action = ACTION_TOGGLE_TREE_DIR
+                        out.aux = idx
+                    else
+                        out.action = ACTION_OPEN_TREE_FILE
+                        out.aux = idx
+                    end
                 end
                 return
             end
@@ -5413,8 +6017,7 @@ region text
                     open_path_bar(st, 1)
                     out.action = ACTION_REPAINT
                 elseif wt == 2 then
-                    st.sidebar_open = 1
-                    st.dirty_full = 1
+                    open_path_bar(st, 3)
                     out.action = ACTION_REPAINT
                 end
                 return
@@ -5720,200 +6323,17 @@ region text
         surf.draw_rounded_box(surf_dst, &box)
     end
 
-    function resolve_theme(st: *const State, tc: *ThemeColors)
-        local scheme: u8 = SCHEME_ELEM_LIGHT
-        if st.follow_system_style ~= 0 then
-            if st.theme == (color.THEME_DARK as u32) then
-                scheme = SCHEME_ELEM_DARK
-            else
-                scheme = SCHEME_ELEM_LIGHT
-            end
-        else
-            scheme = st.scheme_override
-            if scheme > SCHEME_SOLAR_DARK then scheme = SCHEME_ELEM_LIGHT end
-        end
-        tc.scheme_id = scheme as u32
-        local is_dark: bool = (scheme == SCHEME_ELEM_DARK or scheme == SCHEME_SOLAR_DARK)
-        if is_dark then tc.dark = 1 else tc.dark = 0 end
-
-        // Window chrome polarity matches active scheme — Pantheon 12-bit linear-light parity
-        if is_dark then
-            if st.focused ~= 0 then
-                tc.hb_top = 0xFF333333
-                tc.hb_bot = 0xFF2A2A2A
-                tc.hb_hi = 0x12B0B0B0
-                tc.hb_fg = 0xFFF0F0F0
-                tc.hb_sub_fg = 0xFFB0B0B0
-            else
-                tc.hb_top = 0xFF333333
-                tc.hb_bot = 0xFF333333
-                tc.hb_hi = 0x12B0B0B0
-                tc.hb_fg = 0xFFB8B8B8
-                tc.hb_sub_fg = 0xFF808080
-            end
-            tc.hb_border = 0x8C000000
-            tc.tab_bar_bg = 0xFF191D23
-            tc.tab_in_bg = 0xFF191D23
-            tc.tab_fg = 0xFFF0F0F0
-            tc.tab_fg_dim = 0xFFB0B0B0
-            tc.side_bg = 0xFF24282E
-            tc.side_sep = 0xFF15191E
-            tc.side_fg = 0xFFE6E6E6
-            tc.side_dim = 0xFF98A0AA
-            tc.side_hov = 0x14B0B0B0
-            tc.content_bg = 0xFF1E1E1E
-            tc.pop_bg = 0xFF333333
-            tc.pop_border = 0x8C000000
-            tc.status_bg = 0xFF23272E
-            tc.status_sep = 0xFF15191E
-            tc.status_fg = 0xFFB4B4B4
-            tc.check_a = 0xFF2A2A2D
-            tc.check_b = 0xFF1E1E21
-        else
-            if st.focused ~= 0 then
-                tc.hb_top = 0xFFECEEF2
-                tc.hb_bot = 0xFFE0E3E9
-                tc.hb_hi = 0xCCFFFFFF
-                tc.hb_fg = 0xFF1E2025
-                tc.hb_sub_fg = 0xFF545861
-            else
-                tc.hb_top = 0xFFF1F2F5
-                tc.hb_bot = 0xFFF1F2F5
-                tc.hb_hi = 0
-                tc.hb_fg = 0xFF646973
-                tc.hb_sub_fg = 0xFF8C919C
-            end
-            tc.hb_border = 0x78000000
-            tc.tab_bar_bg = 0xFFE3E5EA
-            tc.tab_in_bg = 0xFFE3E5EA
-            tc.tab_act_bg = 0xFFFFFFFF
-            tc.tab_fg = 0xFF1E2025
-            tc.tab_fg_dim = 0xFF545861
-            tc.side_bg = 0xFFE7E9EE
-            tc.side_sep = 0xFFC5C8D0
-            tc.side_fg = 0xFF1E2025
-            tc.side_dim = 0xFF545861
-            tc.side_hov = 0x3E000000
-            tc.content_bg = 0xFFFFFFFF
-            tc.pop_bg = 0xFFF8F9FB
-            tc.pop_border = 0x82000000
-            tc.status_bg = 0xFFE4E6EC
-            tc.status_sep = 0xFFC5C8D0
-            tc.status_fg = 0xFF4A4E57
-            tc.check_a = 0xFFF0F0F0
-            tc.check_b = 0xFFDCDCDC
-        end
-
+    function resolve_theme(st: *const State, tc: *themes.ThemeColors)
         local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local accent300: u32 = resolve_accent(st, color.SHADE_300 as u32)
-
-        // Exact 4 elementary OS 8 Code color scheme matrices
-        if scheme == SCHEME_ELEM_LIGHT then
-            tc.canvas_bg = 0xFFF7EFE1
-            tc.canvas_fg = 0xFF555761
-            tc.cur_line_bg = 0xFFF3E7D3
-            tc.gutter_bg = 0xFFF3E7D3
-            tc.gutter_sep = 0xFFE5D6BD
-            tc.gutter_fg = 0xFF7E8087
-            tc.gutter_act = 0xFF555761
-            tc.caret_fg = 0xFF555761
-            tc.sel_bg = 0x47000000 | (accent500 & 0x00FFFFFF)
-            tc.search_bg = 0x66D48E15
-            tc.search_act_bg = 0xFFCC3B02
-            tc.bracket_bg = 0x55ABACAE
-            tc.bracket_err_fg = 0xFFC6262E
-            tc.margin_line = 0xFFE0CFB2
-            tc.tok_comment = 0xFF7E8087
-            tc.tok_keyword = 0xFFCC3B02
-            tc.tok_string = 0xFF0E9A83
-            tc.tok_number = 0xFF0E9A83
-            tc.tok_type = 0xFFD48E15
-            tc.tok_ident = 0xFF3689E6
-            tc.tok_operator = 0xFF68B723
-            tc.tok_tag = 0xFF0E9A83
-            tc.tok_prop = 0xFFA56DE2
-            tc.tok_error = 0xFFC6262E
-        elseif scheme == SCHEME_SOLAR_LIGHT then
-            tc.canvas_bg = 0xFFFDF6E3
-            tc.canvas_fg = 0xFF657B83
-            tc.cur_line_bg = 0xFFEEE8D5
-            tc.gutter_bg = 0xFFEEE8D5
-            tc.gutter_sep = 0xFFDED7C2
-            tc.gutter_fg = 0xFF93A1A1
-            tc.gutter_act = 0xFF586E75
-            tc.caret_fg = 0xFF586E75
-            tc.sel_bg = 0x42268BD2
-            tc.search_bg = 0x66B58900
-            tc.search_act_bg = 0xFFCB4B16
-            tc.bracket_bg = 0xFFEEE8D5
-            tc.bracket_err_fg = 0xFFDC322F
-            tc.margin_line = 0xFFDCD5BE
-            tc.tok_comment = 0xFF93A1A1
-            tc.tok_keyword = 0xFF859900
-            tc.tok_string = 0xFF2AA198
-            tc.tok_number = 0xFFD33682
-            tc.tok_type = 0xFFB58900
-            tc.tok_ident = 0xFF268BD2
-            tc.tok_operator = 0xFF657B83
-            tc.tok_tag = 0xFF268BD2
-            tc.tok_prop = 0xFF6C71C4
-            tc.tok_error = 0xFFDC322F
-        elseif scheme == SCHEME_ELEM_DARK then
-            tc.canvas_bg = 0xFF212730
-            tc.tab_act_bg = 0xFF212730
-            tc.canvas_fg = 0xFFD4D4D4
-            tc.tab_fg = 0xFFD4D4D4
-            tc.cur_line_bg = 0xFF2A3441
-            tc.gutter_bg = 0xFF1D2125
-            tc.gutter_sep = 0xFF15191E
-            tc.gutter_fg = 0xFF667885
-            tc.gutter_act = 0xFFD4D4D4
-            tc.caret_fg = 0xFFD4D4D4
-            tc.sel_bg = 0x57000000 | (accent300 & 0x00FFFFFF)
-            tc.search_bg = 0x55FFE16B
-            tc.search_act_bg = 0xFFFFA154
-            tc.bracket_bg = 0x44D4D4D4
-            tc.bracket_err_fg = 0xFFED5353
-            tc.margin_line = 0xFF354050
-            tc.tok_comment = 0xFF667885
-            tc.tok_keyword = 0xFFFFA154
-            tc.tok_string = 0xFF28BCA3
-            tc.tok_number = 0xFF28BCA3
-            tc.tok_type = 0xFFFFE16B
-            tc.tok_ident = 0xFF64BAFF
-            tc.tok_operator = 0xFF9BDB4D
-            tc.tok_tag = 0xFF28BCA3
-            tc.tok_prop = 0xFFCD9EF7
-            tc.tok_error = 0xFFED5353
-        else
-            // SCHEME_SOLAR_DARK
-            tc.canvas_bg = 0xFF002B36
-            tc.tab_act_bg = 0xFF002B36
-            tc.canvas_fg = 0xFF839496
-            tc.tab_fg = 0xFF93A1A1
-            tc.cur_line_bg = 0xFF073642
-            tc.gutter_bg = 0xFF073642
-            tc.gutter_sep = 0xFF0B3F4D
-            tc.gutter_fg = 0xFF586E75
-            tc.gutter_act = 0xFF93A1A1
-            tc.caret_fg = 0xFF93A1A1
-            tc.sel_bg = 0x52268BD2
-            tc.search_bg = 0x55B58900
-            tc.search_act_bg = 0xFFCB4B16
-            tc.bracket_bg = 0xFF586E75
-            tc.bracket_err_fg = 0xFFDC322F
-            tc.margin_line = 0xFF124857
-            tc.tok_comment = 0xFF586E75
-            tc.tok_keyword = 0xFF859900
-            tc.tok_string = 0xFF2AA198
-            tc.tok_number = 0xFFD33682
-            tc.tok_type = 0xFFB58900
-            tc.tok_ident = 0xFF268BD2
-            tc.tok_operator = 0xFF839496
-            tc.tok_tag = 0xFF268BD2
-            tc.tok_prop = 0xFF6C71C4
-            tc.tok_error = 0xFFDC322F
+        if (st.theme_reg as u64) == 0 or st.theme_reg.count == 0 then
+            local is_d: u32 = 0
+            if st.theme == (color.THEME_DARK as u32) then is_d = 1 end
+            themes.resolve_fallback(is_d, st.focused, accent500, accent300, tc)
+            return
         end
+        local idx: u32 = resolve_active_theme_idx(st)
+        themes.resolve_colors(st.theme_reg, idx, st.focused, accent500, accent300, tc)
     end
 
     function draw_icon(surf_dst: *blit.BlitSurface, res: *const RenderResources, name_ptr: *const u8, name_len: u64, ib: *const IconBox): bool
@@ -6065,7 +6485,7 @@ region text
         end
     end
 
-    function paint_header(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_header(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local sc: u32 = st.scale_q16
         local hh: i32 = st.header_h_px
         local nw: i32 = st.native_w
@@ -6096,8 +6516,7 @@ region text
         local a500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local a700: u32 = resolve_accent(st, color.SHADE_700 as u32)
         local a900: u32 = resolve_accent(st, color.SHADE_900 as u32)
-        local dim_fg: u32 = 0x58222222
-        if dark then dim_fg = 0x58F2F2F2 end
+        local dim_fg: u32 = color.scale_alpha(tc.hb_fg, 96)
         local ib: IconBox
         ib.y = btn_y + ((btn_sz - icon_sz) >> 1)
         ib.size = icon_sz
@@ -6370,7 +6789,7 @@ region text
     end
 
     // ========================================================================
-    // Multi-Language Syntax Classifier (Lua, Hydro, ASM, TOML, UIML, CSS, VEX)
+    // Unified Data-Driven Syntax Renderer (Ruby Grammar Format + TextMate)
     // ========================================================================
 
     function is_ident_char(ch: u8): bool
@@ -6380,79 +6799,24 @@ region text
         return ch == ('_' as u8)
     end
 
-    function tok_eq(p: *const u8, len: u32, lit: *const u8, llen: u32): bool
-        if len ~= llen then return false end
-        local i: u32 = 0
-        while i < len do
-            if p[i] ~= lit[i] then return false end
-            i += 1
-        end
-        return true
+    function ensure_line_states(st: *State)
+        if st.tab_count == 0 or (st.gram_reg as u64) == 0 then return end
+        local tab: *TabDoc = cur_tab(st)
+        if tab.states_dirty == 0 or (tab.line_states as u64) == 0 then return end
+        local lsi: grammar.LineStateInput = {
+            lang_id = tab.lang,
+            text_len = tab.text_len,
+            line_count = tab.line_count,
+            _pad0 = 0,
+            text_buf = tab.text_buf,
+            line_starts = tab.line_starts,
+            out_states = tab.line_states,
+        }
+        grammar.compute_line_states(st.gram_reg, &lsi)
+        tab.states_dirty = 0
     end
 
-    function classify_word(lang: u32, p: *const u8, len: u32, next_ch: u8, prev_ch: u8, tc: *const ThemeColors): u32
-        if len < 1 or len > 15 then return tc.canvas_fg end
-        if lang == LANG_LUA then
-            if tok_eq(p, len, "true", 4) or tok_eq(p, len, "false", 5) or tok_eq(p, len, "nil", 3) then return tc.tok_number end
-            if tok_eq(p, len, "if", 2) or tok_eq(p, len, "do", 2) or tok_eq(p, len, "in", 2) or tok_eq(p, len, "or", 2) or tok_eq(p, len, "end", 3) or tok_eq(p, len, "for", 3) or tok_eq(p, len, "and", 3) or tok_eq(p, len, "not", 3) or tok_eq(p, len, "then", 4) or tok_eq(p, len, "else", 4) or tok_eq(p, len, "local", 5) or tok_eq(p, len, "while", 5) or tok_eq(p, len, "break", 5) or tok_eq(p, len, "until", 5) or tok_eq(p, len, "return", 6) or tok_eq(p, len, "elseif", 6) or tok_eq(p, len, "repeat", 6) or tok_eq(p, len, "function", 8) then
-                return tc.tok_keyword
-            end
-            if tok_eq(p, len, "ui", 2) or tok_eq(p, len, "math", 4) or tok_eq(p, len, "table", 5) or tok_eq(p, len, "print", 5) or tok_eq(p, len, "pairs", 5) or tok_eq(p, len, "string", 6) or tok_eq(p, len, "ipairs", 6) then
-                return tc.tok_type
-            end
-            if next_ch == ('(' as u8) or prev_ch == (':' as u8) then return tc.tok_ident end
-        elseif lang == LANG_HYDRO then
-            if tok_eq(p, len, "true", 4) or tok_eq(p, len, "false", 5) then return tc.tok_number end
-            if tok_eq(p, len, "u8", 2) or tok_eq(p, len, "u16", 3) or tok_eq(p, len, "u32", 3) or tok_eq(p, len, "u64", 3) or tok_eq(p, len, "i8", 2) or tok_eq(p, len, "i16", 3) or tok_eq(p, len, "i32", 3) or tok_eq(p, len, "i64", 3) or tok_eq(p, len, "bool", 4) or tok_eq(p, len, "usize", 5) then
-                return tc.tok_type
-            end
-            if tok_eq(p, len, "const", 5) or tok_eq(p, len, "import", 6) or tok_eq(p, len, "export", 6) or tok_eq(p, len, "extern", 6) or tok_eq(p, len, "region", 6) or tok_eq(p, len, "contract", 8) then
-                return tc.tok_prop
-            end
-            if tok_eq(p, len, "if", 2) or tok_eq(p, len, "do", 2) or tok_eq(p, len, "as", 2) or tok_eq(p, len, "or", 2) or tok_eq(p, len, "in", 2) or tok_eq(p, len, "end", 3) or tok_eq(p, len, "and", 3) or tok_eq(p, len, "not", 3) or tok_eq(p, len, "asm", 3) or tok_eq(p, len, "for", 3) or tok_eq(p, len, "then", 4) or tok_eq(p, len, "else", 4) or tok_eq(p, len, "enum", 4) or tok_eq(p, len, "local", 5) or tok_eq(p, len, "while", 5) or tok_eq(p, len, "break", 5) or tok_eq(p, len, "return", 6) or tok_eq(p, len, "elseif", 6) or tok_eq(p, len, "struct", 6) or tok_eq(p, len, "sizeof", 6) or tok_eq(p, len, "function", 8) then
-                return tc.tok_keyword
-            end
-            if next_ch == ('(' as u8) then return tc.tok_ident end
-        elseif lang == LANG_ASM then
-            if tok_eq(p, len, "abi", 3) or tok_eq(p, len, "enum", 4) or tok_eq(p, len, "struct", 6) or tok_eq(p, len, "u8", 2) or tok_eq(p, len, "u16", 3) or tok_eq(p, len, "u32", 3) or tok_eq(p, len, "u64", 3) or tok_eq(p, len, "i32", 3) or tok_eq(p, len, "i64", 3) then
-                return tc.tok_type
-            end
-            if tok_eq(p, len, "emit", 4) or tok_eq(p, len, "byte", 4) or tok_eq(p, len, "bits", 4) or tok_eq(p, len, "align", 5) or tok_eq(p, len, "import", 6) or tok_eq(p, len, "export", 6) or tok_eq(p, len, "region", 6) or tok_eq(p, len, "assert", 6) or tok_eq(p, len, "inputs", 6) or tok_eq(p, len, "reserve", 7) or tok_eq(p, len, "outputs", 7) or tok_eq(p, len, "if_arch", 7) or tok_eq(p, len, "contract", 8) or tok_eq(p, len, "clobbers", 8) or tok_eq(p, len, "stack_max", 9) or tok_eq(p, len, "stack_net", 9) or tok_eq(p, len, "elseif_arch", 11) then
-                return tc.tok_prop
-            end
-            if tok_eq(p, len, "if", 2) or tok_eq(p, len, "do", 2) or tok_eq(p, len, "end", 3) or tok_eq(p, len, "ret", 3) or tok_eq(p, len, "let", 3) or tok_eq(p, len, "then", 4) or tok_eq(p, len, "else", 4) or tok_eq(p, len, "goto", 4) or tok_eq(p, len, "movi", 4) or tok_eq(p, len, "addr", 4) or tok_eq(p, len, "save", 4) or tok_eq(p, len, "while", 5) or tok_eq(p, len, "frame", 5) or tok_eq(p, len, "elseif", 6) or tok_eq(p, len, "invoke", 6) or tok_eq(p, len, "locals", 6) or tok_eq(p, len, "addr_stack", 10) or tok_eq(p, len, "tail_invoke", 11) then
-                return tc.tok_keyword
-            end
-        elseif lang == LANG_TOML then
-            if tok_eq(p, len, "true", 4) or tok_eq(p, len, "false", 5) then return tc.tok_number end
-            if next_ch == ('=' as u8) then return tc.tok_prop end
-        elseif lang == LANG_UIML then
-            if len >= 3 and p[0] == ('o' as u8) and p[1] == ('n' as u8) and p[2] == ('_' as u8) then return tc.tok_keyword end
-            if next_ch == ('=' as u8) then return tc.tok_prop end
-        elseif lang == LANG_CSS then
-            if next_ch == (':' as u8) then return tc.tok_prop end
-        elseif lang == LANG_VEX then
-            if tok_eq(p, len, "none", 4) or tok_eq(p, len, "current", 7) or tok_eq(p, len, "currentColor", 12) then return tc.tok_number end
-            if tok_eq(p, len, "end", 3) or tok_eq(p, len, "pop", 3) or tok_eq(p, len, "vex", 3) or tok_eq(p, len, "stop", 4) or tok_eq(p, len, "push", 4) or tok_eq(p, len, "clip", 4) or tok_eq(p, len, "path", 4) or tok_eq(p, len, "group", 5) or tok_eq(p, len, "canvas", 6) or tok_eq(p, len, "linear", 6) or tok_eq(p, len, "radial", 6) or tok_eq(p, len, "define", 6) then
-                return tc.tok_keyword
-            end
-            if len == 1 then
-                local c: u8 = p[0]
-                if c == ('M' as u8) or c == ('L' as u8) or c == ('H' as u8) or c == ('V' as u8) or c == ('Q' as u8) or c == ('C' as u8) or c == ('A' as u8) or c == ('Z' as u8) then
-                    return tc.tok_type
-                end
-            end
-            if tok_eq(p, len, "arc", 3) or tok_eq(p, len, "rect", 4) or tok_eq(p, len, "line", 4) or tok_eq(p, len, "move", 4) or tok_eq(p, len, "quad", 4) or tok_eq(p, len, "cubic", 5) or tok_eq(p, len, "close", 5) or tok_eq(p, len, "circle", 6) or tok_eq(p, len, "ellipse", 7) or tok_eq(p, len, "polygon", 7) or tok_eq(p, len, "polyline", 8) or tok_eq(p, len, "roundrect", 9) then
-                return tc.tok_type
-            end
-            if tok_eq(p, len, "cap", 3) or tok_eq(p, len, "use", 3) or tok_eq(p, len, "fill", 4) or tok_eq(p, len, "join", 4) or tok_eq(p, len, "dash", 4) or tok_eq(p, len, "rule", 4) or tok_eq(p, len, "blur", 4) or tok_eq(p, len, "width", 5) or tok_eq(p, len, "miter", 5) or tok_eq(p, len, "blend", 5) or tok_eq(p, len, "scale", 5) or tok_eq(p, len, "space", 5) or tok_eq(p, len, "stroke", 6) or tok_eq(p, len, "rotate", 6) or tok_eq(p, len, "matrix", 6) or tok_eq(p, len, "shadow", 6) or tok_eq(p, len, "opacity", 7) or tok_eq(p, len, "line_cap", 8) or tok_eq(p, len, "line_join", 9) or tok_eq(p, len, "translate", 9) or tok_eq(p, len, "transform", 9) or tok_eq(p, len, "stroke_width", 12) then
-                return tc.tok_prop
-            end
-        end
-        return tc.canvas_fg
-    end
-
-    function paint_code_line(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, line_idx: u32, lg: *const LineGeom)
+    function paint_code_line(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, line_idx: u32, lg: *const LineGeom)
         if (res.fonts as u64) == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local ls: u32 = tab.line_starts[line_idx]
@@ -6462,199 +6826,55 @@ region text
 
         local ptr: *const u8 = &tab.text_buf[ls]
         local cw: i32 = st.cell_w_px
-        local base_y: i32 = lg.row_y + st.cell_ascent_px
-        local lang: u32 = tab.lang
+        local scroll_col: u32 = tab.scroll_col
 
         local dp: font.DrawParams
         dp.face = font.FACE_MONO_REGULAR as u32
         dp.ppem_q6 = st.mono_ppem_q6
-        dp.base_y = base_y
+        dp.base_y = lg.row_y + st.cell_ascent_px
         dp.flags = (font.FLAG_LCD_RGB as u32) | (font.FLAG_MONO_GRID as u32)
         dp.cell_w = cw
         dp._pad = 0
 
-        local scroll_col: u32 = tab.scroll_col
-        local css_after_colon: bool = false
-        local css_in_block: bool = false
-        local i: u32 = 0
-        while i < llen do
-            local ch: u8 = ptr[i]
-            local tok_start: u32 = i
-            local col_argb: u32 = tc.canvas_fg
-
-            local is_line_comment: bool = false
-            local is_lua_block_comment: bool = false
-            local is_css_block_comment: bool = false
-            local is_uiml_comment: bool = false
-            if lang == LANG_LUA and ch == ('-' as u8) and i + 1 < llen and ptr[i + 1] == ('-' as u8) then
-                if i + 3 < llen and ptr[i + 2] == ('[' as u8) and ptr[i + 3] == ('[' as u8) then
-                    is_lua_block_comment = true
-                else
-                    is_line_comment = true
-                end
-            elseif (lang == LANG_HYDRO or lang == LANG_ASM or lang == LANG_VEX or lang == LANG_CSS or lang == LANG_UIML) and ch == ('/' as u8) and i + 1 < llen and ptr[i + 1] == ('/' as u8) then
-                is_line_comment = true
-            elseif lang == LANG_ASM and ch == (';' as u8) then
-                is_line_comment = true
-            elseif (lang == LANG_TOML or lang == LANG_VEX) and ch == ('#' as u8) then
-                // Spec 13: #RRGGBB / #RRGGBBAA is a color literal; '#' + space is legacy comment fallback
-                if lang == LANG_TOML or i + 1 >= llen or ptr[i + 1] == (' ' as u8) or ptr[i + 1] == ('#' as u8) then
-                    is_line_comment = true
-                end
-            elseif lang == LANG_UIML and ch == ('<' as u8) and i + 3 < llen and ptr[i + 1] == ('!' as u8) and ptr[i + 2] == ('-' as u8) and ptr[i + 3] == ('-' as u8) then
-                is_uiml_comment = true
-            elseif lang == LANG_CSS and ch == ('/' as u8) and i + 1 < llen and ptr[i + 1] == ('*' as u8) then
-                is_css_block_comment = true
+        if (st.gram_reg as u64) == 0 or tab.lang == 0 then
+            if llen > scroll_col then
+                dp.x_q6 = lg.text_ox << 6
+                dp.fg_argb = tc.canvas_fg
+                font.draw_text(res.fonts, surf_dst, &dp, &ptr[scroll_col], (llen - scroll_col) as u64)
             end
+            return
+        end
 
-            if is_line_comment then
-                col_argb = tc.tok_comment
-                i = llen
-            elseif is_lua_block_comment then
-                col_argb = tc.tok_comment
-                i += 4
-                local closed: bool = false
-                while i + 1 < llen do
-                    if ptr[i] == (']' as u8) and ptr[i + 1] == (']' as u8) then
-                        i += 2
-                        closed = true
-                        break
-                    end
-                    i += 1
-                end
-                if not closed then i = llen end
-            elseif is_css_block_comment then
-                col_argb = tc.tok_comment
-                i += 2
-                local closed: bool = false
-                while i + 1 < llen do
-                    if ptr[i] == ('*' as u8) and ptr[i + 1] == ('/' as u8) then
-                        i += 2
-                        closed = true
-                        break
-                    end
-                    i += 1
-                end
-                if not closed then i = llen end
-            elseif is_uiml_comment then
-                col_argb = tc.tok_comment
-                i += 4
-                local closed: bool = false
-                while i + 2 < llen do
-                    if ptr[i] == ('-' as u8) and ptr[i + 1] == ('-' as u8) and ptr[i + 2] == ('>' as u8) then
-                        i += 3
-                        closed = true
-                        break
-                    end
-                    i += 1
-                end
-                if not closed then i = llen end
-            elseif ch == ('"' as u8) or ch == 39 then
-                local q: u8 = ch
-                col_argb = tc.tok_string
-                i += 1
-                while i < llen do
-                    if ptr[i] == ('\\' as u8) and i + 1 < llen then
-                        i += 2
-                    elseif ptr[i] == q then
-                        i += 1
-                        break
-                    else
-                        i += 1
-                    end
-                end
-            elseif lang == LANG_VEX and ch == ('@' as u8) then
-                // Spec 13 @identifier reference token
-                col_argb = tc.tok_prop
-                i += 1
-                while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('-' as u8)) do i += 1 end
-            elseif lang == LANG_CSS and (ch == ('@' as u8) or ch == ('!' as u8)) then
-                col_argb = tc.tok_keyword
-                i += 1
-                while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('-' as u8)) do i += 1 end
-            elseif lang == LANG_CSS and (ch == ('.' as u8) or (ch == (':' as u8) and not css_in_block)) and not css_after_colon then
-                col_argb = tc.tok_type
-                i += 1
-                while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('-' as u8)) do i += 1 end
-            elseif lang == LANG_TOML and ch == ('[' as u8) then
-                col_argb = tc.tok_type
-                i += 1
-                while i < llen and ptr[i] ~= (']' as u8) do i += 1 end
-                if i < llen then i += 1 end
-            elseif lang == LANG_UIML and ch == ('<' as u8) then
-                col_argb = tc.tok_tag
-                i += 1
-                if i < llen and ptr[i] == ('/' as u8) then i += 1 end
-                while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('-' as u8)) do i += 1 end
-            elseif lang == LANG_CSS and ch == ('#' as u8) then
-                if css_after_colon then col_argb = tc.tok_number else col_argb = tc.tok_type end
-                i += 1
-                while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('-' as u8)) do i += 1 end
-            elseif lang == LANG_VEX and ch == ('#' as u8) then
-                col_argb = tc.tok_number
-                i += 1
-                while i < llen and is_ident_char(ptr[i]) do i += 1 end
-            elseif ch >= ('0' as u8) and ch <= ('9' as u8) then
-                col_argb = tc.tok_number
-                i += 1
-                while i < llen and (is_ident_char(ptr[i]) or ptr[i] == ('.' as u8) or ptr[i] == ('%' as u8)) do
-                    i += 1
-                end
-            elseif is_ident_char(ch) then
-                local prev_ch: u8 = 0
-                if tok_start > 0 then prev_ch = ptr[tok_start - 1] end
-                i += 1
-                while i < llen and (is_ident_char(ptr[i]) or ((lang == LANG_CSS or lang == LANG_UIML or lang == LANG_TOML) and ptr[i] == ('-' as u8))) do
-                    i += 1
-                end
-                local tptr: *const u8 = &ptr[tok_start]
-                local tlen: u32 = i - tok_start
-                local look: u32 = i
-                while look < llen and (ptr[look] == (' ' as u8) or ptr[look] == 9) do
-                    look += 1
-                end
-                local next_ch: u8 = 0
-                if look < llen then next_ch = ptr[look] end
-                col_argb = classify_word(lang, tptr, tlen, next_ch, prev_ch, tc)
-            else
-                if lang == LANG_CSS then
-                    if ch == ('{' as u8) then
-                        css_in_block = true
-                        css_after_colon = false
-                    elseif ch == ('}' as u8) then
-                        css_in_block = false
-                        css_after_colon = false
-                    elseif ch == (':' as u8) then
-                        css_after_colon = true
-                    elseif ch == (';' as u8) then
-                        css_after_colon = false
-                    end
-                end
-                if ch == ('=' as u8) or ch == ('+' as u8) or ch == ('-' as u8) or ch == ('*' as u8) or ch == ('<' as u8) or ch == ('>' as u8) or ch == ('~' as u8) or ch == ('|' as u8) or ch == ('&' as u8) then
-                    col_argb = tc.tok_operator
-                    i += 1
-                else
-                    i += 1
-                    while i < llen do
-                        local c2: u8 = ptr[i]
-                        if is_ident_char(c2) or c2 == ('"' as u8) or c2 == 39 or c2 == ('-' as u8) or c2 == ('/' as u8) or c2 == ('#' as u8) or c2 == ('@' as u8) or c2 == ('!' as u8) or c2 == ('.' as u8) or c2 == ('<' as u8) or c2 == ('>' as u8) or c2 == ('=' as u8) or c2 == ('+' as u8) or c2 == ('*' as u8) or c2 == ('[' as u8) or c2 == (';' as u8) or c2 == (':' as u8) or c2 == ('{' as u8) or c2 == ('}' as u8) then
-                            break
-                        end
-                        i += 1
-                    end
-                end
-            end
-
-            if i > scroll_col then
-                local draw_s: u32 = tok_start
+        local start_st: u8 = grammar.STATE_NORMAL
+        if (tab.line_states as u64) ~= 0 and line_idx < tab.line_count then
+            start_st = tab.line_states[line_idx]
+        end
+        local spans: [256]grammar.TokenSpan
+        local ti: grammar.TokenizeInput = {
+            lang_id = tab.lang,
+            line_len = llen,
+            state_in = start_st,
+            _pad0 = 0,
+            _pad1 = 0,
+            out_cap = 256,
+            line = ptr,
+            out = &spans[0],
+        }
+        local scnt, _ = grammar.tokenize_line(st.gram_reg, &ti)
+        local k: u32 = 0
+        while k < scnt do
+            local s0: u32 = spans[k].start as u32
+            local s1: u32 = s0 + (spans[k].len as u32)
+            if s1 > scroll_col then
+                local draw_s: u32 = s0
                 if draw_s < scroll_col then draw_s = scroll_col end
                 local rx: i32 = lg.text_ox + (((draw_s - scroll_col) as i32) * cw)
                 if rx >= lg.max_x then break end
                 dp.x_q6 = rx << 6
-                dp.fg_argb = col_argb
-                local run_ptr: *const u8 = &ptr[draw_s]
-                font.draw_text(res.fonts, surf_dst, &dp, run_ptr, (i - draw_s) as u64)
+                dp.fg_argb = grammar.token_color(tc, spans[k].tok)
+                font.draw_text(res.fonts, surf_dst, &dp, &ptr[draw_s], (s1 - draw_s) as u64)
             end
+            k += 1
         end
     end
 
@@ -6662,7 +6882,7 @@ region text
     // Sidebar, Tab Bar, Find Bar & Live VEX v1 Split Preview Painters
     // ========================================================================
 
-    function paint_sidebar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_sidebar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local sw_pt: i32 = sidebar_cur_w_pt(st)
         if sw_pt <= 0 then return end
         local sc: u32 = st.scale_q16
@@ -6676,18 +6896,67 @@ region text
         blit.fill_rect(surf_dst, 0, by, sw - sep_w, bh, tc.side_bg)
         blit.fill_rect(surf_dst, sw - sep_w, by, sep_w, bh, tc.side_sep)
 
-        // Header label: "PROJECT FILES"
+        // Header label: active project name or "NO FOLDER OPEN" + Open Folder button
         local hdr_h: i32 = math.scale_q16_min1(28, sc)
         local ls_h: LabelSpec
         ls_h.face = font.FACE_SANS_SEMIBOLD as u32
         ls_h.ppem_q6 = chrome_ppem(st, 11)
         ls_h.x = math.scale_q16(12, sc)
         ls_h.y = by
-        ls_h.w = sw - math.scale_q16(20, sc)
+        ls_h.w = sw - math.scale_q16(42, sc)
         ls_h.h = hdr_h
         ls_h.fg = tc.side_dim
         ls_h.align = 0
-        draw_label(surf_dst, res, &ls_h, "PROJECT FILES", 13)
+        if st.has_project ~= 0 and st.project_name_len > 0 then
+            draw_label(surf_dst, res, &ls_h, &st.project_name[0], st.project_name_len as u64)
+        else
+            draw_label(surf_dst, res, &ls_h, "NO FOLDER OPEN", 14)
+        end
+
+        // Header Open Folder icon button (sw - 28 .. sw - 4)
+        local ob_sz: i32 = math.scale_q16_min1(22, sc)
+        local ob_x: i32 = sw - math.scale_q16(26, sc)
+        local ob_y: i32 = by + ((hdr_h - ob_sz) >> 1)
+        local oib: IconBox
+        local oico: i32 = math.scale_q16_min1(14, sc)
+        oib.x = ob_x + ((ob_sz - oico) >> 1)
+        oib.y = ob_y + ((ob_sz - oico) >> 1)
+        oib.size = oico
+        oib.tint = tc.side_dim
+        if not draw_icon(surf_dst, res, "folder-open-symbolic", 20, &oib) then
+            local ol: LabelSpec
+            ol.face = font.FACE_SANS_SEMIBOLD as u32; ol.ppem_q6 = chrome_ppem(st, 11)
+            ol.x = ob_x; ol.y = ob_y; ol.w = ob_sz; ol.h = ob_sz
+            ol.fg = tc.side_dim; ol.align = 1
+            draw_label(surf_dst, res, &ol, "+", 1)
+        end
+
+        // Empty-project CTA button when no folder is loaded
+        if st.has_project == 0 and st.tree_count == 0 then
+            local accent500_e: u32 = resolve_accent(st, color.SHADE_500 as u32)
+            local accent700_e: u32 = resolve_accent(st, color.SHADE_700 as u32)
+            local bx_e: i32 = math.scale_q16(12, sc)
+            local bw_e: i32 = sw - sep_w - math.scale_q16(24, sc)
+            local by_e: i32 = by + math.scale_q16(58, sc)
+            local bh_e: i32 = math.scale_q16_min1(28, sc)
+            if bw_e > 40 then
+                local ebox: surf.RoundedBoxSpec = {
+                    x = bx_e, y = by_e, width = bw_e, height = bh_e,
+                    radius_px = math.scale_q16_min1(4, sc),
+                    fill_top = accent500_e, fill_bottom = accent700_e,
+                    border_color = accent700_e,
+                    ..0,
+                }
+                surf.draw_bordered_box(surf_dst, &ebox)
+                local le: LabelSpec
+                le.face = font.FACE_SANS_SEMIBOLD as u32; le.ppem_q6 = chrome_ppem(st, 12)
+                le.x = bx_e; le.y = by_e; le.w = bw_e; le.h = bh_e
+                le.fg = color.contrast_ink(accent500_e); le.align = 1
+                draw_label(surf_dst, res, &le, "Open Folder", 11)
+            end
+            blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
+            return
+        end
 
         local row_h: i32 = math.scale_q16_min1(TREE_ROW_H_PT, sc)
         local accent100: u32 = resolve_accent(st, color.SHADE_100 as u32)
@@ -6712,7 +6981,7 @@ region text
                 local active_tab: *const TabDoc = &st.tabs[st.active_tab]
                 is_open = bytes_eq(&it.path[0], it.path_len as u32, &active_tab.path[0], active_tab.path_len)
             end
-            local is_hov: bool = ((idx as i32) == st.tree_hover and it.is_dir == 0)
+            local is_hov: bool = ((idx as i32) == st.tree_hover)
 
             if is_open then
                 local sbox: surf.RoundedBoxSpec = {
@@ -6761,7 +7030,13 @@ region text
             tib.size = ico_sz
             tib.tint = row_fg
             if it.is_dir ~= 0 then
-                draw_icon(surf_dst, res, "folder-symbolic", 15, &tib)
+                if it.expanded ~= 0 then
+                    if not draw_icon(surf_dst, res, "folder-open-symbolic", 20, &tib) then
+                        draw_icon(surf_dst, res, "folder-symbolic", 15, &tib)
+                    end
+                else
+                    draw_icon(surf_dst, res, "folder-symbolic", 15, &tib)
+                end
             else
                 draw_icon(surf_dst, res, "text-x-generic-symbolic", 23, &tib)
             end
@@ -6784,7 +7059,7 @@ region text
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
-    function paint_tab_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_tab_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         if st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
         local sw_pt: i32 = sidebar_cur_w_pt(st)
@@ -6868,11 +7143,7 @@ region text
                 end
             else
                 if is_hov_tab then
-                    if tc.dark == 0 then
-                        blit.fill_rect(surf_dst, tx, ty, tw, th - sep, 0xFFD6D9E0)
-                    else
-                        fill_linear_rect(surf_dst, tx, ty, tw, th - sep, tc.side_hov)
-                    end
+                    fill_linear_rect(surf_dst, tx, ty, tw, th - sep, tc.side_hov)
                 end
                 if i + 1 < st.tab_count and (i + 1 ~= st.active_tab) then
                     fill_linear_rect(surf_dst, tx + tw - sep, ty + math.scale_q16(5, sc), sep, th - sep - math.scale_q16(10, sc), tab_div)
@@ -6976,7 +7247,7 @@ region text
         end
     end
 
-    function paint_confirm_banner(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_confirm_banner(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         if st.close_confirm_tab < 0 then return end
         local sc: u32 = st.scale_q16
         local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
@@ -7115,7 +7386,7 @@ region text
         draw_label(surf_dst, res, &ls_d, "Save", 4)
     end
 
-    function paint_path_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_path_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         if st.path_bar_mode == 0 then return end
         local sc: u32 = st.scale_q16
         local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
@@ -7130,7 +7401,7 @@ region text
         fill_linear_rect(surf_dst, sx, fy + fh - sep, st.native_w - sx, sep, tc.hb_border)
 
         local pad: i32 = math.scale_q16(8, sc)
-        local lbl_w: i32 = math.scale_q16_min1(62, sc)
+        local lbl_w: i32 = math.scale_q16_min1(86, sc)
         local ls_l: LabelSpec
         ls_l.face = font.FACE_SANS_SEMIBOLD as u32
         ls_l.ppem_q6 = chrome_ppem(st, 12)
@@ -7142,6 +7413,8 @@ region text
         ls_l.align = 0
         if st.path_bar_mode == 1 then
             draw_label(surf_dst, res, &ls_l, "Open:", 5)
+        elseif st.path_bar_mode == 3 then
+            draw_label(surf_dst, res, &ls_l, "Open Folder:", 12)
         else
             draw_label(surf_dst, res, &ls_l, "Save As:", 8)
         end
@@ -7183,7 +7456,10 @@ region text
             draw_label(surf_dst, res, &ls_in, &st.path_bar_buf[0], st.path_bar_len as u64)
         elseif st.path_bar_mode == 1 then
             ls_in.fg = tc.tab_fg_dim
-            draw_label(surf_dst, res, &ls_in, "Type path or filter files...", 28)
+            draw_label(surf_dst, res, &ls_in, "Type file or folder path...", 27)
+        elseif st.path_bar_mode == 3 then
+            ls_in.fg = tc.tab_fg_dim
+            draw_label(surf_dst, res, &ls_in, "/Home or /Applications/Files.app", 32)
         else
             ls_in.fg = tc.tab_fg_dim
             draw_label(surf_dst, res, &ls_in, "/Settings/file.toml", 19)
@@ -7251,7 +7527,7 @@ region text
         ls_ab.h = in_h
         ls_ab.fg = color.contrast_ink(accent500)
         ls_ab.align = 1
-        if st.path_bar_mode == 1 then
+        if st.path_bar_mode == 1 or st.path_bar_mode == 3 then
             draw_label(surf_dst, res, &ls_ab, "Open", 4)
         else
             draw_label(surf_dst, res, &ls_ab, "Save", 4)
@@ -7274,7 +7550,7 @@ region text
         end
     end
 
-    function paint_find_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_find_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local fh_pt: i32 = find_bar_h_pt(st)
         if fh_pt <= 0 then return end
         local sc: u32 = st.scale_q16
@@ -7496,7 +7772,7 @@ region text
         end
     end
 
-    function paint_welcome(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_welcome(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local sc: u32 = st.scale_q16
         local sw: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
         local top_px: i32 = math.scale_q16(editor_top_pt(st), sc)
@@ -7587,15 +7863,15 @@ region text
                 draw_label(surf_dst, res, &lt, "Open File", 9)
                 draw_label(surf_dst, res, &lsub, "Open an existing file.", 22)
             else
-                draw_label(surf_dst, res, &lt, "Browse Sidebar", 14)
-                draw_label(surf_dst, res, &lsub, "Show project files in the sidebar.", 34)
+                draw_label(surf_dst, res, &lt, "Open Folder", 11)
+                draw_label(surf_dst, res, &lsub, "Open a project folder in the sidebar.", 37)
             end
             i += 1
         end
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
-    function paint_vex_preview(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_vex_preview(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local pw_pt: i32 = preview_cur_w_pt(st)
         if pw_pt <= 0 or st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
@@ -7855,7 +8131,7 @@ region text
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
-    function paint_editor_scrollbar(st: *const State, surf_dst: *blit.BlitSurface, tc: *const ThemeColors, ed_r: i32)
+    function paint_editor_scrollbar(st: *const State, surf_dst: *blit.BlitSurface, tc: *const themes.ThemeColors, ed_r: i32)
         local top_px: i32 = 0
         local track_h: i32 = 0
         local thumb_y: i32 = 0
@@ -7891,7 +8167,7 @@ region text
     // Anchored Popovers (Settings, Closed Tabs, Go To Line, Indent, Language, Context)
     // ========================================================================
 
-    function paint_pop_frame(surf_dst: *blit.BlitSurface, tc: *const ThemeColors, sc: u32, br: *const BoxRect, alpha_u8: u32)
+    function paint_pop_frame(surf_dst: *blit.BlitSurface, tc: *const themes.ThemeColors, sc: u32, br: *const BoxRect, alpha_u8: u32)
         local rad6: i32 = math.scale_q16_min1(6, sc)
         local sh: effects.ShadowSpec
         sh.x = br.x; sh.y = br.y; sh.width = br.w; sh.height = br.h
@@ -7918,7 +8194,7 @@ region text
         surf.draw_bordered_box_ex(surf_dst, &mbox)
     end
 
-    function paint_switch_pill(st: *const State, surf_dst: *blit.BlitSurface, tc: *const ThemeColors, x: i32, y: i32, flags: u32)
+    function paint_switch_pill(st: *const State, surf_dst: *blit.BlitSurface, tc: *const themes.ThemeColors, x: i32, y: i32, flags: u32)
         local on: bool = (flags & 1) ~= 0
         local alpha_u8: u32 = (flags >> 8) & 0xFF
         if alpha_u8 == 0 then alpha_u8 = 255 end
@@ -7990,7 +8266,7 @@ region text
         surf.draw_bordered_box_ex(surf_dst, &k)
     end
 
-    function paint_settings_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
+    function paint_settings_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
         local px_pt: i32 = settings_popover_x_pt(st)
         local py_pt: i32 = HEADER_HEIGHT_PT + 4
@@ -8104,7 +8380,7 @@ region text
         row_lbl.fg = fg_main
         row_lbl.align = 0
 
-        local r2_y: i32 = math.scale_q16(py_pt + 50, sc) + dy_px
+        local r2_y: i32 = math.scale_q16(py_pt + 48, sc) + dy_px
         if is_open and st.popover_hover == 3 then
             local rh: surf.RoundedBoxSpec = {
                 x = x + math.scale_q16(6, sc), y = r2_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
@@ -8118,120 +8394,317 @@ region text
         if st.follow_system_style ~= 0 then sw_f |= 1 end
         paint_switch_pill(st, surf_dst, tc, sw_x, r2_y + math.scale_q16(5, sc), sw_f)
 
-        // Row 3: 4 Circular Color Scheme Swatches (elementary Light, Solarized Light, elementary Dark, Solarized Dark)
-        local sw_sz: i32 = math.scale_q16_min1(24, sc)
-        local dot_sz: i32 = math.scale_q16_min1(8, sc)
-        local sw_y: i32 = math.scale_q16(py_pt + 87, sc) + dy_px
-        local si: u32 = 0
-        while si < 4 do
-            local sx_i: i32 = math.scale_q16(px_pt + 34 + ((si as i32) * 50), sc)
-            local bg_c: u32 = 0xFFF7EFE1
-            local fg_c: u32 = 0xFF555761
-            if si == 1 then bg_c = 0xFFFDF6E3; fg_c = 0xFF657B83
-            elseif si == 2 then bg_c = 0xFF212730; fg_c = 0xFFD4D4D4
-            elseif si == 3 then bg_c = 0xFF002B36; fg_c = 0xFF839496 end
+        // Row 3: Color Theme... row (shows live swatch dot + current theme name + chevron)
+        local r3_y: i32 = math.scale_q16(py_pt + 78, sc) + dy_px
+        if is_open and st.popover_hover == 4 then
+            local rh: surf.RoundedBoxSpec = {
+                x = x + math.scale_q16(6, sc), y = r3_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &rh)
+        end
+        row_lbl.y = r3_y
+        row_lbl.w = math.scale_q16(68, sc)
+        draw_label(surf_dst, res, &row_lbl, "Theme", 5)
 
-            local is_act_s: bool = (tc.scheme_id == si)
-            if is_act_s then
-                local ring: surf.RoundedBoxSpec
-                local pad2: i32 = math.scale_q16_min1(2, sc)
-                ring.x = sx_i - pad2; ring.y = sw_y - pad2
-                ring.width = sw_sz + (pad2 * 2); ring.height = sw_sz + (pad2 * 2)
-                ring.radius_px = (sw_sz + (pad2 * 2)) >> 1; ring._pad = 0
-                ring.fill_top = a500_s; ring.fill_bottom = a500_s
-                ring.border_color = a700_s; ring.highlight_color = 0
-                surf.draw_bordered_box(surf_dst, &ring)
-            end
-            local circ: surf.RoundedBoxSpec
-            circ.x = sx_i; circ.y = sw_y; circ.width = sw_sz; circ.height = sw_sz
-            circ.radius_px = sw_sz >> 1; circ._pad = 0
-            circ.fill_top = color.scale_alpha(bg_c, alpha_u8); circ.fill_bottom = color.scale_alpha(bg_c, alpha_u8)
-            if tc.dark ~= 0 then circ.border_color = color.scale_alpha(0x8C000000, alpha_u8) else circ.border_color = color.scale_alpha(0x64000000, alpha_u8) end
-            circ.highlight_color = 0
-            surf.draw_bordered_box(surf_dst, &circ)
-
-            local cdot: surf.RoundedBoxSpec
-            cdot.x = sx_i + ((sw_sz - dot_sz) >> 1)
-            cdot.y = sw_y + ((sw_sz - dot_sz) >> 1)
-            cdot.width = dot_sz; cdot.height = dot_sz; cdot.radius_px = dot_sz >> 1; cdot._pad = 0
-            cdot.fill_top = color.scale_alpha(fg_c, alpha_u8); cdot.fill_bottom = color.scale_alpha(fg_c, alpha_u8)
-            cdot.border_color = 0; cdot.highlight_color = 0
-            surf.draw_rounded_box(surf_dst, &cdot)
-            si += 1
+        // Active theme name right-aligned + swatch circle
+        local tdot_sz: i32 = math.scale_q16_min1(12, sc)
+        local tdot: surf.RoundedBoxSpec = {
+            x = x + w - math.scale_q16(24, sc), y = r3_y + ((row_lbl.h - tdot_sz) >> 1),
+            width = tdot_sz, height = tdot_sz, radius_px = tdot_sz >> 1,
+            fill_top = color.scale_alpha(tc.canvas_bg, alpha_u8),
+            fill_bottom = color.scale_alpha(tc.canvas_bg, alpha_u8),
+            border_color = a500_s,
+            ..0,
+        }
+        surf.draw_bordered_box(surf_dst, &tdot)
+        local ls_tn: LabelSpec
+        ls_tn.face = font.FACE_SANS_REGULAR as u32
+        ls_tn.ppem_q6 = chrome_ppem(st, 11)
+        ls_tn.x = math.scale_q16(px_pt + 74, sc)
+        ls_tn.y = r3_y
+        ls_tn.w = w - math.scale_q16(104, sc)
+        ls_tn.h = row_lbl.h
+        ls_tn.fg = fg_dim
+        ls_tn.align = 2
+        if (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then
+            local ti: u32 = resolve_active_theme_idx(st)
+            local td: *const themes.ThemeDef = &st.theme_reg.items[ti]
+            draw_label(surf_dst, res, &ls_tn, &td.name[0], td.name_len as u64)
+        else
+            draw_label(surf_dst, res, &ls_tn, "Default", 7)
         end
 
         // Separator 1
-        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 122, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
+        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 112, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
 
-        // Row 4: Show Line Width Guide (80)
-        local r4_y: i32 = math.scale_q16(py_pt + 128, sc) + dy_px
-        if is_open and st.popover_hover == 8 then
-            local rh: surf.RoundedBoxSpec = {
-                x = x + math.scale_q16(6, sc), y = r4_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
-                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
-            }
-            surf.draw_rounded_box(surf_dst, &rh)
-        end
-        row_lbl.y = r4_y
-        draw_label(surf_dst, res, &row_lbl, "Line Width Guide (80)", 21)
-        sw_f = alpha_u8 << 8
-        if st.show_margin_80 ~= 0 then sw_f |= 1 end
-        paint_switch_pill(st, surf_dst, tc, sw_x, r4_y + math.scale_q16(5, sc), sw_f)
-
-        // Row 5: Smart Cut/Copy Lines
-        local r5_y: i32 = math.scale_q16(py_pt + 158, sc) + dy_px
-        if is_open and st.popover_hover == 9 then
-            local rh: surf.RoundedBoxSpec = {
-                x = x + math.scale_q16(6, sc), y = r5_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
-                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
-            }
-            surf.draw_rounded_box(surf_dst, &rh)
-        end
-        row_lbl.y = r5_y
-        draw_label(surf_dst, res, &row_lbl, "Smart Cut/Copy Lines", 20)
-        sw_f = alpha_u8 << 8
-        if st.smart_cut_copy ~= 0 then sw_f |= 1 end
-        paint_switch_pill(st, surf_dst, tc, sw_x, r5_y + math.scale_q16(5, sc), sw_f)
-
-        // Separator 2
-        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 192, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
-
-        // Row 6 & 7: Save As... / Reload File
         local act_h: i32 = math.scale_q16_min1(26, sc)
-        local r6_y: i32 = math.scale_q16(py_pt + 198, sc) + dy_px
-        local r7_y: i32 = math.scale_q16(py_pt + 226, sc) + dy_px
         local ls_r: LabelSpec
         ls_r.face = font.FACE_SANS_REGULAR as u32
         ls_r.ppem_q6 = chrome_ppem(st, 10)
         ls_r.x = row_lbl.x; ls_r.w = w - math.scale_q16(24, sc); ls_r.h = act_h; ls_r.align = 2
-        row_lbl.h = act_h
+        row_lbl.w = w - math.scale_q16(66, sc)
 
-        if is_open and st.popover_hover == 10 then
+        // Row 4: New Window (Ctrl+Shift+N)
+        local r4_y: i32 = math.scale_q16(py_pt + 118, sc) + dy_px
+        if is_open and st.popover_hover == 5 then
             local rh: surf.RoundedBoxSpec = {
-                x = x + math.scale_q16(6, sc), y = r6_y, width = w - math.scale_q16(12, sc), height = act_h,
+                x = x + math.scale_q16(6, sc), y = r4_y, width = w - math.scale_q16(12, sc), height = act_h,
                 radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
-        row_lbl.y = r6_y; ls_r.y = r6_y
+        row_lbl.y = r4_y; row_lbl.h = act_h; row_lbl.fg = fg_main
+        ls_r.y = r4_y; ls_r.fg = fg_dim
+        draw_label(surf_dst, res, &row_lbl, "New Window", 10)
+        draw_label(surf_dst, res, &ls_r, "Ctrl+Shift+N", 12)
+
+        // Row 5: Open Folder... (Ctrl+Shift+O)
+        local r5_y: i32 = math.scale_q16(py_pt + 146, sc) + dy_px
+        if is_open and st.popover_hover == 6 then
+            local rh: surf.RoundedBoxSpec = {
+                x = x + math.scale_q16(6, sc), y = r5_y, width = w - math.scale_q16(12, sc), height = act_h,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &rh)
+        end
+        row_lbl.y = r5_y; ls_r.y = r5_y
+        draw_label(surf_dst, res, &row_lbl, "Open Folder...", 14)
+        draw_label(surf_dst, res, &ls_r, "Ctrl+Shift+O", 12)
+
+        // Separator 2
+        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 178, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
+
+        // Row 6: Show Line Width Guide (80)
+        row_lbl.h = math.scale_q16_min1(28, sc)
+        local r6_y: i32 = math.scale_q16(py_pt + 184, sc) + dy_px
+        if is_open and st.popover_hover == 7 then
+            local rh: surf.RoundedBoxSpec = {
+                x = x + math.scale_q16(6, sc), y = r6_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &rh)
+        end
+        row_lbl.y = r6_y
+        draw_label(surf_dst, res, &row_lbl, "Line Width Guide (80)", 21)
+        sw_f = alpha_u8 << 8
+        if st.show_margin_80 ~= 0 then sw_f |= 1 end
+        paint_switch_pill(st, surf_dst, tc, sw_x, r6_y + math.scale_q16(5, sc), sw_f)
+
+        // Row 7: Smart Cut/Copy Lines
+        local r7_y: i32 = math.scale_q16(py_pt + 214, sc) + dy_px
+        if is_open and st.popover_hover == 8 then
+            local rh: surf.RoundedBoxSpec = {
+                x = x + math.scale_q16(6, sc), y = r7_y, width = w - math.scale_q16(12, sc), height = row_lbl.h,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &rh)
+        end
+        row_lbl.y = r7_y
+        draw_label(surf_dst, res, &row_lbl, "Smart Cut/Copy Lines", 20)
+        sw_f = alpha_u8 << 8
+        if st.smart_cut_copy ~= 0 then sw_f |= 1 end
+        paint_switch_pill(st, surf_dst, tc, sw_x, r7_y + math.scale_q16(5, sc), sw_f)
+
+        // Separator 3
+        fill_linear_rect(surf_dst, x + math.scale_q16(10, sc), math.scale_q16(py_pt + 248, sc) + dy_px, w - math.scale_q16(20, sc), sep_h, pop_sep)
+
+        // Row 8, 9, 10: Plugin Commands / Save As / Reload File
+        local r8_y: i32 = math.scale_q16(py_pt + 254, sc) + dy_px
+        local r9_y: i32 = math.scale_q16(py_pt + 282, sc) + dy_px
+        local r10_y: i32 = math.scale_q16(py_pt + 310, sc) + dy_px
+        row_lbl.h = act_h
+
+        if is_open and st.popover_hover == 9 then
+            local rh: surf.RoundedBoxSpec = {
+                x = x + math.scale_q16(6, sc), y = r8_y, width = w - math.scale_q16(12, sc), height = act_h,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &rh)
+        end
+        row_lbl.y = r8_y; ls_r.y = r8_y; row_lbl.fg = fg_main
+        draw_label(surf_dst, res, &row_lbl, "Plugin Commands...", 18)
+        draw_label(surf_dst, res, &ls_r, "Ctrl+P", 6)
+
+        if is_open and st.popover_hover == 10 then
+            local rh: surf.RoundedBoxSpec = {
+                x = x + math.scale_q16(6, sc), y = r9_y, width = w - math.scale_q16(12, sc), height = act_h,
+                radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &rh)
+        end
+        row_lbl.y = r9_y; ls_r.y = r9_y
         if st.tab_count > 0 then row_lbl.fg = fg_main else row_lbl.fg = fg_dim end
-        ls_r.fg = fg_dim
         draw_label(surf_dst, res, &row_lbl, "Save As...", 10)
         draw_label(surf_dst, res, &ls_r, "Ctrl+Shift+S", 12)
 
         if is_open and st.popover_hover == 11 then
             local rh: surf.RoundedBoxSpec = {
-                x = x + math.scale_q16(6, sc), y = r7_y, width = w - math.scale_q16(12, sc), height = act_h,
+                x = x + math.scale_q16(6, sc), y = r10_y, width = w - math.scale_q16(12, sc), height = act_h,
                 radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
             }
             surf.draw_rounded_box(surf_dst, &rh)
         end
-        row_lbl.y = r7_y; ls_r.y = r7_y
+        row_lbl.y = r10_y; ls_r.y = r10_y
         draw_label(surf_dst, res, &row_lbl, "Reload File", 11)
         draw_label(surf_dst, res, &ls_r, "Ctrl+R", 6)
     end
 
-    function paint_closed_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
+    function paint_theme_picker(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
+        if (st.theme_reg as u64) == 0 or st.theme_reg.count == 0 then return end
+        local sc: u32 = st.scale_q16
+        local px_pt: i32 = 0; local py_pt: i32 = 0; local ph_pt: i32 = 0; local vis: u32 = 0
+        theme_picker_geom(st, &px_pt, &py_pt, &ph_pt, &vis)
+        local x: i32 = math.scale_q16(px_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
+        local w: i32 = math.scale_q16_min1(THEME_PICK_W_PT, sc)
+        local h: i32 = math.scale_q16_min1(ph_pt, sc)
+        local pad: i32 = math.scale_q16(6, sc)
+        local hdr_h: i32 = math.scale_q16_min1(24, sc)
+        local row_h: i32 = math.scale_q16_min1(26, sc)
+        local rad4: i32 = math.scale_q16_min1(4, sc)
+        local a500_s: u32 = color.scale_alpha(resolve_accent(st, color.SHADE_500 as u32), alpha_u8)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
+        local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_THEME_PICKER)
+        local active_ti: u32 = resolve_active_theme_idx(st)
+
+        local fr: BoxRect
+        fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
+
+        // Header title ("COLOR THEMES" + scroll hint)
+        local lh: LabelSpec
+        lh.face = font.FACE_SANS_SEMIBOLD as u32; lh.ppem_q6 = chrome_ppem(st, 10)
+        lh.x = x + math.scale_q16(12, sc); lh.y = y + math.scale_q16(4, sc)
+        lh.w = w - math.scale_q16(24, sc); lh.h = hdr_h
+        lh.fg = fg_dim; lh.align = 0
+        draw_label(surf_dst, res, &lh, "COLOR THEMES", 12)
+        if st.theme_reg.count > THEME_PICK_MAX_VIS then
+            lh.align = 2
+            draw_label(surf_dst, res, &lh, "Scroll", 6)
+        end
+
+        local row: u32 = 0
+        while row < vis do
+            local ti: u32 = st.popover_scroll + row
+            if ti >= st.theme_reg.count then break end
+            local td: *const themes.ThemeDef = &st.theme_reg.items[ti]
+            local ry: i32 = y + math.scale_q16(30, sc) + ((row as i32) * row_h)
+            local hov: bool = (is_open and st.popover_hover == (row as i8))
+            local is_cur: bool = (ti == active_ti)
+            if hov then
+                local hb: surf.RoundedBoxSpec = {
+                    x = x + pad, y = ry, width = w - (pad * 2), height = row_h,
+                    radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &hb)
+            end
+            // Swatch preview: theme bg circle + keyword accent dot
+            local sw_sz: i32 = math.scale_q16_min1(14, sc)
+            local sw_x: i32 = x + pad + math.scale_q16(6, sc)
+            local sw_y: i32 = ry + ((row_h - sw_sz) >> 1)
+            local bdr_c: u32 = color.scale_alpha(tc.pop_border, alpha_u8)
+            if is_cur then bdr_c = a500_s end
+            local swb: surf.RoundedBoxSpec = {
+                x = sw_x, y = sw_y, width = sw_sz, height = sw_sz, radius_px = sw_sz >> 1,
+                fill_top = color.scale_alpha(td.canvas_bg, alpha_u8),
+                fill_bottom = color.scale_alpha(td.canvas_bg, alpha_u8),
+                border_color = bdr_c, ..0,
+            }
+            surf.draw_bordered_box(surf_dst, &swb)
+            local d_sz: i32 = math.scale_q16_min1(6, sc)
+            local d_b: surf.RoundedBoxSpec = {
+                x = sw_x + ((sw_sz - d_sz) >> 1), y = sw_y + ((sw_sz - d_sz) >> 1),
+                width = d_sz, height = d_sz, radius_px = d_sz >> 1,
+                fill_top = color.scale_alpha(td.tok_keyword, alpha_u8),
+                fill_bottom = color.scale_alpha(td.tok_keyword, alpha_u8), ..0,
+            }
+            surf.draw_rounded_box(surf_dst, &d_b)
+
+            local ls: LabelSpec
+            if is_cur then ls.face = font.FACE_SANS_SEMIBOLD as u32 else ls.face = font.FACE_SANS_REGULAR as u32 end
+            ls.ppem_q6 = chrome_ppem(st, 12)
+            ls.x = sw_x + sw_sz + math.scale_q16(8, sc)
+            ls.y = ry; ls.w = w - math.scale_q16(82, sc); ls.h = row_h
+            ls.fg = fg_main; ls.align = 0
+            draw_label(surf_dst, res, &ls, &td.name[0], td.name_len as u64)
+
+            // Trailing Light/Dark tag (or active dot)
+            local lm: LabelSpec
+            lm.face = font.FACE_SANS_REGULAR as u32; lm.ppem_q6 = chrome_ppem(st, 10)
+            lm.x = x + w - math.scale_q16(54, sc); lm.y = ry
+            lm.w = math.scale_q16(42, sc); lm.h = row_h
+            if is_cur then lm.fg = a500_s else lm.fg = fg_dim end
+            lm.align = 2
+            if td.dark ~= 0 then draw_label(surf_dst, res, &lm, "Dark", 4)
+            else draw_label(surf_dst, res, &lm, "Light", 5) end
+            row += 1
+        end
+    end
+
+    function paint_plugins_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
+        local sc: u32 = st.scale_q16
+        local px_pt: i32 = 0; local py_pt: i32 = 0; local ph_pt: i32 = 0; local vis: u32 = 0
+        plugins_pop_geom(st, &px_pt, &py_pt, &ph_pt, &vis)
+        local x: i32 = math.scale_q16(px_pt, sc)
+        local y: i32 = math.scale_q16(py_pt, sc) + dy_px
+        local w: i32 = math.scale_q16_min1(PLUGINS_W_PT, sc)
+        local h: i32 = math.scale_q16_min1(ph_pt, sc)
+        local pad: i32 = math.scale_q16(6, sc)
+        local hdr_h: i32 = math.scale_q16_min1(24, sc)
+        local row_h: i32 = math.scale_q16_min1(26, sc)
+        local rad4: i32 = math.scale_q16_min1(4, sc)
+        local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
+        local fg_dim: u32 = color.scale_alpha(tc.tab_fg_dim, alpha_u8)
+        local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
+        local is_open: bool = (st.popover_mode == POP_PLUGINS)
+
+        local fr: BoxRect
+        fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
+        paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
+
+        local lh: LabelSpec
+        lh.face = font.FACE_SANS_SEMIBOLD as u32; lh.ppem_q6 = chrome_ppem(st, 10)
+        lh.x = x + math.scale_q16(12, sc); lh.y = y + math.scale_q16(4, sc)
+        lh.w = w - math.scale_q16(24, sc); lh.h = hdr_h
+        lh.fg = fg_dim; lh.align = 0
+        draw_label(surf_dst, res, &lh, "LUA PLUGIN COMMANDS", 19)
+
+        local cnt: u32 = 0
+        if (st.plug_host as u64) ~= 0 then cnt = st.plug_host.cmd_count end
+        local total: u32 = cnt + 1
+        local row: u32 = 0
+        while row < vis do
+            local ci: u32 = st.popover_scroll + row
+            if ci >= total then break end
+            local ry: i32 = y + math.scale_q16(30, sc) + ((row as i32) * row_h)
+            if is_open and st.popover_hover == (row as i8) then
+                local hb: surf.RoundedBoxSpec = {
+                    x = x + pad, y = ry, width = w - (pad * 2), height = row_h,
+                    radius_px = rad4, fill_top = hov_bg, fill_bottom = hov_bg, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &hb)
+            end
+            local ls: LabelSpec
+            ls.face = font.FACE_SANS_REGULAR as u32; ls.ppem_q6 = chrome_ppem(st, 12)
+            ls.x = x + pad + math.scale_q16(8, sc); ls.y = ry
+            ls.w = w - (pad * 2) - math.scale_q16(16, sc); ls.h = row_h
+            ls.align = 0
+            if ci < cnt then
+                local cmd: *const plugins.PluginCommand = &st.plug_host.commands[ci]
+                ls.fg = fg_main
+                draw_label(surf_dst, res, &ls, &cmd.title[0], cmd.title_len as u64)
+            else
+                ls.fg = fg_dim
+                draw_label(surf_dst, res, &ls, "Reload Lua Plugins", 18)
+            end
+            row += 1
+        end
+    end
+
+    function paint_closed_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
         local px_pt: i32 = 0
         local py_pt: i32 = 0
@@ -8287,7 +8760,7 @@ region text
         end
     end
 
-    function paint_goto_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
+    function paint_goto_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
         local px_pt: i32 = 8
         local py_pt: i32 = st.log_h - STATUS_HEIGHT_PT - GOTO_H_PT - 4
@@ -8359,7 +8832,7 @@ region text
         draw_label(surf_dst, res, &ls, "Go", 2)
     end
 
-    function paint_indent_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
+    function paint_indent_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
         if st.tab_count == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local sc: u32 = st.scale_q16
@@ -8441,17 +8914,12 @@ region text
         end
     end
 
-    function paint_lang_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
-        if st.tab_count == 0 then return end
+    function paint_lang_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
+        if st.tab_count == 0 or (st.gram_reg as u64) == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local sc: u32 = st.scale_q16
-        local sx_pt: i32 = 0
-        local sw_pt: i32 = 0
-        status_pill_bounds(st, 3, &sx_pt, &sw_pt)
-        local px_pt: i32 = sx_pt
-        if px_pt + LANG_W_PT > st.log_w - 6 then px_pt = st.log_w - LANG_W_PT - 6 end
-        local ph_pt: i32 = 12 + (8 * 26)
-        local py_pt: i32 = st.log_h - STATUS_HEIGHT_PT - ph_pt - 4
+        local px_pt: i32 = 0; local py_pt: i32 = 0; local ph_pt: i32 = 0; local vis: u32 = 0
+        lang_pop_geom(st, &px_pt, &py_pt, &ph_pt, &vis)
         local x: i32 = math.scale_q16(px_pt, sc)
         local y: i32 = math.scale_q16(py_pt, sc) + dy_px
         local w: i32 = math.scale_q16_min1(LANG_W_PT, sc)
@@ -8472,13 +8940,13 @@ region text
         ls.w = w - (pad * 2) - math.scale_q16(24, sc)
         ls.h = row_h; ls.align = 0
 
-        local menu_hov: u32 = 0x3E000000
-        if tc.dark ~= 0 then menu_hov = 0x18B0B0B0 end
-        menu_hov = color.scale_alpha(menu_hov, alpha_u8)
-        local li: u32 = 0
-        while li < 8 do
-            local ry: i32 = y + pad + ((li as i32) * row_h)
-            local hov: bool = (is_open and st.popover_hover == (li as i8))
+        local menu_hov: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
+        local row: u32 = 0
+        while row < vis do
+            local li: u32 = st.popover_scroll + row
+            if li >= st.gram_reg.count then break end
+            local ry: i32 = y + pad + ((row as i32) * row_h)
+            local hov: bool = (is_open and st.popover_hover == (row as i8))
             local is_cur: bool = (tab.lang == li)
             if hov then
                 local hb: surf.RoundedBoxSpec
@@ -8500,19 +8968,13 @@ region text
             ls.y = ry
             ls.fg = fg_main
             if is_cur then ls.face = font.FACE_SANS_SEMIBOLD as u32 else ls.face = font.FACE_SANS_REGULAR as u32 end
-            if li == LANG_PLAIN then draw_label(surf_dst, res, &ls, "Plain Text", 10)
-            elseif li == LANG_LUA then draw_label(surf_dst, res, &ls, "Lua", 3)
-            elseif li == LANG_HYDRO then draw_label(surf_dst, res, &ls, "Hydro", 5)
-            elseif li == LANG_ASM then draw_label(surf_dst, res, &ls, "Kyogre ASM", 10)
-            elseif li == LANG_TOML then draw_label(surf_dst, res, &ls, "TOML", 4)
-            elseif li == LANG_UIML then draw_label(surf_dst, res, &ls, "UIML", 4)
-            elseif li == LANG_CSS then draw_label(surf_dst, res, &ls, "CSS", 3)
-            else draw_label(surf_dst, res, &ls, "VEX", 3) end
-            li += 1
+            local gd: *const grammar.GrammarDef = &st.gram_reg.grams[li]
+            draw_label(surf_dst, res, &ls, &gd.name[0], gd.name_len as u64)
+            row += 1
         end
     end
 
-    function paint_ctx_menu(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
+    function paint_ctx_menu(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors, alpha_u8: u32, dy_px: i32)
         if st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
         local x: i32 = math.scale_q16(st.ctx_x, sc)
@@ -8591,7 +9053,7 @@ region text
         end
     end
 
-    function paint_active_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_active_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local pm: u8 = st.popover_mode
         if pm == POP_NONE then pm = st.closing_popover_mode end
         if pm == POP_NONE then return end
@@ -8600,6 +9062,8 @@ region text
         local slide_px: i32 = math.scale_q16(motion.lerp_i32(4, 0, st.pop_fade.val_q16), st.scale_q16)
 
         if pm == POP_SETTINGS then paint_settings_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
+        elseif pm == POP_THEME_PICKER then paint_theme_picker(st, surf_dst, res, tc, alpha_u8, -slide_px)
+        elseif pm == POP_PLUGINS then paint_plugins_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
         elseif pm == POP_CLOSED_TABS then paint_closed_popover(st, surf_dst, res, tc, alpha_u8, -slide_px)
         elseif pm == POP_GOTO_LINE then paint_goto_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
         elseif pm == POP_INDENT then paint_indent_popover(st, surf_dst, res, tc, alpha_u8, slide_px)
@@ -8608,7 +9072,7 @@ region text
         end
     end
 
-    function paint_body(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_body(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         paint_sidebar(st, surf_dst, res, tc)
         if st.tab_count == 0 then
             if st.path_bar_mode ~= 0 then
@@ -8627,6 +9091,9 @@ region text
         else
             paint_find_bar(st, surf_dst, res, tc)
         end
+
+        // Refresh multi-line grammar states if buffer was modified since last paint
+        ensure_line_states(st)
 
         // Paint live VEX preview first so any new Spec 13 diagnostic is immediately visible in editor gutter/underline!
         paint_vex_preview(st, surf_dst, res, tc)
@@ -8670,7 +9137,7 @@ region text
         end
 
         local vex_err_ln: i32 = -1
-        if tab.lang == LANG_VEX and tab.vex_diag_err ~= 0 and tab.vex_diag_line > 0 then
+        if is_vex_id(st, tab.lang) and tab.vex_diag_err ~= 0 and tab.vex_diag_line > 0 then
             vex_err_ln = (tab.vex_diag_line - 1) as i32
         end
 
@@ -8859,7 +9326,7 @@ region text
         paint_build_pane(st, surf_dst, res, tc)
     end
 
-    function paint_build_pane(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_build_pane(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local bp_pt: i32 = build_pane_h_pt(st)
         if bp_pt <= 0 then return end
         local sc: u32 = st.scale_q16
@@ -9031,7 +9498,7 @@ region text
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
-    function paint_status_pill_bg(st: *const State, surf_dst: *blit.BlitSurface, tc: *const ThemeColors, sy: i32, pill: u8, active: bool)
+    function paint_status_pill_bg(st: *const State, surf_dst: *blit.BlitSurface, tc: *const themes.ThemeColors, sy: i32, pill: u8, active: bool)
         local sc: u32 = st.scale_q16
         local sh: i32 = st.status_h_px
         local px_pt: i32 = 0
@@ -9059,7 +9526,7 @@ region text
         end
     end
 
-    function paint_status(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
+    function paint_status(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local sc: u32 = st.scale_q16
         local sh: i32 = st.status_h_px
         local sy: i32 = st.native_h - sh
@@ -9112,18 +9579,16 @@ region text
             ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
             draw_label(surf_dst, res, &ls, &b2[0], p2 as u64)
 
-            // Pill 3: Language Badge Picker
+            // Pill 3: Dynamic Language Badge Picker
             paint_status_pill_bg(st, surf_dst, tc, sy, 3, st.popover_mode == POP_LANG_PICKER)
             status_pill_bounds(st, 3, &px_pt, &pw_pt)
             ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
-            if tab.lang == LANG_LUA then draw_label(surf_dst, res, &ls, "Lua", 3)
-            elseif tab.lang == LANG_HYDRO then draw_label(surf_dst, res, &ls, "Hydro", 5)
-            elseif tab.lang == LANG_ASM then draw_label(surf_dst, res, &ls, "Kyogre ASM", 10)
-            elseif tab.lang == LANG_TOML then draw_label(surf_dst, res, &ls, "TOML", 4)
-            elseif tab.lang == LANG_UIML then draw_label(surf_dst, res, &ls, "UIML", 4)
-            elseif tab.lang == LANG_CSS then draw_label(surf_dst, res, &ls, "CSS", 3)
-            elseif tab.lang == LANG_VEX then draw_label(surf_dst, res, &ls, "VEX", 3)
-            else draw_label(surf_dst, res, &ls, "Plain Text", 10) end
+            if (st.gram_reg as u64) ~= 0 and tab.lang < st.gram_reg.count then
+                local gd: *const grammar.GrammarDef = &st.gram_reg.grams[tab.lang]
+                draw_label(surf_dst, res, &ls, &gd.name[0], gd.name_len as u64)
+            else
+                draw_label(surf_dst, res, &ls, "Plain Text", 10)
+            end
 
             // Pill 4: Encoding & EOL ("UTF-8 · LF" / "UTF-8 · CRLF")
             paint_status_pill_bg(st, surf_dst, tc, sy, 4, false)
@@ -9140,7 +9605,7 @@ region text
             draw_label(surf_dst, res, &ls, &b4[0], p4 as u64)
 
             // Right-aligned live VEX diagnostic LED or transient status
-            if tab.lang == LANG_VEX and st.preview_open ~= 0 then
+            if is_vex_id(st, tab.lang) and st.preview_open ~= 0 then
                 local rmsg: [48]u8
                 local rlen: u32 = 0
                 local rcol: u32 = tc.status_fg
@@ -9212,7 +9677,7 @@ region text
             st.dirty_full = 1
         end
 
-        local tc: ThemeColors
+        local tc: themes.ThemeColors
         resolve_theme(st, &tc)
 
         if st.dirty_full ~= 0 or st.popover_mode ~= POP_NONE or st.closing_popover_mode ~= POP_NONE then

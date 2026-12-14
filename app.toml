@@ -5,4 +5,13 @@ category = "Development"
 runtime = "exe"
 entry = "main.exe"
 icon = "icon.vex"
-permissions = ["storage_folder"]
+permissions = ["storage_folder", "shell_control"]
+
+[open_with]
+label = "Open with Code"
+menu_icon = "accessories-text-editor-symbolic"
+folders = true
+bundles = true
+any_text_file = true
+extensions = [".lua", ".hydro", ".asm", ".toml", ".uiml", ".css", ".vex", ".md", ".txt", ".json", ".rs", ".py", ".js", ".ts", ".jsx", ".tsx", ".c", ".h", ".cpp", ".hpp", ".go", ".sh", ".xml", ".html", ".svg", ".yaml", ".yml", ".ini", ".cfg", ".conf", ".log", ".csv"]
+filenames = ["Makefile", "Dockerfile", "README", "LICENSE", "AGENTS.md", ".gitignore", ".editorconfig"]

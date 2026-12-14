@@ -316,6 +316,13 @@ contract resolve_colors
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+// hydro: function resolve_fallback(is_dark_u32: u32, focused: u32, accent500: u32, accent300: u32, tc: *ThemeColors)
+contract resolve_fallback
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
 region text
 align 4
 lower_b:
@@ -3516,6 +3523,226 @@ resolve_colors:
         ret
     end
 
+align 4
+resolve_fallback:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64, e1: u64), align 16
+            r_s2 := a0
+            r_s3 := a1
+            r_s4 := a2
+            mem64[stack + frame.l3] = a3
+            r_s0 := a4
+            t0 := r_s2
+            t1 = 0
+            if t0 ~= t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            r_s1 := t0
+            t0 = 0
+            mem32[r_s0 + 196] = t0
+            if r_s1 ~= 0 then
+            t0 = 1
+            mem32[r_s0 + 192] = t0
+            else
+            t0 = 0
+            mem32[r_s0 + 192] = t0
+            end
+            if r_s1 ~= 0 then
+            movi @t0, 4280362800
+            mem32[r_s0 + 76] = t0
+            movi @t0, 4292138196
+            mem32[r_s0 + 80] = t0
+            movi @t0, 4280955197
+            mem32[r_s0] = t0
+            movi @t0, 4280362800
+            mem32[r_s0 + 4] = t0
+            movi @t0, 4279572766
+            mem32[r_s0 + 8] = t0
+            movi @t0, 4293323246
+            mem32[r_s0 + 16] = t0
+            movi @t0, 4288325556
+            mem32[r_s0 + 20] = t0
+            movi @t0, 385875967
+            mem32[r_s0 + 12] = t0
+            movi @t0, 4280099370
+            mem32[r_s0 + 44] = t0
+            movi @t0, 4279572766
+            mem32[r_s0 + 48] = t0
+            movi @t0, 4279704354
+            mem32[r_s0 + 24] = t0
+            movi @t0, 4280099370
+            mem32[r_s0 + 132] = t0
+            movi @t0, 4280823610
+            mem32[r_s0 + 68] = t0
+            movi @t0, 4279572766
+            mem32[r_s0 + 72] = t0
+            movi @t0, 419430399
+            mem32[r_s0 + 60] = t0
+            movi @t0, 4280955969
+            mem32[r_s0 + 84] = t0
+            movi @t0, 4280099109
+            mem32[r_s0 + 88] = t0
+            movi @t0, 4279572766
+            mem32[r_s0 + 92] = t0
+            movi @t0, 4284905605
+            mem32[r_s0 + 96] = t0
+            movi @t0, 4292138196
+            mem32[r_s0 + 100] = t0
+            movi @t0, 1459617792
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l3]
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
+            mem32[r_s0 + 108] = t0
+            movi @t0, 4284905605
+            mem32[r_s0 + 144] = t0
+            movi @t0, 4294943060
+            mem32[r_s0 + 152] = t0
+            movi @t0, 4280859811
+            mem32[r_s0 + 148] = t0
+            movi @t0, 4280859811
+            mem32[r_s0 + 156] = t0
+            movi @t0, 4294959467
+            mem32[r_s0 + 160] = t0
+            movi @t0, 4284791551
+            mem32[r_s0 + 164] = t0
+            movi @t0, 4288404301
+            mem32[r_s0 + 168] = t0
+            movi @t0, 4280859811
+            mem32[r_s0 + 172] = t0
+            movi @t0, 4291665655
+            mem32[r_s0 + 176] = t0
+            movi @t0, 4293743443
+            mem32[r_s0 + 180] = t0
+            movi @t0, 4280953389
+            mem32[r_s0 + 184] = t0
+            movi @t0, 4280163873
+            mem32[r_s0 + 188] = t0
+            else
+            movi @t0, 4294438881
+            mem32[r_s0 + 76] = t0
+            movi @t0, 4283783009
+            mem32[r_s0 + 80] = t0
+            movi @t0, 4293912536
+            mem32[r_s0] = t0
+            movi @t0, 4293319622
+            mem32[r_s0 + 4] = t0
+            movi @t0, 4292134313
+            mem32[r_s0 + 8] = t0
+            movi @t0, 4282269767
+            mem32[r_s0 + 16] = t0
+            movi @t0, 4285427832
+            mem32[r_s0 + 20] = t0
+            movi @t0, 1728053247
+            mem32[r_s0 + 12] = t0
+            movi @t0, 4294109657
+            mem32[r_s0 + 44] = t0
+            movi @t0, 4292661433
+            mem32[r_s0 + 48] = t0
+            movi @t0, 4293451465
+            mem32[r_s0 + 24] = t0
+            movi @t0, 4293846483
+            mem32[r_s0 + 132] = t0
+            movi @t0, 4294637035
+            mem32[r_s0 + 68] = t0
+            movi @t0, 4292134313
+            mem32[r_s0 + 72] = t0
+            movi @t0, 369098752
+            mem32[r_s0 + 60] = t0
+            movi @t0, 4294174675
+            mem32[r_s0 + 84] = t0
+            movi @t0, 4294174675
+            mem32[r_s0 + 88] = t0
+            movi @t0, 4293252797
+            mem32[r_s0 + 92] = t0
+            movi @t0, 4286480519
+            mem32[r_s0 + 96] = t0
+            movi @t0, 4283783009
+            mem32[r_s0 + 100] = t0
+            movi @t0, 1191182336
+            mem64[stack + frame.e0] = t0
+            t0 := r_s4
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
+            mem32[r_s0 + 108] = t0
+            movi @t0, 4286480519
+            mem32[r_s0 + 144] = t0
+            movi @t0, 4291574530
+            mem32[r_s0 + 152] = t0
+            movi @t0, 4279147139
+            mem32[r_s0 + 148] = t0
+            movi @t0, 4279147139
+            mem32[r_s0 + 156] = t0
+            movi @t0, 4292120085
+            mem32[r_s0 + 160] = t0
+            movi @t0, 4281764326
+            mem32[r_s0 + 164] = t0
+            movi @t0, 4285052707
+            mem32[r_s0 + 168] = t0
+            movi @t0, 4279147139
+            mem32[r_s0 + 172] = t0
+            movi @t0, 4289031650
+            mem32[r_s0 + 176] = t0
+            movi @t0, 4291175982
+            mem32[r_s0 + 180] = t0
+            movi @t0, 4293980400
+            mem32[r_s0 + 184] = t0
+            movi @t0, 4292664540
+            mem32[r_s0 + 188] = t0
+            end
+            if r_s3 == 0 then
+            t0 = mem32[r_s0]
+            mem32[r_s0 + 4] = t0
+            t0 = 0
+            mem32[r_s0 + 12] = t0
+            end
+            t0 = mem32[r_s0 + 24]
+            mem32[r_s0 + 32] = t0
+            t0 = mem32[r_s0 + 76]
+            mem32[r_s0 + 28] = t0
+            t0 = mem32[r_s0 + 16]
+            mem32[r_s0 + 36] = t0
+            t0 = mem32[r_s0 + 20]
+            mem32[r_s0 + 40] = t0
+            t0 = mem32[r_s0 + 16]
+            mem32[r_s0 + 52] = t0
+            t0 = mem32[r_s0 + 20]
+            mem32[r_s0 + 56] = t0
+            t0 = mem32[r_s0 + 76]
+            mem32[r_s0 + 64] = t0
+            t0 = mem32[r_s0 + 48]
+            mem32[r_s0 + 136] = t0
+            t0 = mem32[r_s0 + 20]
+            mem32[r_s0 + 140] = t0
+            t0 = mem32[r_s0 + 80]
+            mem32[r_s0 + 104] = t0
+            movi @t0, 1624542741
+            mem32[r_s0 + 112] = t0
+            t0 = mem32[r_s0 + 152]
+            mem32[r_s0 + 116] = t0
+            movi @t0, 1149798536
+            mem32[r_s0 + 120] = t0
+            t0 = mem32[r_s0 + 180]
+            mem32[r_s0 + 124] = t0
+            t0 = mem32[r_s0 + 92]
+            mem32[r_s0 + 128] = t0
+        .ret:
+        end
+        ret
+    end
+
 end
 
 region rodata
@@ -3635,6 +3862,6 @@ end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=de9c7a00c164272bf6e890ae33bf83770af83aa94817edc046037836710fb67e target=portable
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=5367c3452a4d5dba9fca6d1cbcd0f166874cb1c2370e44a5fb1f0381abc54aa4
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=bf07d1d9768195a1c508f657652ea82e6594c76cb0fea253dada9e33710b1bfe
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end
