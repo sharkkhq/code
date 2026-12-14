@@ -310,18 +310,18 @@ assert RuntimeState.ALIGN == 8
 
 STR_LOADED_LEN     = 11
 STR_NEW_LEN        = 24
-STR_NO_GFS_LEN     = 26
+STR_NO_GFS_LEN     = 19
 STR_SAVE_ERR_LEN   = 11
 STR_OPEN_ERR_LEN   = 19
-STR_RO_FILE_LEN    = 25
+STR_RO_FILE_LEN    = 23
 STR_RO_DIR_LEN     = 16
-STR_CUT_LIM_LEN    = 28
-STR_COPY_LIM_LEN   = 30
+STR_CUT_LIM_LEN    = 40
+STR_COPY_LIM_LEN   = 36
 STR_OPENED_DIR_LEN  = 13
 STR_BLD_UNSUP_LEN   = 36
 STR_BLD_NOSAVE_LEN  = 25
-STR_BLD_ERR_LEN     = 26
-STR_BLD_NOTOOL_LEN  = 31
+STR_BLD_ERR_LEN     = 21
+STR_BLD_NOTOOL_LEN  = 18
 
 region rodata, alloc, align=8
     str_init_title:   byte "startup.lua - Code", 0
@@ -365,7 +365,7 @@ end
     str_new_file:     byte "New file (not saved yet)"
     assert $ - str_new_file == STR_NEW_LEN
     byte 0
-    str_no_gfs:       byte "No storage folder attached"
+    str_no_gfs:       byte "Storage unavailable"
     assert $ - str_no_gfs == STR_NO_GFS_LEN
     byte 0
     str_save_err:     byte "Save failed"
@@ -374,16 +374,16 @@ end
     str_open_err:     byte "Could not open file"
     assert $ - str_open_err == STR_OPEN_ERR_LEN
     byte 0
-    str_ro_file:      byte "Read-only (file > 32 KiB)"
+    str_ro_file:      byte "Read-only (over 32 KiB)"
     assert $ - str_ro_file == STR_RO_FILE_LEN
     byte 0
     str_ro_dir:       byte "Read-only folder"
     assert $ - str_ro_dir == STR_RO_DIR_LEN
     byte 0
-    str_cut_limit:    byte "Selection > 1 KiB: cut limit"
+    str_cut_limit:    byte "Selection too large to cut (1 KiB limit)"
     assert $ - str_cut_limit == STR_CUT_LIM_LEN
     byte 0
-    str_copy_limit:   byte "Copied 1 KiB (clipboard limit)"
+    str_copy_limit:   byte "Copied first 1 KiB (clipboard limit)"
     assert $ - str_copy_limit == STR_COPY_LIM_LEN
     byte 0
     str_opened_dir:   byte "Opened folder"
@@ -395,10 +395,10 @@ end
     str_bld_nosave:   byte "Save file before building"
     assert $ - str_bld_nosave == STR_BLD_NOSAVE_LEN
     byte 0
-    str_bld_err:      byte "Could not start build task"
+    str_bld_err:      byte "Could not start build"
     assert $ - str_bld_err == STR_BLD_ERR_LEN
     byte 0
-    str_bld_notool:   byte "Toolchain binary not found (RO)"
+    str_bld_notool:   byte "Compiler not found"
     assert $ - str_bld_notool == STR_BLD_NOTOOL_LEN
     byte 0
 
