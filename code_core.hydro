@@ -5771,35 +5771,35 @@ region text
             tc.check_b = 0xFF1E1E21
         else
             if st.focused ~= 0 then
-                tc.hb_top = 0xFFE8E8E8
-                tc.hb_bot = 0xFFDFDFDF
+                tc.hb_top = 0xFFECEEF2
+                tc.hb_bot = 0xFFE0E3E9
                 tc.hb_hi = 0xCCFFFFFF
-                tc.hb_fg = 0xFF262626
-                tc.hb_sub_fg = 0xFF666666
+                tc.hb_fg = 0xFF1E2025
+                tc.hb_sub_fg = 0xFF545861
             else
-                tc.hb_top = 0xFFEDEDED
-                tc.hb_bot = 0xFFEDEDED
-                tc.hb_hi = 0xCCFFFFFF
-                tc.hb_fg = 0xFF555555
-                tc.hb_sub_fg = 0xFF858585
+                tc.hb_top = 0xFFF1F2F5
+                tc.hb_bot = 0xFFF1F2F5
+                tc.hb_hi = 0
+                tc.hb_fg = 0xFF646973
+                tc.hb_sub_fg = 0xFF8C919C
             end
-            tc.hb_border = 0x64000000
-            tc.tab_bar_bg = 0xFFEAEAEA
-            tc.tab_in_bg = 0xFFEAEAEA
+            tc.hb_border = 0x78000000
+            tc.tab_bar_bg = 0xFFE3E5EA
+            tc.tab_in_bg = 0xFFE3E5EA
             tc.tab_act_bg = 0xFFFFFFFF
-            tc.tab_fg = 0xFF262626
-            tc.tab_fg_dim = 0xFF666666
-            tc.side_bg = 0xFFF3F3F3
-            tc.side_sep = 0xFFD4D4D4
-            tc.side_fg = 0xFF262626
-            tc.side_dim = 0xFF666666
-            tc.side_hov = 0x26000000
+            tc.tab_fg = 0xFF1E2025
+            tc.tab_fg_dim = 0xFF545861
+            tc.side_bg = 0xFFE7E9EE
+            tc.side_sep = 0xFFC5C8D0
+            tc.side_fg = 0xFF1E2025
+            tc.side_dim = 0xFF545861
+            tc.side_hov = 0x3E000000
             tc.content_bg = 0xFFFFFFFF
-            tc.pop_bg = 0xFFFAFAFA
-            tc.pop_border = 0x6C000000
-            tc.status_bg = 0xFFEDEDED
-            tc.status_sep = 0xFFD0D0D0
-            tc.status_fg = 0xFF555761
+            tc.pop_bg = 0xFFF8F9FB
+            tc.pop_border = 0x82000000
+            tc.status_bg = 0xFFE4E6EC
+            tc.status_sep = 0xFFC5C8D0
+            tc.status_fg = 0xFF4A4E57
             tc.check_a = 0xFFF0F0F0
             tc.check_b = 0xFFDCDCDC
         end
@@ -5975,10 +5975,10 @@ region text
     end
 
     function paint_hb_pill(surf_dst: *blit.BlitSurface, br: *const BoxRect, dark: bool, depressed: bool)
-        local tint: u32 = 0x26000000
+        local tint: u32 = 0x3E000000
         if dark then tint = 0x14B0B0B0 end
         if depressed then
-            if dark then tint = 0x24B0B0B0 else tint = 0x40000000 end
+            if dark then tint = 0x24B0B0B0 else tint = 0x5C000000 end
         end
         local p: surf.RoundedBoxSpec = {
             x = br.x, y = br.y, width = br.w, height = br.h,
@@ -6118,7 +6118,7 @@ region text
         local x_sb: i32 = math.scale_q16(hl.sidebar_x, sc)
         if st.sidebar_open ~= 0 or st.ctrl_hover == CTRL_SIDEBAR or (st.ctrl_press == CTRL_SIDEBAR and st.ctrl_inside ~= 0) then
             br.x = x_sb; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.sidebar_open ~= 0)
+            paint_hb_pill(surf_dst, &br, dark, st.sidebar_open ~= 0 or (st.ctrl_press == CTRL_SIDEBAR and st.ctrl_inside ~= 0))
         end
         ib.x = x_sb + ((btn_sz - icon_sz) >> 1)
         ib.tint = tc.hb_fg
@@ -6254,7 +6254,7 @@ region text
         local x_menu: i32 = math.scale_q16(hl.menu_x, sc)
         if st.popover_mode == POP_SETTINGS or st.ctrl_hover == CTRL_MENU or (st.ctrl_press == CTRL_MENU and st.ctrl_inside ~= 0) then
             br.x = x_menu; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.popover_mode == POP_SETTINGS)
+            paint_hb_pill(surf_dst, &br, dark, st.popover_mode == POP_SETTINGS or (st.ctrl_press == CTRL_MENU and st.ctrl_inside ~= 0))
         end
         ib.x = x_menu + ((btn_sz - icon_sz) >> 1)
         ib.tint = tc.hb_fg
@@ -6266,7 +6266,7 @@ region text
         local x_find: i32 = math.scale_q16(hl.find_x, sc)
         if st.tab_count > 0 and (st.find_mode ~= 0 or st.ctrl_hover == CTRL_FIND or (st.ctrl_press == CTRL_FIND and st.ctrl_inside ~= 0)) then
             br.x = x_find; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.find_mode ~= 0)
+            paint_hb_pill(surf_dst, &br, dark, st.find_mode ~= 0 or (st.ctrl_press == CTRL_FIND and st.ctrl_inside ~= 0))
         end
         ib.x = x_find + ((btn_sz - icon_sz) >> 1)
         if st.tab_count > 0 then ib.tint = tc.hb_fg else ib.tint = dim_fg end
@@ -6694,6 +6694,7 @@ region text
         local accent300: u32 = resolve_accent(st, color.SHADE_300 as u32)
         local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
+        local accent900: u32 = resolve_accent(st, color.SHADE_900 as u32)
         local pill_pad: i32 = math.scale_q16(6, sc)
         local pill_rad: i32 = math.scale_q16_min1(4, sc)
         local ppem: u32 = chrome_ppem(st, 12)
@@ -6744,7 +6745,13 @@ region text
             local ico_sz: i32 = math.scale_q16_min1(16, sc)
             local row_fg: u32 = tc.side_fg
             if is_open then
-                if tc.dark ~= 0 then row_fg = accent100 else row_fg = accent700 end
+                if tc.dark ~= 0 then
+                    row_fg = accent100
+                elseif st.accent == (color.ACCENT_YELLOW as u32) or st.accent == (color.ACCENT_GREEN as u32) then
+                    row_fg = accent900
+                else
+                    row_fg = accent700
+                end
             elseif it.is_dir ~= 0 then
                 row_fg = tc.side_dim
             end
@@ -6820,7 +6827,7 @@ region text
 
         // Tabs: Light Mode lifted #FFFFFF active tab with contact shadow + 0x64000000 border + 0xCCFFFFFF highlight;
         // Dark Mode seamless active tab merge into editor canvas.
-        local tab_div: u32 = 0x58000000
+        local tab_div: u32 = 0x64000000
         if tc.dark ~= 0 then tab_div = 0x24B0B0B0 end
         local i: u32 = 0
         while i < st.tab_count do
@@ -6862,7 +6869,7 @@ region text
             else
                 if is_hov_tab then
                     if tc.dark == 0 then
-                        blit.fill_rect(surf_dst, tx, ty, tw, th - sep, 0xFFE0E0E0)
+                        blit.fill_rect(surf_dst, tx, ty, tw, th - sep, 0xFFD6D9E0)
                     else
                         fill_linear_rect(surf_dst, tx, ty, tw, th - sep, tc.side_hov)
                     end
@@ -6891,7 +6898,7 @@ region text
                     local hbox: surf.RoundedBoxSpec
                     hbox.x = slot_x; hbox.y = slot_y; hbox.width = slot_sz; hbox.height = slot_sz
                     hbox.radius_px = slot_sz >> 1; hbox._pad = 0
-                    if tc.dark ~= 0 then hbox.fill_top = 0x14B0B0B0 else hbox.fill_top = 0x26000000 end
+                    if tc.dark ~= 0 then hbox.fill_top = 0x14B0B0B0 else hbox.fill_top = 0x3E000000 end
                     hbox.fill_bottom = hbox.fill_top; hbox.border_color = 0; hbox.highlight_color = 0
                     surf.draw_rounded_box(surf_dst, &hbox)
                 end
@@ -7062,9 +7069,9 @@ region text
         }
         if tc.dark == 0 then
             if st.tab_hover == 31 then
-                cb.fill_top_argb = 0xFFFFFFFF; cb.fill_bottom_argb = 0xFFF3F3F3; cb.border_argb = 0x80000000
+                cb.fill_top_argb = 0xFFF3F4F7; cb.fill_bottom_argb = 0xFFE1E4EA; cb.border_argb = 0x9E000000
             else
-                cb.fill_top_argb = 0xFFFAFAFA; cb.fill_bottom_argb = 0xFFEDEDED; cb.border_argb = 0x64000000
+                cb.fill_top_argb = 0xFFFFFFFF; cb.fill_bottom_argb = 0xFFECEDF1; cb.border_argb = 0x78000000
             end
             cb.inner_highlight_argb = 0xCCFFFFFF
         else
@@ -7435,9 +7442,9 @@ region text
             }
             if tc.dark == 0 then
                 if st.tab_hover == 36 then
-                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFF3F3F3; rbtn.border_argb = 0x80000000
+                    rbtn.fill_top_argb = 0xFFF3F4F7; rbtn.fill_bottom_argb = 0xFFE1E4EA; rbtn.border_argb = 0x9E000000
                 else
-                    rbtn.fill_top_argb = 0xFFFAFAFA; rbtn.fill_bottom_argb = 0xFFEDEDED; rbtn.border_argb = 0x64000000
+                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFECEDF1; rbtn.border_argb = 0x78000000
                 end
                 rbtn.inner_highlight_argb = 0xCCFFFFFF
             else
@@ -7468,9 +7475,9 @@ region text
             rbtn.width = all_w
             if tc.dark == 0 then
                 if st.tab_hover == 37 then
-                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFF3F3F3; rbtn.border_argb = 0x80000000
+                    rbtn.fill_top_argb = 0xFFF3F4F7; rbtn.fill_bottom_argb = 0xFFE1E4EA; rbtn.border_argb = 0x9E000000
                 else
-                    rbtn.fill_top_argb = 0xFFFAFAFA; rbtn.fill_bottom_argb = 0xFFEDEDED; rbtn.border_argb = 0x64000000
+                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFECEDF1; rbtn.border_argb = 0x78000000
                 end
                 rbtn.inner_highlight_argb = 0xCCFFFFFF
             else
@@ -7920,7 +7927,7 @@ region text
         local w: i32 = math.scale_q16_min1(34, sc)
         local h: i32 = math.scale_q16_min1(18, sc)
         local tr_rad: i32 = h >> 1
-        local bdr: u32 = 0x64000000
+        local bdr: u32 = 0x78000000
         if tc.dark ~= 0 then bdr = 0x8C000000 end
         local bevel_mask: u32 = (math.scale_q16_min1(1, sc) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local b: surf.CornerBoxSpec = {
@@ -7941,9 +7948,9 @@ region text
                 b.fill_bottom_argb = color.scale_alpha(0xFF333333, alpha_u8)
                 b.inner_highlight_argb = color.scale_alpha(0x28000000, alpha_u8)
             else
-                b.fill_top_argb = color.scale_alpha(0xFFDCDCDC, alpha_u8)
-                b.fill_bottom_argb = color.scale_alpha(0xFFE6E6E6, alpha_u8)
-                b.inner_highlight_argb = color.scale_alpha(0x20000000, alpha_u8)
+                b.fill_top_argb = color.scale_alpha(0xFFC2C6CE, alpha_u8)
+                b.fill_bottom_argb = color.scale_alpha(0xFFCFD3DA, alpha_u8)
+                b.inner_highlight_argb = color.scale_alpha(0x48000000, alpha_u8)
             end
         end
         surf.draw_bordered_box_ex(surf_dst, &b)
@@ -7971,7 +7978,7 @@ region text
             x = kx, y = ky, width = ksz, height = ksz,
             radius_tl = k_rad, radius_tr = k_rad, radius_br = k_rad, radius_bl = k_rad,
             fill_top_argb = color.scale_alpha(0xFFFFFFFF, alpha_u8),
-            fill_bottom_argb = color.scale_alpha(0xFFF2F2F2, alpha_u8),
+            fill_bottom_argb = color.scale_alpha(0xFFF5F6F8, alpha_u8),
             border_argb = color.scale_alpha(bdr, alpha_u8), border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask,
             inner_highlight_argb = color.scale_alpha(0xCCFFFFFF, alpha_u8),
@@ -8000,7 +8007,7 @@ region text
         local hov_bg: u32 = color.scale_alpha(tc.side_hov, alpha_u8)
         local rad4: i32 = math.scale_q16_min1(4, sc)
         local sep_h: i32 = math.scale_q16_min1(1, sc)
-        local pop_sep: u32 = 0x58000000
+        local pop_sep: u32 = 0x64000000
         if tc.dark ~= 0 then pop_sep = 0x24B0B0B0 end
         pop_sep = color.scale_alpha(pop_sep, alpha_u8)
         local is_open: bool = (st.popover_mode == POP_SETTINGS)
@@ -8038,9 +8045,9 @@ region text
             end
             if tc.dark == 0 then
                 if z_hov then
-                    zb.fill_top_argb = 0xFFFFFFFF; zb.fill_bottom_argb = 0xFFF3F3F3; zb.border_argb = 0x80000000
+                    zb.fill_top_argb = 0xFFF3F4F7; zb.fill_bottom_argb = 0xFFE1E4EA; zb.border_argb = 0x9E000000
                 else
-                    zb.fill_top_argb = 0xFFFAFAFA; zb.fill_bottom_argb = 0xFFEDEDED; zb.border_argb = 0x64000000
+                    zb.fill_top_argb = 0xFFFFFFFF; zb.fill_bottom_argb = 0xFFECEDF1; zb.border_argb = 0x78000000
                 end
                 zb.inner_highlight_argb = 0xCCFFFFFF
             else
@@ -8256,7 +8263,7 @@ region text
             draw_label(surf_dst, res, &ls, "No recently closed files", 24)
             return
         end
-        local menu_hov: u32 = 0x2A000000
+        local menu_hov: u32 = 0x3E000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0 end
         menu_hov = color.scale_alpha(menu_hov, alpha_u8)
         local fg_main: u32 = color.scale_alpha(tc.hb_fg, alpha_u8)
@@ -8371,8 +8378,8 @@ region text
         local row_h: i32 = math.scale_q16_min1(26, sc)
         local sep_h: i32 = math.scale_q16_min1(9, sc)
         local rad4: i32 = math.scale_q16_min1(4, sc)
-        local menu_hov: u32 = 0x2A000000
-        local pop_sep: u32 = 0x58000000
+        local menu_hov: u32 = 0x3E000000
+        local pop_sep: u32 = 0x64000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0; pop_sep = 0x24B0B0B0 end
         menu_hov = color.scale_alpha(menu_hov, alpha_u8)
         pop_sep = color.scale_alpha(pop_sep, alpha_u8)
@@ -8465,7 +8472,7 @@ region text
         ls.w = w - (pad * 2) - math.scale_q16(24, sc)
         ls.h = row_h; ls.align = 0
 
-        local menu_hov: u32 = 0x2A000000
+        local menu_hov: u32 = 0x3E000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0 end
         menu_hov = color.scale_alpha(menu_hov, alpha_u8)
         local li: u32 = 0
@@ -8521,8 +8528,8 @@ region text
         fr.x = x; fr.y = y; fr.w = w; fr.h = h; fr.rad = 0
         paint_pop_frame(surf_dst, tc, sc, &fr, alpha_u8)
 
-        local menu_hov: u32 = 0x2A000000
-        local pop_sep: u32 = 0x58000000
+        local menu_hov: u32 = 0x3E000000
+        local pop_sep: u32 = 0x64000000
         if tc.dark ~= 0 then menu_hov = 0x18B0B0B0; pop_sep = 0x24B0B0B0 end
         menu_hov = color.scale_alpha(menu_hov, alpha_u8)
         pop_sep = color.scale_alpha(pop_sep, alpha_u8)
@@ -8943,7 +8950,7 @@ region text
             local cbox: surf.RoundedBoxSpec
             cbox.x = cb_x; cbox.y = cb_y; cbox.width = cb_sz; cbox.height = cb_sz
             cbox.radius_px = math.scale_q16_min1(4, sc); cbox._pad = 0
-            if tc.dark ~= 0 then cbox.fill_top = 0x24FFFFFF else cbox.fill_top = 0x1A000000 end
+            if tc.dark ~= 0 then cbox.fill_top = 0x24FFFFFF else cbox.fill_top = 0x3E000000 end
             cbox.fill_bottom = cbox.fill_top; cbox.border_color = 0; cbox.highlight_color = 0
             surf.draw_rounded_box(surf_dst, &cbox)
         end
@@ -8972,11 +8979,11 @@ region text
 
         local ok_col: u32 = 0xFF28853A
         local warn_col: u32 = 0xFFB87000
-        local hov_bg: u32 = 0x163689E6
+        local hov_bg: u32 = 0x2C000000
         if tc.dark ~= 0 then
             ok_col = 0xFF68B723
             warn_col = 0xFFF9C440
-            hov_bg = 0x2664BAFF
+            hov_bg = 0x18B0B0B0
         end
 
         local lbuf: [256]u8
@@ -8988,7 +8995,15 @@ region text
             local ry: i32 = out_y + ((r as i32) * row_h)
             if ry >= bp_y + bp_h then break end
             if (idx as i32) == st.build_hover_row then
-                blit.fill_rect(surf_dst, sx + math.scale_q16(4, sc), ry, bp_w - math.scale_q16(8, sc), row_h, hov_bg)
+                local hbox: surf.RoundedBoxSpec = {
+                    x = sx + math.scale_q16(4, sc), y = ry,
+                    width = bp_w - math.scale_q16(8, sc), height = row_h,
+                    radius_px = math.scale_q16_min1(3, sc),
+                    fill_top = hov_bg, fill_bottom = hov_bg,
+                    border_color = 0, highlight_color = 0,
+                    ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &hbox)
             end
             local llen: u32 = build_line_extract(st, idx, &lbuf[0], 255)
             if llen > 0 and (res.fonts as u64) ~= 0 then
