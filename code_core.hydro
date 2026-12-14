@@ -122,6 +122,7 @@ export const ACTION_OPEN_PATH: u32       = 11
 export const ACTION_RUN_BUILD: u32       = 12
 export const ACTION_STOP_BUILD: u32      = 13
 export const ACTION_OPEN_DIAG_FILE: u32  = 14
+export const ACTION_MINIMIZE: u32        = 15
 
 // HeaderBar interactive control IDs
 const CTRL_NONE: u8     = 0
@@ -135,6 +136,7 @@ const CTRL_FIND: u8     = 7
 const CTRL_MENU: u8     = 8
 const CTRL_MAXIMIZE: u8 = 9
 const CTRL_BUILD: u8    = 10
+const CTRL_MINIMIZE: u8 = 11
 
 // USB HID Usage IDs (Page 0x07)
 const HID_KEY_A: u32     = 0x04
@@ -214,6 +216,31 @@ struct BoxRect
     w:   i32
     h:   i32
     rad: i32
+end
+
+struct HeaderLayout
+    cluster_x:  i32
+    cluster_hx: i32
+    cluster_hy: i32
+    cluster_hw: i32
+    cluster_hh: i32
+    dot_y:      i32
+    dot_hit_y:  i32
+    dot_x:      [3]i32
+    dot_hit_x:  [3]i32
+    slot_ctrl:  [3]u8
+    _pad0:      u8
+    sidebar_x:  i32
+    open_x:     i32
+    new_x:      i32
+    save_x:     i32
+    build_x:    i32
+    menu_x:     i32
+    find_x:     i32
+    preview_x:  i32
+    preview_w:  i32
+    title_l_pt: i32
+    title_r_pt: i32
 end
 
 struct EditMeta
@@ -471,6 +498,10 @@ export struct State
     ctrl_press:          u8
     ctrl_inside:         u8
     tab_hover:           u8      // 0=none, 1..6=tab body, 11..16=tab close, 20=leading '+', 21=trailing closed tabs
+    win_ctrl_side:       u8      // 0=Left (default), 1=Right
+    win_ctrl_order:      u8      // 0..5 (proto.WINCTRL_ORDER_*, default 0=Close,Minimize,Maximize)
+    chrome_cluster_hover: u8     // 1 when pointer is inside continuous 58x20pt traffic-light cluster rect
+    _pad_wctrl:          u8
     title_len:           u32
     subtitle_len:        u32
     status_len:          u32
@@ -2175,6 +2206,10 @@ region text
         st.ctrl_press = CTRL_NONE
         st.ctrl_inside = 0
         st.tab_hover = 0
+        st.win_ctrl_side = 0
+        st.win_ctrl_order = 0
+        st.chrome_cluster_hover = 0
+        st._pad_wctrl = 0
         st.subtitle_len = 0
         st.subtitle[0] = 0
         st.build_buf = 0 as *u8
@@ -2612,6 +2647,19 @@ region text
         if ts > 2 then ts = 2 end
         if (ts as u8) ~= st.text_scale then
             st.text_scale = ts as u8
+        end
+        local wc_side: u8 = 0
+        if (cfg.flags & (proto.CFG_FLAG_WINCTRL_RIGHT as u32)) ~= 0 then
+            wc_side = 1
+        end
+        local wc_order_u32: u32 = (cfg.flags & (proto.CFG_FLAG_WINCTRL_ORDER_MASK as u32)) >> (proto.CFG_FLAG_WINCTRL_ORDER_SHIFT as u32)
+        if wc_order_u32 > 5 then wc_order_u32 = 0 end
+        local wc_order: u8 = wc_order_u32 as u8
+        if wc_side ~= st.win_ctrl_side or wc_order ~= st.win_ctrl_order then
+            st.win_ctrl_side = wc_side
+            st.win_ctrl_order = wc_order
+            st.dirty_full = 1
+            st.dirty_header = 1
         end
         if st.configured_once == 0 then
             st.accent = cfg.accent
@@ -4260,24 +4308,134 @@ region text
         return 28
     end
 
-    function hit_header_control(st: *const State, lx: i32, ly: i32): u8
-        if ly < 8 or ly >= 36 then return CTRL_NONE end
-        // Start group: Close, [8pt HIG gap], Sidebar, Open, New, Save, Build/Stop
-        if lx >= 6 and lx < 34 then return CTRL_CLOSE end
-        if lx >= 46 and lx < 74 then return CTRL_SIDEBAR end
-        if lx >= 78 and lx < 106 then return CTRL_OPEN end
-        if lx >= 110 and lx < 138 then return CTRL_NEW end
-        if st.tab_count > 0 and lx >= 142 and lx < 170 then return CTRL_SAVE end
-        if (st.tab_count > 0 or st.build_status == BUILD_RUNNING) and lx >= 174 and lx < 202 then return CTRL_BUILD end
-        // End group: Maximize, Settings Menu, Find, conditional Preview
-        if lx >= st.log_w - 34 and lx < st.log_w - 6 then return CTRL_MAXIMIZE end
-        if lx >= st.log_w - 66 and lx < st.log_w - 38 then return CTRL_MENU end
-        if st.tab_count > 0 and lx >= st.log_w - 98 and lx < st.log_w - 70 then return CTRL_FIND end
-        local pw: i32 = header_preview_w_pt(st)
-        if pw > 0 then
-            local px: i32 = st.log_w - 102 - pw
-            if lx >= px and lx < px + pw then return CTRL_PREVIEW end
+    // Single source of truth for ALL HeaderBar geometry (traffic-light cluster,
+    // continuous 58x20pt group-hover rect, left/right toolbar buttons, title bounds,
+    // and Settings popover anchoring) so hit-testing, painting & popovers never drift.
+    function compute_header_layout(st: *const State, out: *HeaderLayout)
+        out.dot_y = 16
+        out.dot_hit_y = 13
+        out.cluster_hy = 12
+        out.cluster_hw = 58
+        out.cluster_hh = 20
+        out._pad0 = 0
+
+        if st.win_ctrl_side == 0 then
+            // Left mode: 3-dot cluster at 12..64pt (hit 9..27, 29..47, 49..67, hover 9..67)
+            out.cluster_x = 12
+            // Left toolbar shifts cleanly past cluster (+10pt gap)
+            out.sidebar_x = 74
+            out.open_x = 106
+            out.new_x = 138
+            out.save_x = 170
+            out.build_x = 202
+            // Right toolbar shifts flush right
+            out.menu_x = st.log_w - 34
+            out.find_x = st.log_w - 66
+        else
+            // Right mode: left toolbar shifts flush left
+            out.sidebar_x = 8
+            out.open_x = 40
+            out.new_x = 72
+            out.save_x = 104
+            out.build_x = 136
+            // 3-dot cluster at log_w - 64 .. log_w - 12 (hover log_w - 67 .. log_w - 9)
+            out.cluster_x = st.log_w - 64
+            // Right toolbar shifts cleanly left past cluster (+10pt gap)
+            out.menu_x = st.log_w - 102
+            out.find_x = st.log_w - 134
         end
+
+        out.cluster_hx = out.cluster_x - 3
+        local i: i32 = 0
+        while i < 3 do
+            out.dot_x[i] = out.cluster_x + (i * 20)
+            out.dot_hit_x[i] = out.dot_x[i] - 3
+            i += 1
+        end
+
+        local ord: u8 = st.win_ctrl_order
+        if ord == (proto.WINCTRL_ORDER_MMC as u8) then
+            out.slot_ctrl[0] = CTRL_MINIMIZE
+            out.slot_ctrl[1] = CTRL_MAXIMIZE
+            out.slot_ctrl[2] = CTRL_CLOSE
+        elseif ord == (proto.WINCTRL_ORDER_CXM as u8) then
+            out.slot_ctrl[0] = CTRL_CLOSE
+            out.slot_ctrl[1] = CTRL_MAXIMIZE
+            out.slot_ctrl[2] = CTRL_MINIMIZE
+        elseif ord == (proto.WINCTRL_ORDER_XMC as u8) then
+            out.slot_ctrl[0] = CTRL_MAXIMIZE
+            out.slot_ctrl[1] = CTRL_MINIMIZE
+            out.slot_ctrl[2] = CTRL_CLOSE
+        elseif ord == (proto.WINCTRL_ORDER_MCM as u8) then
+            out.slot_ctrl[0] = CTRL_MINIMIZE
+            out.slot_ctrl[1] = CTRL_CLOSE
+            out.slot_ctrl[2] = CTRL_MAXIMIZE
+        elseif ord == (proto.WINCTRL_ORDER_XCM as u8) then
+            out.slot_ctrl[0] = CTRL_MAXIMIZE
+            out.slot_ctrl[1] = CTRL_CLOSE
+            out.slot_ctrl[2] = CTRL_MINIMIZE
+        else
+            // Default WINCTRL_ORDER_CMM (0): Close, Minimize, Maximize
+            out.slot_ctrl[0] = CTRL_CLOSE
+            out.slot_ctrl[1] = CTRL_MINIMIZE
+            out.slot_ctrl[2] = CTRL_MAXIMIZE
+        end
+
+        local pw: i32 = header_preview_w_pt(st)
+        out.preview_w = pw
+        local right_lim: i32 = out.find_x - 4
+        if pw > 0 then
+            out.preview_x = right_lim - pw
+            right_lim = out.preview_x - 4
+        else
+            out.preview_x = right_lim
+        end
+        out.title_l_pt = out.build_x + 28 + 8
+        out.title_r_pt = right_lim - 6
+    end
+
+    function settings_popover_x_pt(st: *const State): i32
+        local hl: HeaderLayout
+        compute_header_layout(st, &hl)
+        local px: i32 = (hl.menu_x + 28) - SETTINGS_W_PT
+        if px < 8 then px = 8 end
+        if px + SETTINGS_W_PT > st.log_w - 8 then px = st.log_w - SETTINGS_W_PT - 8 end
+        return px
+    end
+
+    function hit_chrome_cluster(st: *const State, lx: i32, ly: i32): u8
+        local hl: HeaderLayout
+        compute_header_layout(st, &hl)
+        if lx >= hl.cluster_hx and lx < hl.cluster_hx + hl.cluster_hw and ly >= hl.cluster_hy and ly < hl.cluster_hy + hl.cluster_hh then
+            return 1
+        end
+        return 0
+    end
+
+    function hit_header_control(st: *const State, lx: i32, ly: i32): u8
+        local hl: HeaderLayout
+        compute_header_layout(st, &hl)
+        // Traffic-light 18x18pt hit targets (y = 13..31)
+        if ly >= hl.dot_hit_y and ly < hl.dot_hit_y + 18 then
+            local i: i32 = 0
+            while i < 3 do
+                if lx >= hl.dot_hit_x[i] and lx < hl.dot_hit_x[i] + 18 then
+                    return hl.slot_ctrl[i]
+                end
+                i += 1
+            end
+        end
+        if ly < 8 or ly >= 36 then return CTRL_NONE end
+        // Left toolbar group: Sidebar, Open, New, Save, Build/Stop
+        if lx >= hl.sidebar_x and lx < hl.sidebar_x + 28 then return CTRL_SIDEBAR end
+        if lx >= hl.open_x and lx < hl.open_x + 28 then return CTRL_OPEN end
+        if lx >= hl.new_x and lx < hl.new_x + 28 then return CTRL_NEW end
+        if st.tab_count > 0 and lx >= hl.save_x and lx < hl.save_x + 28 then return CTRL_SAVE end
+        if (st.tab_count > 0 or st.build_status == BUILD_RUNNING) and lx >= hl.build_x and lx < hl.build_x + 28 then return CTRL_BUILD end
+        // Right toolbar group: Settings Menu, Find, conditional Preview
+        if lx >= hl.menu_x and lx < hl.menu_x + 28 then return CTRL_MENU end
+        if st.tab_count > 0 and lx >= hl.find_x and lx < hl.find_x + 28 then return CTRL_FIND end
+        if hl.preview_w > 0 and lx >= hl.preview_x and lx < hl.preview_x + hl.preview_w then return CTRL_PREVIEW end
         return CTRL_NONE
     end
 
@@ -4413,7 +4571,7 @@ region text
     end
 
     function hit_settings_popover(st: *const State, lx: i32, ly: i32): i8
-        local px: i32 = st.log_w - SETTINGS_W_PT - 8
+        local px: i32 = settings_popover_x_pt(st)
         local py: i32 = HEADER_HEIGHT_PT + 4
         if lx < px or lx >= px + SETTINGS_W_PT or ly < py or ly >= py + SETTINGS_H_PT then return -1 end
         local rx: i32 = lx - px
@@ -4787,10 +4945,11 @@ region text
 
         if kind == (proto.POINTER_LEAVE as u32) then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
-            if st.sb_hover ~= 0 or st.ctrl_hover ~= CTRL_NONE or st.ctrl_inside ~= 0 or st.tree_hover ~= -1 or st.tab_hover ~= 0 or st.status_hover ~= 0 or st.welcome_hover ~= -1 or st.preview_footer_hot ~= 0 or st.build_hover_row ~= -1 or st.build_close_hot ~= 0 then
+            if st.sb_hover ~= 0 or st.ctrl_hover ~= CTRL_NONE or st.ctrl_inside ~= 0 or st.chrome_cluster_hover ~= 0 or st.tree_hover ~= -1 or st.tab_hover ~= 0 or st.status_hover ~= 0 or st.welcome_hover ~= -1 or st.preview_footer_hot ~= 0 or st.build_hover_row ~= -1 or st.build_close_hot ~= 0 then
                 st.sb_hover = 0
                 st.ctrl_hover = CTRL_NONE
                 st.ctrl_inside = 0
+                st.chrome_cluster_hover = 0
                 st.tree_hover = -1
                 st.tab_hover = 0
                 st.status_hover = 0
@@ -4981,6 +5140,12 @@ region text
                 return
             end
             local changed: bool = false
+            local cch: u8 = hit_chrome_cluster(st, lx, ly)
+            if st.chrome_cluster_hover ~= cch then
+                st.chrome_cluster_hover = cch
+                st.dirty_header = 1
+                changed = true
+            end
             if st.ctrl_hover ~= ctrl then
                 st.ctrl_hover = ctrl
                 st.dirty_header = 1
@@ -5448,6 +5613,9 @@ region text
                             out.action = ACTION_REPAINT
                         end
                         return
+                    elseif pressed == CTRL_MINIMIZE then
+                        out.action = ACTION_MINIMIZE
+                        return
                     elseif pressed == CTRL_MAXIMIZE then
                         out.action = ACTION_TOGGLE_MAX
                         return
@@ -5821,11 +5989,136 @@ region text
         surf.draw_rounded_box(surf_dst, &p)
     end
 
+    function paint_traffic_lights(st: *const State, surf_dst: *blit.BlitSurface, hl: *const HeaderLayout, dark: bool)
+        local sc: u32 = st.scale_q16
+        local hh: i32 = st.header_h_px
+        local dot_sz: i32 = math.scale_q16_min1(12, sc)
+        local dot_y: i32 = (hh - dot_sz) >> 1
+        local dot_rad: i32 = dot_sz >> 1
+        local show_color: bool = (st.focused ~= 0 or st.chrome_cluster_hover ~= 0)
+        local show_glyphs: bool = (st.chrome_cluster_hover ~= 0)
+        local st_px: i32 = math.scale_q16_min1(1, sc)
+        local g_sz: i32 = math.scale_q16_min1(6, sc)
+
+        local slot: i32 = 0
+        while slot < 3 do
+            local cid: u8 = hl.slot_ctrl[slot]
+            local dot_x: i32 = math.scale_q16(hl.dot_x[slot], sc)
+            local is_pressed: bool = (st.ctrl_press == cid and st.ctrl_inside ~= 0)
+            local fill: u32 = 0xFFD4D4D6
+            local rim: u32 = 0xFFBEBFC2
+            if not show_color then
+                if dark then
+                    fill = 0xFF484A50
+                    rim = 0xFF383A40
+                end
+            elseif cid == CTRL_CLOSE then
+                if is_pressed then
+                    fill = 0xFFBF4741
+                    rim = 0xFF9E3631
+                else
+                    fill = 0xFFFF5F57
+                    if dark then rim = 0xFFD1433C else rim = 0xFFE0443E end
+                end
+            elseif cid == CTRL_MINIMIZE then
+                if is_pressed then
+                    fill = 0xFFBF8D22
+                    rim = 0xFF9E7219
+                else
+                    fill = 0xFFFEBC2E
+                    if dark then rim = 0xFFC9901E else rim = 0xFFDEA123 end
+                end
+            else
+                if is_pressed then
+                    fill = 0xFF1E9630
+                    rim = 0xFF157A23
+                else
+                    fill = 0xFF28C840
+                    if dark then rim = 0xFF189A26 else rim = 0xFF1AAB29 end
+                end
+            end
+
+            local dbox: surf.RoundedBoxSpec = {
+                x = dot_x, y = dot_y, width = dot_sz, height = dot_sz,
+                radius_px = dot_rad,
+                fill_top = fill, fill_bottom = fill,
+                border_color = rim,
+                highlight_color = 0,
+                ..0,
+            }
+            surf.draw_bordered_box(surf_dst, &dbox)
+
+            if show_glyphs then
+                local gx: i32 = dot_x + ((dot_sz - g_sz) >> 1)
+                local gy: i32 = dot_y + ((dot_sz - g_sz) >> 1)
+                if cid == CTRL_CLOSE then
+                    local gcol: u32 = 0xDA4D0000
+                    local span: i32 = g_sz - st_px
+                    local denom: i32 = g_sz - 1
+                    if denom < 1 then denom = 1 end
+                    local ry: i32 = 0
+                    while ry < g_sz do
+                        local a0: i32 = math.divide_unsigned_64((ry * span) as u64, denom as u64) as i32
+                        local a1: i32 = a0 + st_px
+                        local b0: i32 = span - a0
+                        local b1: i32 = b0 + st_px
+                        if a0 > b0 then
+                            local tmp: i32 = a0; a0 = b0; b0 = tmp
+                            tmp = a1; a1 = b1; b1 = tmp
+                        end
+                        if a1 >= b0 then
+                            local mr: i32 = a1
+                            if b1 > mr then mr = b1 end
+                            fill_linear_rect(surf_dst, gx + a0, gy + ry, mr - a0, 1, gcol)
+                        else
+                            fill_linear_rect(surf_dst, gx + a0, gy + ry, a1 - a0, 1, gcol)
+                            fill_linear_rect(surf_dst, gx + b0, gy + ry, b1 - b0, 1, gcol)
+                        end
+                        ry += 1
+                    end
+                elseif cid == CTRL_MINIMIZE then
+                    local gcol: u32 = 0xDA5C3D00
+                    local hy: i32 = dot_y + ((dot_sz - st_px) >> 1)
+                    fill_linear_rect(surf_dst, gx, hy, g_sz, st_px, gcol)
+                else
+                    local gcol: u32 = 0xDA004D0D
+                    if st.maximized ~= 0 then
+                        // Restore: crisp hollow square
+                        fill_linear_rect(surf_dst, gx, gy, g_sz, st_px, gcol)
+                        fill_linear_rect(surf_dst, gx, gy + g_sz - st_px, g_sz, st_px, gcol)
+                        local inner_h: i32 = g_sz - (st_px << 1)
+                        if inner_h > 0 then
+                            fill_linear_rect(surf_dst, gx, gy + st_px, st_px, inner_h, gcol)
+                            fill_linear_rect(surf_dst, gx + g_sz - st_px, gy + st_px, st_px, inner_h, gcol)
+                        end
+                    else
+                        // Maximize: crisp '+' without center double-blend
+                        local hy: i32 = dot_y + ((dot_sz - st_px) >> 1)
+                        local vx: i32 = dot_x + ((dot_sz - st_px) >> 1)
+                        fill_linear_rect(surf_dst, gx, hy, g_sz, st_px, gcol)
+                        if hy > gy then
+                            fill_linear_rect(surf_dst, vx, gy, st_px, hy - gy, gcol)
+                        end
+                        local by_top: i32 = hy + st_px
+                        local by_end: i32 = gy + g_sz
+                        if by_end > by_top then
+                            fill_linear_rect(surf_dst, vx, by_top, st_px, by_end - by_top, gcol)
+                        end
+                    end
+                end
+            end
+
+            slot += 1
+        end
+    end
+
     function paint_header(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors)
         local sc: u32 = st.scale_q16
         local hh: i32 = st.header_h_px
         local nw: i32 = st.native_w
         local dark: bool = (tc.dark ~= 0)
+        local hl: HeaderLayout
+        compute_header_layout(st, &hl)
 
         local box: surf.RoundedBoxSpec = {
             width = nw, height = hh,
@@ -5839,6 +6132,9 @@ region text
         if hh > border_h then
             fill_linear_rect(surf_dst, 0, hh - border_h, nw, border_h, tc.hb_border)
         end
+
+        // ---- Traffic-Light Window Control Cluster (Left or Right, ordered per win_ctrl_order) ----
+        paint_traffic_lights(st, surf_dst, &hl, dark)
 
         local btn_sz: i32 = math.scale_q16_min1(28, sc)
         local btn_y: i32 = (hh - btn_sz) >> 1
@@ -5864,21 +6160,9 @@ region text
         br.w = btn_sz
         br.h = btn_sz
 
-        // ---- Start Group: [Close][Sidebar][Open][New][Save] ----
-        // 1. Close (x=6..34)
-        local x_cls: i32 = math.scale_q16(6, sc)
-        if st.ctrl_hover == CTRL_CLOSE or (st.ctrl_press == CTRL_CLOSE and st.ctrl_inside ~= 0) then
-            br.x = x_cls; br.rad = btn_sz >> 1
-            paint_hb_pill(surf_dst, &br, dark, st.ctrl_press == CTRL_CLOSE and st.ctrl_inside ~= 0)
-        end
-        ib.x = x_cls + ((btn_sz - icon_sz) >> 1)
-        ib.tint = tc.hb_fg
-        if not draw_icon(surf_dst, res, "window-close-symbolic", 21, &ib) then
-            fl.x = x_cls; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "x", 1)
-        end
-
-        // 2. Sidebar Toggle (x=46..74, +8pt HIG separation gap from Close)
-        local x_sb: i32 = math.scale_q16(46, sc)
+        // ---- Left Toolbar Group: [Sidebar][Open][New][Save][Build] ----
+        // 1. Sidebar Toggle
+        local x_sb: i32 = math.scale_q16(hl.sidebar_x, sc)
         if st.sidebar_open ~= 0 or st.ctrl_hover == CTRL_SIDEBAR or (st.ctrl_press == CTRL_SIDEBAR and st.ctrl_inside ~= 0) then
             br.x = x_sb; br.rad = rad4
             paint_hb_pill(surf_dst, &br, dark, st.sidebar_open ~= 0)
@@ -5904,8 +6188,8 @@ region text
             blit.fill_rect(surf_dst, gpx + math.scale_q16_min1(5, sc), gpy, math.scale_q16_min1(1, sc), gph, tc.hb_fg)
         end
 
-        // 3. Open File (x=78..106)
-        local x_open: i32 = math.scale_q16(78, sc)
+        // 2. Open File
+        local x_open: i32 = math.scale_q16(hl.open_x, sc)
         if st.path_bar_mode == 1 or st.ctrl_hover == CTRL_OPEN or (st.ctrl_press == CTRL_OPEN and st.ctrl_inside ~= 0) then
             br.x = x_open; br.rad = rad4
             paint_hb_pill(surf_dst, &br, dark, st.path_bar_mode == 1 or (st.ctrl_press == CTRL_OPEN and st.ctrl_inside ~= 0))
@@ -5916,8 +6200,8 @@ region text
             fl.x = x_open; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "O", 1)
         end
 
-        // 4. New Scratch File (x=110..138)
-        local x_new: i32 = math.scale_q16(110, sc)
+        // 3. New Scratch File
+        local x_new: i32 = math.scale_q16(hl.new_x, sc)
         if st.ctrl_hover == CTRL_NEW or (st.ctrl_press == CTRL_NEW and st.ctrl_inside ~= 0) then
             br.x = x_new; br.rad = rad4
             paint_hb_pill(surf_dst, &br, dark, st.ctrl_press == CTRL_NEW and st.ctrl_inside ~= 0)
@@ -5928,8 +6212,8 @@ region text
             fl.x = x_new; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "+", 1)
         end
 
-        // 5. Save File (x=142..170) — Accent fill when modified, muted when clean/0-tabs/read-only
-        local x_save: i32 = math.scale_q16(142, sc)
+        // 4. Save File — Accent fill when modified, muted when clean/0-tabs/read-only
+        local x_save: i32 = math.scale_q16(hl.save_x, sc)
         local can_save: bool = (st.tab_count > 0 and st.tabs[st.active_tab].read_only == 0)
         local is_mod: bool = (can_save and st.tabs[st.active_tab].modified ~= 0)
         local save_fg: u32 = dim_fg
@@ -5982,9 +6266,9 @@ region text
             fl.x = x_save; fl.fg = save_fg; draw_label(surf_dst, res, &fl, "S", 1)
         end
 
-        // 5b. Build / Stop button (174..202)
+        // 5. Build / Stop button
         if st.tab_count > 0 or st.build_status == BUILD_RUNNING then
-            local x_bld: i32 = math.scale_q16(174, sc)
+            local x_bld: i32 = math.scale_q16(hl.build_x, sc)
             local is_running: bool = (st.build_status == BUILD_RUNNING)
             if is_running or st.ctrl_hover == CTRL_BUILD or (st.ctrl_press == CTRL_BUILD and st.ctrl_inside ~= 0) then
                 br.x = x_bld; br.rad = rad4
@@ -6012,31 +6296,9 @@ region text
             end
         end
 
-        // ---- End Group: [Preview (.vex only)][Find][Settings][Maximize] ----
-        // 6. Maximize (log_w - 34 .. log_w - 6)
-        local x_max: i32 = math.scale_q16(st.log_w - 34, sc)
-        if st.ctrl_hover == CTRL_MAXIMIZE or (st.ctrl_press == CTRL_MAXIMIZE and st.ctrl_inside ~= 0) then
-            br.x = x_max; br.rad = btn_sz >> 1
-            paint_hb_pill(surf_dst, &br, dark, st.ctrl_press == CTRL_MAXIMIZE and st.ctrl_inside ~= 0)
-        end
-        ib.x = x_max + ((btn_sz - icon_sz) >> 1)
-        ib.tint = tc.hb_fg
-        local drew_max: bool = false
-        if st.maximized ~= 0 then
-            drew_max = draw_icon(surf_dst, res, "window-restore-symbolic", 23, &ib)
-        else
-            drew_max = draw_icon(surf_dst, res, "window-maximize-symbolic", 24, &ib)
-        end
-        if not drew_max then
-            local bsq: surf.RoundedBoxSpec
-            bsq.x = ib.x + 2; bsq.y = ib.y + 2; bsq.width = icon_sz - 4; bsq.height = icon_sz - 4
-            bsq.radius_px = 1; bsq._pad = 0; bsq.fill_top = 0; bsq.fill_bottom = 0
-            bsq.border_color = tc.hb_fg; bsq.highlight_color = 0
-            surf.draw_bordered_box(surf_dst, &bsq)
-        end
-
-        // 7. Settings Menu gear (log_w - 66 .. log_w - 38)
-        local x_menu: i32 = math.scale_q16(st.log_w - 66, sc)
+        // ---- Right Toolbar Group: [Preview (.vex only)][Find][Settings] ----
+        // 6. Settings Menu gear
+        local x_menu: i32 = math.scale_q16(hl.menu_x, sc)
         if st.popover_mode == POP_SETTINGS or st.ctrl_hover == CTRL_MENU or (st.ctrl_press == CTRL_MENU and st.ctrl_inside ~= 0) then
             br.x = x_menu; br.rad = rad4
             paint_hb_pill(surf_dst, &br, dark, st.popover_mode == POP_SETTINGS)
@@ -6047,8 +6309,8 @@ region text
             fl.x = x_menu; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "=", 1)
         end
 
-        // 8. Find Toggle (log_w - 98 .. log_w - 70)
-        local x_find: i32 = math.scale_q16(st.log_w - 98, sc)
+        // 7. Find Toggle
+        local x_find: i32 = math.scale_q16(hl.find_x, sc)
         if st.tab_count > 0 and (st.find_mode ~= 0 or st.ctrl_hover == CTRL_FIND or (st.ctrl_press == CTRL_FIND and st.ctrl_inside ~= 0)) then
             br.x = x_find; br.rad = rad4
             paint_hb_pill(surf_dst, &br, dark, st.find_mode ~= 0)
@@ -6059,12 +6321,10 @@ region text
             fl.x = x_find; fl.fg = ib.tint; draw_label(surf_dst, res, &fl, "F", 1)
         end
 
-        // 9. Conditional Live VEX v1 Preview Pill (ONLY when active tab is .vex!)
-        local right_lim_pt: i32 = st.log_w - 102
-        local prev_w_pt: i32 = header_preview_w_pt(st)
+        // 8. Conditional Live VEX v1 Preview Pill (ONLY when active tab is .vex!)
+        local prev_w_pt: i32 = hl.preview_w
         if prev_w_pt > 0 then
-            local prev_x_pt: i32 = right_lim_pt - prev_w_pt
-            right_lim_pt = prev_x_pt - 4
+            local prev_x_pt: i32 = hl.preview_x
             local prev_x: i32 = math.scale_q16(prev_x_pt, sc)
             local prev_w: i32 = math.scale_q16_min1(prev_w_pt, sc)
             local pbox: surf.RoundedBoxSpec
@@ -6110,8 +6370,8 @@ region text
         end
 
         // ---- Center: 2-line Document Title + Folder Subtitle (or single-line "Code" at 0 tabs) ----
-        local title_l: i32 = math.scale_q16(210, sc)
-        local title_r: i32 = math.scale_q16(right_lim_pt - 6, sc)
+        local title_l: i32 = math.scale_q16(hl.title_l_pt, sc)
+        local title_r: i32 = math.scale_q16(hl.title_r_pt, sc)
         if title_r > title_l + 24 then
             blit.set_clip(surf_dst, title_l, 0, title_r, hh)
             local ls_t: LabelSpec
@@ -7772,7 +8032,7 @@ region text
 
     function paint_settings_popover(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const ThemeColors, alpha_u8: u32, dy_px: i32)
         local sc: u32 = st.scale_q16
-        local px_pt: i32 = st.log_w - SETTINGS_W_PT - 8
+        local px_pt: i32 = settings_popover_x_pt(st)
         local py_pt: i32 = HEADER_HEIGHT_PT + 4
         local x: i32 = math.scale_q16(px_pt, sc)
         local y: i32 = math.scale_q16(py_pt, sc) + dy_px
