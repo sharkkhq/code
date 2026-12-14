@@ -1,0 +1,77 @@
+grammar = 1
+id = "python"
+name = "Python"
+extensions = [".py"]
+case_sensitive = true
+
+[comments]
+line = ["#"]
+
+[[strings]]
+open = "\"\"\""
+close = "\"\"\""
+escape = "\\"
+multiline = true
+
+[[strings]]
+open = "'''"
+close = "'''"
+escape = "\\"
+multiline = true
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = true
+suffixes = true
+
+[words]
+keyword = [
+    "and", "as", "assert", "async", "await", "break", "case", "class",
+    "continue", "def", "del", "elif", "else", "except", "finally",
+    "for", "from", "global", "if", "import", "in", "is", "lambda",
+    "match", "nonlocal", "not", "or", "pass", "raise", "return",
+    "try", "while", "with", "yield",
+]
+type = [
+    "int", "float", "str", "bytes", "bytearray", "bool", "list",
+    "tuple", "dict", "set", "frozenset", "object", "type", "complex",
+    "memoryview", "range", "slice", "Exception", "ValueError",
+    "TypeError", "KeyError", "IndexError", "RuntimeError", "OSError",
+]
+constant = [
+    "True", "False", "None", "Ellipsis", "NotImplemented",
+]
+function = [
+    "abs", "all", "any", "ascii", "bin", "breakpoint", "callable",
+    "chr", "classmethod", "compile", "delattr", "dir", "divmod",
+    "enumerate", "eval", "exec", "filter", "format", "getattr",
+    "globals", "hasattr", "hash", "help", "hex", "id", "input",
+    "isinstance", "issubclass", "iter", "len", "locals", "map",
+    "max", "min", "next", "oct", "open", "ord", "pow", "print",
+    "property", "repr", "reversed", "round", "setattr", "sorted",
+    "staticmethod", "sum", "super", "vars", "zip", "__import__",
+]
+
+[[rules]]
+match = "@[A-Za-z_][A-Za-z0-9_.]*"
+token = "property"

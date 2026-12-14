@@ -1,0 +1,56 @@
+grammar = 1
+id = "uiml"
+name = "UIML"
+extensions = [".uiml", ".xml", ".html", ".svg"]
+case_sensitive = true
+
+[comments]
+line = ["//"]
+block_open = ["<!--"]
+block_close = ["-->"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_-"
+call = "none"
+
+[numbers]
+enabled = true
+hex = true
+binary = false
+octal = false
+float = true
+underscores = false
+suffixes = true
+
+[words]
+constant = [
+    "true", "false",
+]
+
+[[rules]]
+match = "</?[A-Za-z_][A-Za-z0-9_:-]*"
+token = "tag"
+
+[[rules]]
+match = "/?>"
+token = "tag"
+
+[[rules]]
+match = "on[-_][A-Za-z0-9_-]+(?=[ \\t]*=)"
+token = "keyword"
+
+[[rules]]
+match = "[A-Za-z_][A-Za-z0-9_:-]*(?=[ \\t]*=)"
+token = "property"

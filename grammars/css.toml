@@ -1,0 +1,72 @@
+grammar = 1
+id = "css"
+name = "CSS"
+extensions = [".css"]
+case_sensitive = false
+
+[comments]
+line = ["//"]
+block_open = ["/*"]
+block_close = ["*/"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_-"
+call = "function"
+
+[numbers]
+enabled = true
+hex = false
+binary = false
+octal = false
+float = true
+underscores = false
+suffixes = true
+
+[words]
+constant = [
+    "none", "auto", "inherit", "initial", "unset",
+    "transparent", "currentColor",
+    "flex", "grid", "block", "inline", "inline-block",
+    "row", "column", "wrap", "nowrap",
+    "center", "start", "end", "stretch",
+    "space-between", "space-around", "space-evenly",
+    "solid", "dashed", "dotted", "hidden", "visible", "scroll",
+    "relative", "absolute", "fixed", "sticky",
+    "bold", "normal", "italic", "pointer", "default",
+]
+
+[[rules]]
+match = "@[A-Za-z_-][A-Za-z0-9_-]*"
+token = "keyword"
+
+[[rules]]
+match = "![A-Za-z]+"
+token = "keyword"
+
+[[rules]]
+match = "#[0-9A-Fa-f]{3,8}\\b"
+token = "number"
+
+[[rules]]
+match = "\\.[A-Za-z_-][A-Za-z0-9_-]*"
+token = "type"
+
+[[rules]]
+match = ":[A-Za-z_-][A-Za-z0-9_-]*"
+token = "type"
+
+[[rules]]
+match = "[A-Za-z_-][A-Za-z0-9_-]*(?=[ \\t]*:)"
+token = "property"

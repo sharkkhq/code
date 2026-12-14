@@ -1,0 +1,248 @@
+// user/apps/code/tests/test_core.hydro — Host Verification Suite for Code Themes, Grammars, TextMate & Lua Plugins
+
+import "std/json.asm" as json
+import "kahlua/lib.asm" as klua
+import "user/apps/code/themes.hydro" as themes
+import "user/apps/code/grammar.hydro" as grammar
+import "user/apps/code/plugins.hydro" as plugins
+
+export struct TestAssets
+    theme_mocha_p:   *const u8
+    theme_mocha_n:   u64
+    theme_dracula_p: *const u8
+    theme_dracula_n: u64
+    theme_solar_p:   *const u8
+    theme_solar_n:   u64
+    gram_rust_p:     *const u8
+    gram_rust_n:     u64
+    gram_lua_p:      *const u8
+    gram_lua_n:      u64
+    gram_toml_p:     *const u8
+    gram_toml_n:     u64
+    gram_json_p:     *const u8
+    gram_json_n:     u64
+    plug_wc_p:       *const u8
+    plug_wc_n:       u64
+    plugin_dispatch: u64
+    plugin_heap_p:   *u8
+    plugin_heap_n:   u64
+    theme_reg:       *themes.ThemeRegistry
+    gram_reg:        *grammar.GrammarRegistry
+    plug_host:       *plugins.PluginHost
+    json_toks:       *json.JsonToken
+    json_cap:        u32
+    _pad:            u32
+end
+
+region text
+
+    // Returns 0 on ALL PASS, or non-zero test failure code (1..99)
+    export function run_all_tests(a: *TestAssets): u32
+        local treg: *themes.ThemeRegistry = a.theme_reg
+        local greg: *grammar.GrammarRegistry = a.gram_reg
+        local ph: *plugins.PluginHost = a.plug_host
+
+        // ---- Test 1: Theme Registry Init + TOML Loading + HeaderBar Follows Theme ----
+        themes.init_registry(treg)
+        if treg.count ~= 2 then return 1 end
+
+        local idx_mocha: i32 = themes.load_toml(treg, a.theme_mocha_p, a.theme_mocha_n)
+        if idx_mocha < 0 then return 2 end
+        local idx_drac: i32 = themes.load_toml(treg, a.theme_dracula_p, a.theme_dracula_n)
+        if idx_drac < 0 then return 3 end
+        local idx_sol: i32 = themes.load_toml(treg, a.theme_solar_p, a.theme_solar_n)
+        if idx_sol < 0 then return 4 end
+        if treg.count ~= 5 then return 5 end
+
+        // Verify HeaderBar genuinely follows each selected theme (not hardcoded!)
+        local tc_m: themes.ThemeColors
+        local tc_d: themes.ThemeColors
+        local tc_s: themes.ThemeColors
+        themes.resolve_colors(treg, idx_mocha as u32, 1, 0xFF3689E6, 0xFF64BAFF, &tc_m)
+        themes.resolve_colors(treg, idx_drac as u32, 1, 0xFF3689E6, 0xFF64BAFF, &tc_d)
+        themes.resolve_colors(treg, idx_sol as u32, 1, 0xFF3689E6, 0xFF64BAFF, &tc_s)
+        if tc_m.hb_top == tc_d.hb_top then return 6 end
+        if tc_m.hb_top == tc_s.hb_top then return 7 end
+        if tc_m.dark ~= 1 or tc_d.dark ~= 1 or tc_s.dark ~= 0 then return 8 end
+
+        // Verify unfocused backdrop flattens HeaderBar softly while keeping theme polarity
+        local tc_m_unfoc: themes.ThemeColors
+        themes.resolve_colors(treg, idx_mocha as u32, 0, 0xFF3689E6, 0xFF64BAFF, &tc_m_unfoc)
+        if tc_m_unfoc.hb_top ~= tc_m_unfoc.hb_bot then return 9 end
+        if tc_m_unfoc.hb_fg == tc_m.hb_fg then return 10 end
+
+        // Verify minimal TOML theme (omitting [chrome]) auto-derives HeaderBar & appearance!
+        local min_toml: *const u8 = "name = \"Minimal Cobalt\"\n[editor]\nbg = \"#193549\"\nfg = \"#FFFFFF\"\n[syntax]\nkeyword = \"#FF9D00\"\n"
+        local min_n: u64 = 0
+        while min_toml[min_n] ~= 0 do min_n += 1 end
+        local idx_min: i32 = themes.load_toml(treg, min_toml, min_n)
+        if idx_min < 0 then return 11 end
+        local tc_min: themes.ThemeColors
+        themes.resolve_colors(treg, idx_min as u32, 1, 0xFF3689E6, 0xFF64BAFF, &tc_min)
+        if tc_min.dark ~= 1 then return 12 end
+        if tc_min.hb_top == 0 or tc_min.hb_fg ~= 0xFFFFFFFF then return 13 end
+
+        // Adversarial: malformed TOML must fail cleanly without corrupting count
+        local cnt_before: u32 = treg.count
+        if themes.load_toml(treg, "bad = [unclosed", 15) >= 0 then return 14 end
+        if treg.count ~= cnt_before then return 15 end
+
+        // ---- Test 2: Ruby Grammar Format (`grammar = 1`) Loading & Multi-Line Tokenization ----
+        grammar.init_registry(greg)
+        if greg.count ~= 1 then return 20 end
+
+        local g_rust: i32 = grammar.load_ruby_toml(greg, a.gram_rust_p, a.gram_rust_n)
+        if g_rust <= 0 then return 21 end
+        local g_lua: i32 = grammar.load_ruby_toml(greg, a.gram_lua_p, a.gram_lua_n)
+        if g_lua <= 0 then return 22 end
+        local g_toml: i32 = grammar.load_ruby_toml(greg, a.gram_toml_p, a.gram_toml_n)
+        if g_toml <= 0 then return 23 end
+
+        // Extension & filename detection
+        if grammar.detect_for_filename(greg, "main.rs", 7) ~= (g_rust as u32) then return 24 end
+        if grammar.detect_for_filename(greg, "Cargo.toml", 10) ~= (g_toml as u32) then return 25 end
+        if grammar.detect_for_filename(greg, "script.lua", 10) ~= (g_lua as u32) then return 26 end
+        if grammar.detect_for_filename(greg, "notes.bin", 9) ~= 0 then return 27 end
+
+        // Tokenize Rust line: `fn main() { let x: u32 = 0x2A; /* start`
+        local spans: [64]grammar.TokenSpan
+        local rline1: *const u8 = "fn main() { let x: u32 = 0x2A; /* start"
+        local rl1_n: u32 = 0
+        while rline1[rl1_n] ~= 0 do rl1_n += 1 end
+        local ti: grammar.TokenizeInput = {
+            lang_id = g_rust as u32, line_len = rl1_n, state_in = grammar.STATE_NORMAL,
+            _pad0 = 0, _pad1 = 0, out_cap = 64, line = rline1, out = &spans[0],
+        }
+        local sc1, st1 = grammar.tokenize_line(greg, &ti)
+        if sc1 < 5 then return 28 end
+        // First span "fn" -> TOK_KEYWORD
+        if spans[0].tok ~= grammar.TOK_KEYWORD or spans[0].len ~= 2 then return 29 end
+        // Must exit in multi-line block comment state!
+        if st1 == grammar.STATE_NORMAL then return 30 end
+
+        // Line 2 continues block comment and closes it: `still comment */ pub`
+        local rline2: *const u8 = "still comment */ pub"
+        local rl2_n: u32 = 0
+        while rline2[rl2_n] ~= 0 do rl2_n += 1 end
+        ti.line = rline2; ti.line_len = rl2_n; ti.state_in = st1
+        local sc2, st2 = grammar.tokenize_line(greg, &ti)
+        if st2 ~= grammar.STATE_NORMAL then return 31 end
+        if sc2 < 2 or spans[0].tok ~= grammar.TOK_COMMENT then return 32 end
+        if spans[sc2 - 1].tok ~= grammar.TOK_KEYWORD then return 33 end
+
+        // ---- Test 3: TextMate `.tmLanguage.json` Support + ReDoS & Cycle Defense ----
+        local g_json: i32 = grammar.load_textmate_json(greg, a.gram_json_p, a.gram_json_n, a.json_toks, a.json_cap)
+        if g_json <= 0 then return 40 end
+        if grammar.detect_for_filename(greg, "package.json", 12) ~= (g_json as u32) then return 41 end
+
+        // Tokenize JSON line: `  "name": "Code", "count": 42, "ok": true`
+        local jline: *const u8 = "  \"name\": \"Code\", \"count\": 42, \"ok\": true"
+        local jl_n: u32 = 0
+        while jline[jl_n] ~= 0 do jl_n += 1 end
+        ti.lang_id = g_json as u32; ti.line = jline; ti.line_len = jl_n; ti.state_in = grammar.STATE_NORMAL
+        local jsc, jst = grammar.tokenize_line(greg, &ti)
+        if jst ~= grammar.STATE_NORMAL or jsc < 4 then return 42 end
+        // Verify we got TOK_PROPERTY ("name"), TOK_STRING ("Code"), TOK_NUMBER (42 / true)
+        local saw_prop: bool = false
+        local saw_str: bool = false
+        local saw_num: bool = false
+        local k: u32 = 0
+        while k < jsc do
+            if spans[k].tok == grammar.TOK_PROPERTY then saw_prop = true end
+            if spans[k].tok == grammar.TOK_STRING then saw_str = true end
+            if spans[k].tok == grammar.TOK_NUMBER then saw_num = true end
+            k += 1
+        end
+        if (not saw_prop) or (not saw_str) or (not saw_num) then return 43 end
+
+        // Adversarial TextMate: cyclic repository include must NOT stack-overflow or hang!
+        local cyc_json: *const u8 = "{\"name\":\"Cyclic\",\"scopeName\":\"source.cyc\",\"patterns\":[{\"include\":\"#a\"}],\"repository\":{\"a\":{\"patterns\":[{\"include\":\"#b\"}]},\"b\":{\"patterns\":[{\"include\":\"#a\"}]}}}"
+        local cyc_n: u64 = 0
+        while cyc_json[cyc_n] ~= 0 do cyc_n += 1 end
+        if grammar.load_textmate_json(greg, cyc_json, cyc_n, a.json_toks, a.json_cap) >= 0 then return 44 end
+
+        // Adversarial ReDoS regex: (a+)+b against "aaaaaaaaaaaaaaaaaaaaaaaaac" must terminate fast!
+        local redos_bc: [128]u8
+        local redos_len: i32 = grammar.compile_regex("(a+)+b", 6, &redos_bc[0], 128)
+        if redos_len <= 0 then return 45 end
+        local redos_in: *const u8 = "aaaaaaaaaaaaaaaaaaaaaaaaaac"
+        local r_res: i32 = grammar.regex_exec_at(&redos_bc[0], redos_len as u32, redos_in, 27, 0, 0)
+        if r_res >= 0 then return 46 end
+
+        // ---- Test 4: Sandboxed Lua Plugin Host (Kahlua VM + word-count.lua + Fuel Guard) ----
+        if not plugins.init_host(ph, a.plugin_heap_p, a.plugin_heap_n, a.plugin_dispatch) then return 50 end
+
+        // Prepare mock active editor buffer: "hello world   \nsecond line\n"
+        local mock_buf: [256]u8
+        local mock_src: *const u8 = "hello world   \nsecond line\n"
+        local mock_len: u32 = 0
+        while mock_src[mock_len] ~= 0 do
+            mock_buf[mock_len] = mock_src[mock_len]
+            mock_len += 1
+        end
+        local mock_lstarts: [4]u32
+        mock_lstarts[0] = 0
+        mock_lstarts[1] = 15
+        mock_lstarts[2] = 27
+        local mock_path: *const u8 = "Home/test.rs"
+
+        local pctx: plugins.PluginContext
+        pctx.theme_reg = treg
+        pctx.gram_reg = greg
+        pctx.json_scratch = a.json_toks
+        pctx.json_cap = a.json_cap
+        pctx.active_theme = 0
+        pctx.has_tab = 1
+        pctx.buf_ro = 0
+        pctx._pad0 = 0
+        pctx.buf_cap = 256
+        pctx.buf_ptr = &mock_buf[0]
+        pctx.buf_len_ptr = &mock_len
+        pctx.buf_line_starts = &mock_lstarts[0]
+        pctx.buf_line_count = 3
+        pctx.buf_lang = g_rust as u32
+        pctx.buf_path = mock_path
+        pctx.buf_path_len = 12
+        pctx.buf_cursor_pos = 0
+        pctx.buf_cursor_ln = 0
+        pctx.buf_cursor_col = 0
+        pctx.buf_sel_start = 0
+        pctx.buf_sel_end = 5
+        pctx._pad1 = 0
+
+        // Load bundled word-count.lua plugin (registers 2 commands: word-count & trim-trailing)
+        if plugins.eval_plugin(ph, &pctx, a.plug_wc_p, a.plug_wc_n) ~= klua.KAHLUA_ERR_OK then return 51 end
+        if ph.cmd_count ~= 2 then return 52 end
+
+        // Run command 0 (word-count) -> sets status_buf with "Words: 4"
+        plugins.clear_pending(ph)
+        if plugins.run_command(ph, &pctx, 0) ~= klua.KAHLUA_ERR_OK then return 53 end
+        if ph.status_changed == 0 or ph.status_len < 8 then return 54 end
+        if ph.status_buf[0] ~= ('W' as u8) or ph.status_buf[7] ~= ('4' as u8) then return 55 end
+
+        // Run command 1 (trim-trailing) -> trims 3 trailing spaces on line 1!
+        plugins.clear_pending(ph)
+        if plugins.run_command(ph, &pctx, 1) ~= klua.KAHLUA_ERR_OK then return 56 end
+        if ph.buf_changed == 0 or mock_len ~= 24 then return 57 end
+
+        // Test Lua theme switching + event hook + inline theme/grammar registration
+        local hook_lua: *const u8 = "hook_ran = 0; code.on('buffer_save', function() hook_ran = hook_ran + 1; code.status('Saved hook ' .. hook_ran) end); assert(code.set_theme('Dracula')); assert(code.theme() == 'Dracula'); assert(#code.themes() >= 5)"
+        local hl_n: u64 = 0
+        while hook_lua[hl_n] ~= 0 do hl_n += 1 end
+        plugins.clear_pending(ph)
+        if plugins.eval_plugin(ph, &pctx, hook_lua, hl_n) ~= klua.KAHLUA_ERR_OK then return 58 end
+        if ph.theme_changed == 0 or ph.theme_req_idx ~= idx_drac then return 59 end
+
+        plugins.clear_pending(ph)
+        plugins.emit_event(ph, &pctx, plugins.EV_BUFFER_SAVE)
+        if ph.status_changed == 0 or ph.status_buf[0] ~= ('S' as u8) then return 60 end
+
+        // Adversarial: infinite loop plugin MUST hit KAHLUA_ERR_FUEL cleanly without hanging!
+        local inf_lua: *const u8 = "while true do end"
+        local inf_err: i32 = plugins.eval_plugin(ph, &pctx, inf_lua, 17)
+        if inf_err ~= klua.KAHLUA_ERR_FUEL then return 61 end
+
+        return 0
+    end
+
+end

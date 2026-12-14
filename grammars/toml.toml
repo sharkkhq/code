@@ -1,0 +1,57 @@
+grammar = 1
+id = "toml"
+name = "TOML"
+extensions = [".toml"]
+filenames = ["app.toml", "boot.toml", "Cargo.toml"]
+case_sensitive = true
+
+[comments]
+line = ["#"]
+
+[[strings]]
+open = "\"\"\""
+close = "\"\"\""
+escape = "\\"
+multiline = true
+
+[[strings]]
+open = "'''"
+close = "'''"
+multiline = true
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+multiline = false
+
+[identifiers]
+extra = "_-"
+call = "none"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = true
+suffixes = false
+
+[words]
+constant = [
+    "true", "false",
+]
+
+[[rules]]
+match = "\\[\\[?[^\\]\\n]+\\]?\\]"
+token = "type"
+
+[[rules]]
+match = "[A-Za-z0-9_-]+(?=[ \\t]*=)"
+token = "property"

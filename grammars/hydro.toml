@@ -1,0 +1,56 @@
+grammar = 1
+id = "hydro"
+name = "Hydro"
+extensions = [".hydro"]
+case_sensitive = true
+
+[comments]
+line = ["//"]
+block_open = ["/*"]
+block_close = ["*/"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = true
+suffixes = true
+
+[words]
+keyword = [
+    "if", "then", "else", "elseif", "end",
+    "while", "for", "in", "do", "break", "continue",
+    "return", "function", "local", "struct", "enum",
+    "match", "when", "as", "and", "or", "not",
+    "asm", "sizeof",
+]
+type = [
+    "u8", "u16", "u32", "u64",
+    "i8", "i16", "i32", "i64",
+    "f32", "f64", "bool", "usize", "isize",
+]
+constant = [
+    "true", "false",
+]
+property = [
+    "const", "import", "export", "extern",
+    "region", "contract", "assert",
+]

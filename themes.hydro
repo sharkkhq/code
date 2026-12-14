@@ -1,0 +1,704 @@
+// user/apps/code/themes.hydro — Easy TOML-Backed Theme Registry & Linear-Light Chrome Derivation
+// Parses human-readable TOML themes via std/toml.asm, auto-derives cohesive HeaderBar/Sidebar/TabBar/StatusBar
+// chrome colors whenever omitted, and guarantees crisp focused/backdrop contrast for every Light & Dark theme.
+
+import "std/toml.asm" as toml
+import "user/lib/gfx/color.asm" as color
+
+export const MAX_THEMES: u32 = 128
+
+// Exported resolved color palette consumed by code_core renderer
+export struct ThemeColors
+    hb_top:         u32
+    hb_bot:         u32
+    hb_border:      u32
+    hb_hi:          u32
+    hb_fg:          u32
+    hb_sub_fg:      u32
+    tab_bar_bg:     u32
+    tab_act_bg:     u32
+    tab_in_bg:      u32
+    tab_fg:         u32
+    tab_fg_dim:     u32
+    side_bg:        u32
+    side_sep:       u32
+    side_fg:        u32
+    side_dim:       u32
+    side_hov:       u32
+    content_bg:     u32
+    pop_bg:         u32
+    pop_border:     u32
+    canvas_bg:      u32
+    canvas_fg:      u32
+    cur_line_bg:    u32
+    gutter_bg:      u32
+    gutter_sep:     u32
+    gutter_fg:      u32
+    gutter_act:     u32
+    caret_fg:       u32
+    sel_bg:         u32
+    search_bg:      u32
+    search_act_bg:  u32
+    bracket_bg:     u32
+    bracket_err_fg: u32
+    margin_line:    u32
+    status_bg:      u32
+    status_sep:     u32
+    status_fg:      u32
+    tok_comment:    u32
+    tok_string:     u32
+    tok_keyword:    u32
+    tok_number:     u32
+    tok_type:       u32
+    tok_ident:      u32
+    tok_operator:   u32
+    tok_tag:        u32
+    tok_prop:       u32
+    tok_error:      u32
+    check_a:        u32
+    check_b:        u32
+    dark:           u32
+    scheme_id:      u32
+end
+
+// Stored theme definition (built-in fallback or loaded from TOML)
+export struct ThemeDef
+    id_len:         u8
+    name_len:       u8
+    dark:           u8
+    sel_explicit:   u8
+    id:             [28]u8
+    name:           [32]u8
+    // Chrome (all 0xAARRGGBB; 0 = auto-derive from editor palette)
+    hb_top:         u32
+    hb_bot:         u32
+    hb_border:      u32
+    hb_fg:          u32
+    hb_sub_fg:      u32
+    side_bg:        u32
+    side_sep:       u32
+    tab_bar_bg:     u32
+    status_bg:      u32
+    pop_bg:         u32
+    // Editor
+    canvas_bg:      u32
+    canvas_fg:      u32
+    cur_line_bg:    u32
+    gutter_bg:      u32
+    gutter_sep:     u32
+    gutter_fg:      u32
+    gutter_act:     u32
+    caret_fg:       u32
+    sel_bg:         u32
+    search_bg:      u32
+    search_act_bg:  u32
+    bracket_bg:     u32
+    margin_line:    u32
+    // Syntax
+    tok_comment:    u32
+    tok_keyword:    u32
+    tok_string:     u32
+    tok_number:     u32
+    tok_type:       u32
+    tok_ident:      u32
+    tok_operator:   u32
+    tok_tag:        u32
+    tok_prop:       u32
+    tok_error:      u32
+end
+
+export struct ThemeRegistry
+    count:          u32
+    default_light:  u32
+    default_dark:   u32
+    _pad:           u32
+    items:          [128]ThemeDef
+end
+
+const SEC_ROOT: u32   = 0
+const SEC_CHROME: u32 = 1
+const SEC_EDITOR: u32 = 2
+const SEC_SYNTAX: u32 = 3
+
+region text
+
+    function lower_b(ch: u8): u8
+        if ch >= ('A' as u8) and ch <= ('Z' as u8) then return ch + 32 end
+        return ch
+    end
+
+    function str_eq_ci(a: *const u8, alen: u64, b: *const u8, blen: u64): bool
+        if alen ~= blen then return false end
+        local i: u64 = 0
+        while i < alen do
+            if lower_b(a[i]) ~= lower_b(b[i]) then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function copy_clamped(dst: *u8, cap: u32, src: *const u8, slen: u64): u8
+        local n: u64 = slen
+        if n > ((cap - 1) as u64) then n = (cap - 1) as u64 end
+        local i: u64 = 0
+        while i < n do
+            dst[i] = src[i]
+            i += 1
+        end
+        dst[n] = 0
+        return n as u8
+    end
+
+    function hex_nib(ch: u8): i32
+        if ch >= ('0' as u8) and ch <= ('9' as u8) then return (ch - ('0' as u8)) as i32 end
+        if ch >= ('a' as u8) and ch <= ('f' as u8) then return ((ch - ('a' as u8)) + 10) as i32 end
+        if ch >= ('A' as u8) and ch <= ('F' as u8) then return ((ch - ('A' as u8)) + 10) as i32 end
+        return -1
+    end
+
+    // Parses "#RGB", "#RRGGBB", or "#RRGGBBAA" (CSS order) into 0xAARRGGBB. Returns (argb, ok).
+    export function parse_hex_color(src: *const u8, len: u64, out_argb: *u32): bool
+        if len < 4 or src[0] ~= ('#' as u8) then return false end
+        if len == 4 then
+            local r: i32 = hex_nib(src[1])
+            local g: i32 = hex_nib(src[2])
+            local b: i32 = hex_nib(src[3])
+            if r < 0 or g < 0 or b < 0 then return false end
+            local rr: u32 = ((r as u32) << 4) | (r as u32)
+            local gg: u32 = ((g as u32) << 4) | (g as u32)
+            local bb: u32 = ((b as u32) << 4) | (b as u32)
+            out_argb[0] = 0xFF000000 | (rr << 16) | (gg << 8) | bb
+            return true
+        elseif len == 7 or len == 9 then
+            local r0: i32 = hex_nib(src[1]); local r1: i32 = hex_nib(src[2])
+            local g0: i32 = hex_nib(src[3]); local g1: i32 = hex_nib(src[4])
+            local b0: i32 = hex_nib(src[5]); local b1: i32 = hex_nib(src[6])
+            if r0 < 0 or r1 < 0 or g0 < 0 or g1 < 0 or b0 < 0 or b1 < 0 then return false end
+            local aa: u32 = 0xFF
+            if len == 9 then
+                local a0: i32 = hex_nib(src[7]); local a1: i32 = hex_nib(src[8])
+                if a0 < 0 or a1 < 0 then return false end
+                aa = ((a0 as u32) << 4) | (a1 as u32)
+            end
+            local rr: u32 = ((r0 as u32) << 4) | (r1 as u32)
+            local gg: u32 = ((g0 as u32) << 4) | (g1 as u32)
+            local bb: u32 = ((b0 as u32) << 4) | (b1 as u32)
+            out_argb[0] = (aa << 24) | (rr << 16) | (gg << 8) | bb
+            return true
+        end
+        return false
+    end
+
+    function mix_rgb(c0: u32, c1: u32, pct: u32): u32
+        // pct in 0..100 -> t_u16 in 0..65535
+        local t: u32 = (pct * 65535) / 100
+        if t > 65535 then t = 65535 end
+        return 0xFF000000 | (color.lerp_linear_rgb(0xFF000000 | (c0 & 0x00FFFFFF), 0xFF000000 | (c1 & 0x00FFFFFF), t) & 0x00FFFFFF)
+    end
+
+    function with_alpha(argb: u32, alpha_u8: u32): u32
+        return (alpha_u8 << 24) | (argb & 0x00FFFFFF)
+    end
+
+    function zero_theme(d: *ThemeDef)
+        d.id_len = 0
+        d.name_len = 0
+        d.dark = 0
+        d.sel_explicit = 0
+        d.id[0] = 0
+        d.name[0] = 0
+        d.hb_top = 0
+        d.hb_bot = 0
+        d.hb_border = 0
+        d.hb_fg = 0
+        d.hb_sub_fg = 0
+        d.side_bg = 0
+        d.side_sep = 0
+        d.tab_bar_bg = 0
+        d.status_bg = 0
+        d.pop_bg = 0
+        d.canvas_bg = 0
+        d.canvas_fg = 0
+        d.cur_line_bg = 0
+        d.gutter_bg = 0
+        d.gutter_sep = 0
+        d.gutter_fg = 0
+        d.gutter_act = 0
+        d.caret_fg = 0
+        d.sel_bg = 0
+        d.search_bg = 0
+        d.search_act_bg = 0
+        d.bracket_bg = 0
+        d.margin_line = 0
+        d.tok_comment = 0
+        d.tok_keyword = 0
+        d.tok_string = 0
+        d.tok_number = 0
+        d.tok_type = 0
+        d.tok_ident = 0
+        d.tok_operator = 0
+        d.tok_tag = 0
+        d.tok_prop = 0
+        d.tok_error = 0
+    end
+
+    // Fill any omitted fields in a ThemeDef harmonically from editor.bg / editor.fg
+    function finalize_theme_defaults(d: *ThemeDef, has_appearance: bool)
+        if d.canvas_bg == 0 then
+            if d.dark ~= 0 then d.canvas_bg = 0xFF212730 else d.canvas_bg = 0xFFF7EFE1 end
+        end
+        if not has_appearance then
+            if color.contrast_ink(d.canvas_bg) == 0xFFFFFFFF then d.dark = 1 else d.dark = 0 end
+        end
+        local is_dark: bool = (d.dark ~= 0)
+        if d.canvas_fg == 0 then
+            if is_dark then d.canvas_fg = 0xFFD4D4D4 else d.canvas_fg = 0xFF555761 end
+        end
+        if d.tok_comment == 0 then
+            d.tok_comment = mix_rgb(d.canvas_fg, d.canvas_bg, 45)
+        end
+        if d.tok_keyword == 0 then
+            if is_dark then d.tok_keyword = 0xFFFFA154 else d.tok_keyword = 0xFFCC3B02 end
+        end
+        if d.tok_string == 0 then
+            if is_dark then d.tok_string = 0xFF28BCA3 else d.tok_string = 0xFF0E9A83 end
+        end
+        if d.tok_number == 0 then d.tok_number = d.tok_string end
+        if d.tok_type == 0 then
+            if is_dark then d.tok_type = 0xFFFFE16B else d.tok_type = 0xFFD48E15 end
+        end
+        if d.tok_ident == 0 then
+            if is_dark then d.tok_ident = 0xFF64BAFF else d.tok_ident = 0xFF3689E6 end
+        end
+        if d.tok_operator == 0 then
+            if is_dark then d.tok_operator = 0xFF9BDB4D else d.tok_operator = 0xFF68B723 end
+        end
+        if d.tok_tag == 0 then d.tok_tag = d.tok_ident end
+        if d.tok_prop == 0 then
+            if is_dark then d.tok_prop = 0xFFCD9EF7 else d.tok_prop = 0xFFA56DE2 end
+        end
+        if d.tok_error == 0 then
+            if is_dark then d.tok_error = 0xFFED5353 else d.tok_error = 0xFFC6262E end
+        end
+
+        // Editor derived defaults
+        if d.cur_line_bg == 0 then
+            if is_dark then d.cur_line_bg = mix_rgb(d.canvas_bg, 0xFFFFFFFF, 6)
+            else d.cur_line_bg = mix_rgb(d.canvas_bg, 0xFF000000, 4) end
+        end
+        if d.gutter_bg == 0 then
+            if is_dark then d.gutter_bg = mix_rgb(d.canvas_bg, 0xFF000000, 12)
+            else d.gutter_bg = mix_rgb(d.canvas_bg, 0xFF000000, 3) end
+        end
+        if d.gutter_sep == 0 then
+            if is_dark then d.gutter_sep = mix_rgb(d.canvas_bg, 0xFF000000, 28)
+            else d.gutter_sep = mix_rgb(d.canvas_bg, 0xFF000000, 10) end
+        end
+        if d.gutter_fg == 0 then d.gutter_fg = d.tok_comment end
+        if d.gutter_act == 0 then d.gutter_act = d.canvas_fg end
+        if d.caret_fg == 0 then d.caret_fg = d.canvas_fg end
+        if d.search_bg == 0 then d.search_bg = with_alpha(d.tok_type, 0x60) end
+        if d.search_act_bg == 0 then d.search_act_bg = d.tok_keyword end
+        if d.bracket_bg == 0 then d.bracket_bg = with_alpha(d.canvas_fg, 0x44) end
+        if d.margin_line == 0 then d.margin_line = d.gutter_sep end
+
+        // Chrome derived defaults: HeaderBar & panels ALWAYS follow the selected theme!
+        if d.hb_top == 0 then
+            if is_dark then d.hb_top = mix_rgb(d.canvas_bg, 0xFF000000, 10)
+            else d.hb_top = mix_rgb(d.canvas_bg, 0xFF000000, 4) end
+        end
+        if d.hb_bot == 0 then
+            if is_dark then d.hb_bot = mix_rgb(d.hb_top, 0xFF000000, 14)
+            else d.hb_bot = mix_rgb(d.hb_top, 0xFF000000, 6) end
+        end
+        if d.hb_border == 0 then
+            if is_dark then d.hb_border = mix_rgb(d.hb_bot, 0xFF000000, 45)
+            else d.hb_border = mix_rgb(d.hb_bot, 0xFF000000, 18) end
+        end
+        if d.hb_fg == 0 then d.hb_fg = d.canvas_fg end
+        if d.hb_sub_fg == 0 then d.hb_sub_fg = mix_rgb(d.hb_fg, d.hb_top, 35) end
+        if d.side_bg == 0 then
+            if is_dark then d.side_bg = mix_rgb(d.canvas_bg, 0xFF000000, 16)
+            else d.side_bg = mix_rgb(d.canvas_bg, 0xFF000000, 5) end
+        end
+        if d.side_sep == 0 then d.side_sep = d.hb_border end
+        if d.tab_bar_bg == 0 then
+            if is_dark then d.tab_bar_bg = mix_rgb(d.canvas_bg, 0xFF000000, 26)
+            else d.tab_bar_bg = mix_rgb(d.canvas_bg, 0xFF000000, 9) end
+        end
+        if d.status_bg == 0 then d.status_bg = d.side_bg end
+        if d.pop_bg == 0 then
+            if is_dark then d.pop_bg = mix_rgb(d.canvas_bg, 0xFFFFFFFF, 6)
+            else d.pop_bg = mix_rgb(d.canvas_bg, 0xFFFFFFFF, 55) end
+        end
+    end
+
+    // Slugify a display name into id if id was omitted
+    function make_slug(dst: *u8, cap: u32, name: *const u8, nlen: u32): u8
+        local o: u32 = 0
+        local i: u32 = 0
+        while i < nlen and o + 1 < cap do
+            local ch: u8 = lower_b(name[i])
+            if (ch >= ('a' as u8) and ch <= ('z' as u8)) or (ch >= ('0' as u8) and ch <= ('9' as u8)) then
+                dst[o] = ch
+                o += 1
+            elseif ch == (' ' as u8) or ch == ('_' as u8) or ch == ('-' as u8) then
+                if o > 0 and dst[o - 1] ~= ('-' as u8) then
+                    dst[o] = '-' as u8
+                    o += 1
+                end
+            end
+            i += 1
+        end
+        while o > 0 and dst[o - 1] == ('-' as u8) do o -= 1 end
+        dst[o] = 0
+        return o as u8
+    end
+
+    export function parse_toml(src: *const u8, len: u64, out: *ThemeDef): bool
+        zero_theme(out)
+        if (src as u64) == 0 or len == 0 then return false end
+
+        local p: toml.TomlParser
+        local ev: toml.TomlEvent
+        toml.init(&p, src, len as usize)
+
+        local sec: u32 = SEC_ROOT
+        local has_appearance: bool = false
+        local has_any_color: bool = false
+        local unesc: [64]u8
+
+        while true do
+            local kind: i64 = toml.next(&p, &ev)
+            if kind == toml.TOML_EOF then
+                break
+            elseif kind == toml.TOML_ERR then
+                return false
+            elseif kind == toml.TOML_TABLE then
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                if str_eq_ci(kp, kl, "chrome", 6) or str_eq_ci(kp, kl, "ui", 2) then
+                    sec = SEC_CHROME
+                elseif str_eq_ci(kp, kl, "editor", 6) then
+                    sec = SEC_EDITOR
+                elseif str_eq_ci(kp, kl, "syntax", 6) then
+                    sec = SEC_SYNTAX
+                else
+                    sec = SEC_ROOT
+                end
+            elseif kind == toml.TOML_KV_STR then
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                local vp: *const u8 = ev.val_ptr as *const u8
+                local vl: u64 = ev.val_len
+                local ulen, uok = toml.unescape(vp, vl as usize, &unesc[0], 63)
+                if uok then
+                    vp = &unesc[0]
+                    vl = ulen as u64
+                end
+
+                if sec == SEC_ROOT then
+                    if str_eq_ci(kp, kl, "name", 4) then
+                        out.name_len = copy_clamped(&out.name[0], 32, vp, vl)
+                    elseif str_eq_ci(kp, kl, "id", 2) then
+                        out.id_len = copy_clamped(&out.id[0], 28, vp, vl)
+                    elseif str_eq_ci(kp, kl, "appearance", 10) or str_eq_ci(kp, kl, "mode", 4) then
+                        if str_eq_ci(vp, vl, "dark", 4) then
+                            out.dark = 1
+                            has_appearance = true
+                        elseif str_eq_ci(vp, vl, "light", 5) then
+                            out.dark = 0
+                            has_appearance = true
+                        end
+                    end
+                else
+                    local col: u32 = 0
+                    if parse_hex_color(vp, vl, &col) then
+                        has_any_color = true
+                        if sec == SEC_CHROME then
+                            if str_eq_ci(kp, kl, "header_top", 10) or str_eq_ci(kp, kl, "header", 6) then out.hb_top = col
+                            elseif str_eq_ci(kp, kl, "header_bottom", 13) then out.hb_bot = col
+                            elseif str_eq_ci(kp, kl, "header_border", 13) then out.hb_border = col
+                            elseif str_eq_ci(kp, kl, "header_fg", 9) then out.hb_fg = col
+                            elseif str_eq_ci(kp, kl, "header_muted", 12) then out.hb_sub_fg = col
+                            elseif str_eq_ci(kp, kl, "sidebar_bg", 10) then out.side_bg = col
+                            elseif str_eq_ci(kp, kl, "sidebar_border", 14) then out.side_sep = col
+                            elseif str_eq_ci(kp, kl, "tab_bar_bg", 10) then out.tab_bar_bg = col
+                            elseif str_eq_ci(kp, kl, "status_bg", 9) then out.status_bg = col
+                            elseif str_eq_ci(kp, kl, "popover_bg", 10) then out.pop_bg = col end
+                        elseif sec == SEC_EDITOR then
+                            if str_eq_ci(kp, kl, "bg", 2) or str_eq_ci(kp, kl, "background", 10) then out.canvas_bg = col
+                            elseif str_eq_ci(kp, kl, "fg", 2) or str_eq_ci(kp, kl, "foreground", 10) then out.canvas_fg = col
+                            elseif str_eq_ci(kp, kl, "current_line", 12) then out.cur_line_bg = col
+                            elseif str_eq_ci(kp, kl, "gutter_bg", 9) then out.gutter_bg = col
+                            elseif str_eq_ci(kp, kl, "gutter_border", 13) then out.gutter_sep = col
+                            elseif str_eq_ci(kp, kl, "gutter_fg", 9) then out.gutter_fg = col
+                            elseif str_eq_ci(kp, kl, "gutter_active", 13) then out.gutter_act = col
+                            elseif str_eq_ci(kp, kl, "caret", 5) or str_eq_ci(kp, kl, "cursor", 6) then out.caret_fg = col
+                            elseif str_eq_ci(kp, kl, "selection", 9) then
+                                // If opaque #RRGGBB was provided, apply readable translucency so syntax shines through
+                                if (col >> 24) == 0xFF then
+                                    out.sel_bg = with_alpha(col, 0x58)
+                                else
+                                    out.sel_bg = col
+                                end
+                                out.sel_explicit = 1
+                            elseif str_eq_ci(kp, kl, "search", 6) then
+                                if (col >> 24) == 0xFF then out.search_bg = with_alpha(col, 0x60) else out.search_bg = col end
+                            elseif str_eq_ci(kp, kl, "search_active", 13) then out.search_act_bg = col
+                            elseif str_eq_ci(kp, kl, "bracket", 7) then
+                                if (col >> 24) == 0xFF then out.bracket_bg = with_alpha(col, 0x66) else out.bracket_bg = col end
+                            elseif str_eq_ci(kp, kl, "margin", 6) then out.margin_line = col end
+                        elseif sec == SEC_SYNTAX then
+                            if str_eq_ci(kp, kl, "comment", 7) then out.tok_comment = col
+                            elseif str_eq_ci(kp, kl, "keyword", 7) then out.tok_keyword = col
+                            elseif str_eq_ci(kp, kl, "string", 6) then out.tok_string = col
+                            elseif str_eq_ci(kp, kl, "number", 6) or str_eq_ci(kp, kl, "constant", 8) then out.tok_number = col
+                            elseif str_eq_ci(kp, kl, "type", 4) then out.tok_type = col
+                            elseif str_eq_ci(kp, kl, "function", 8) or str_eq_ci(kp, kl, "identifier", 10) then out.tok_ident = col
+                            elseif str_eq_ci(kp, kl, "operator", 8) then out.tok_operator = col
+                            elseif str_eq_ci(kp, kl, "tag", 3) then out.tok_tag = col
+                            elseif str_eq_ci(kp, kl, "property", 8) or str_eq_ci(kp, kl, "attribute", 9) then out.tok_prop = col
+                            elseif str_eq_ci(kp, kl, "error", 5) then out.tok_error = col end
+                        end
+                    end
+                end
+            end
+        end
+
+        if out.name_len == 0 or not has_any_color then return false end
+        if out.id_len == 0 then
+            out.id_len = make_slug(&out.id[0], 28, &out.name[0], out.name_len as u32)
+            if out.id_len == 0 then return false end
+        end
+        finalize_theme_defaults(out, has_appearance)
+        return true
+    end
+
+    export function find_by_name_or_id(reg: *const ThemeRegistry, key: *const u8, klen: u32): i32
+        local i: u32 = 0
+        while i < reg.count do
+            local it: *const ThemeDef = &reg.items[i]
+            if str_eq_ci(&it.id[0], it.id_len as u64, key, klen as u64) then return i as i32 end
+            if str_eq_ci(&it.name[0], it.name_len as u64, key, klen as u64) then return i as i32 end
+            i += 1
+        end
+        return -1
+    end
+
+    function copy_theme_def(dst: *ThemeDef, src: *const ThemeDef)
+        local d: *u8 = dst as *u8
+        local s: *const u8 = src as *const u8
+        local n: u32 = sizeof(ThemeDef) as u32
+        local i: u32 = 0
+        while i < n do
+            d[i] = s[i]
+            i += 1
+        end
+    end
+
+    // Registers or updates a theme by id. Returns index or -1 on error/full.
+    export function upsert(reg: *ThemeRegistry, def: *const ThemeDef): i32
+        local idx: i32 = find_by_name_or_id(reg, &def.id[0], def.id_len as u32)
+        if idx >= 0 then
+            copy_theme_def(&reg.items[idx as u32], def)
+            return idx
+        end
+        if reg.count >= MAX_THEMES then return -1 end
+        local pos: u32 = reg.count
+        copy_theme_def(&reg.items[pos], def)
+        reg.count += 1
+        if str_eq_ci(&def.id[0], def.id_len as u64, "elem-light", 10) then
+            reg.default_light = pos
+        elseif str_eq_ci(&def.id[0], def.id_len as u64, "elem-dark", 9) then
+            reg.default_dark = pos
+        end
+        return pos as i32
+    end
+
+    export function load_toml(reg: *ThemeRegistry, src: *const u8, len: u64): i32
+        local def: ThemeDef
+        if not parse_toml(src, len, &def) then return -1 end
+        return upsert(reg, &def)
+    end
+
+    // Seed guaranteed compiled-in fallbacks (Elementary Light + Elementary Dark) so Code works even diskless
+    export function init_registry(reg: *ThemeRegistry)
+        reg.count = 0
+        reg.default_light = 0
+        reg.default_dark = 1
+        reg._pad = 0
+
+        local light: ThemeDef
+        zero_theme(&light)
+        light.id_len = copy_clamped(&light.id[0], 28, "elem-light", 10)
+        light.name_len = copy_clamped(&light.name[0], 32, "Elementary Light", 16)
+        light.dark = 0
+        light.hb_top = 0xFFEFE7D8
+        light.hb_bot = 0xFFE6DBC6
+        light.hb_border = 0xFFD4C5A9
+        light.hb_fg = 0xFF3E4047
+        light.hb_sub_fg = 0xFF6E7078
+        light.side_bg = 0xFFF2E9D9
+        light.side_sep = 0xFFDCD0B9
+        light.tab_bar_bg = 0xFFE8DEC9
+        light.status_bg = 0xFFEEE5D3
+        light.pop_bg = 0xFFFAF5EB
+        light.canvas_bg = 0xFFF7EFE1
+        light.canvas_fg = 0xFF555761
+        light.cur_line_bg = 0xFFF3E7D3
+        light.gutter_bg = 0xFFF3E7D3
+        light.gutter_sep = 0xFFE5D6BD
+        light.gutter_fg = 0xFF7E8087
+        light.gutter_act = 0xFF555761
+        light.caret_fg = 0xFF555761
+        light.search_bg = 0x66D48E15
+        light.search_act_bg = 0xFFCC3B02
+        light.bracket_bg = 0x55ABACAE
+        light.margin_line = 0xFFE0CFB2
+        light.tok_comment = 0xFF7E8087
+        light.tok_keyword = 0xFFCC3B02
+        light.tok_string = 0xFF0E9A83
+        light.tok_number = 0xFF0E9A83
+        light.tok_type = 0xFFD48E15
+        light.tok_ident = 0xFF3689E6
+        light.tok_operator = 0xFF68B723
+        light.tok_tag = 0xFF0E9A83
+        light.tok_prop = 0xFFA56DE2
+        light.tok_error = 0xFFC6262E
+        finalize_theme_defaults(&light, true)
+        upsert(reg, &light)
+
+        local dark: ThemeDef
+        zero_theme(&dark)
+        dark.id_len = copy_clamped(&dark.id[0], 28, "elem-dark", 9)
+        dark.name_len = copy_clamped(&dark.name[0], 32, "Elementary Dark", 15)
+        dark.dark = 1
+        dark.hb_top = 0xFF2A313D
+        dark.hb_bot = 0xFF212730
+        dark.hb_border = 0xFF15191E
+        dark.hb_fg = 0xFFE6E9EE
+        dark.hb_sub_fg = 0xFF9AA7B4
+        dark.side_bg = 0xFF1D222A
+        dark.side_sep = 0xFF15191E
+        dark.tab_bar_bg = 0xFF171B22
+        dark.status_bg = 0xFF1D222A
+        dark.pop_bg = 0xFF282F3A
+        dark.canvas_bg = 0xFF212730
+        dark.canvas_fg = 0xFFD4D4D4
+        dark.cur_line_bg = 0xFF2A3441
+        dark.gutter_bg = 0xFF1D2125
+        dark.gutter_sep = 0xFF15191E
+        dark.gutter_fg = 0xFF667885
+        dark.gutter_act = 0xFFD4D4D4
+        dark.caret_fg = 0xFFD4D4D4
+        dark.search_bg = 0x55FFE16B
+        dark.search_act_bg = 0xFFFFA154
+        dark.bracket_bg = 0x44D4D4D4
+        dark.margin_line = 0xFF354050
+        dark.tok_comment = 0xFF667885
+        dark.tok_keyword = 0xFFFFA154
+        dark.tok_string = 0xFF28BCA3
+        dark.tok_number = 0xFF28BCA3
+        dark.tok_type = 0xFFFFE16B
+        dark.tok_ident = 0xFF64BAFF
+        dark.tok_operator = 0xFF9BDB4D
+        dark.tok_tag = 0xFF28BCA3
+        dark.tok_prop = 0xFFCD9EF7
+        dark.tok_error = 0xFFED5353
+        finalize_theme_defaults(&dark, true)
+        upsert(reg, &dark)
+    end
+
+    // Resolve active ThemeDef into full ThemeColors (including focused/unfocused HeaderBar!)
+    export function resolve_colors(reg: *const ThemeRegistry, idx: u32, focused: u32, accent500: u32, accent300: u32, tc: *ThemeColors)
+        local ti: u32 = idx
+        if reg.count == 0 then return end
+        if ti >= reg.count then ti = 0 end
+        local d: *const ThemeDef = &reg.items[ti]
+        local is_dark: bool = (d.dark ~= 0)
+
+        tc.scheme_id = ti
+        if is_dark then tc.dark = 1 else tc.dark = 0 end
+
+        // HeaderBar follows the selected theme directly (and dims gracefully when unfocused!)
+        if focused ~= 0 then
+            tc.hb_top = d.hb_top
+            tc.hb_bot = d.hb_bot
+            tc.hb_fg = d.hb_fg
+            tc.hb_sub_fg = d.hb_sub_fg
+            if is_dark then tc.hb_hi = 0x16FFFFFF else tc.hb_hi = 0x66FFFFFF end
+        else
+            local flat: u32 = mix_rgb(d.hb_top, d.canvas_bg, 35)
+            tc.hb_top = flat
+            tc.hb_bot = flat
+            tc.hb_fg = mix_rgb(d.hb_fg, flat, 32)
+            tc.hb_sub_fg = mix_rgb(d.hb_sub_fg, flat, 38)
+            tc.hb_hi = 0
+        end
+        tc.hb_border = d.hb_border
+
+        // Cohesive theme-matched panels
+        tc.tab_bar_bg = d.tab_bar_bg
+        tc.tab_in_bg = d.tab_bar_bg
+        tc.tab_act_bg = d.canvas_bg
+        tc.tab_fg = d.hb_fg
+        tc.tab_fg_dim = d.hb_sub_fg
+
+        tc.side_bg = d.side_bg
+        tc.side_sep = d.side_sep
+        tc.side_fg = d.hb_fg
+        tc.side_dim = d.hb_sub_fg
+        if is_dark then
+            tc.side_hov = 0x18FFFFFF
+            tc.pop_border = mix_rgb(d.pop_bg, 0xFF000000, 48)
+            tc.check_a = mix_rgb(d.canvas_bg, 0xFFFFFFFF, 8)
+            tc.check_b = mix_rgb(d.canvas_bg, 0xFF000000, 12)
+        else
+            tc.side_hov = 0x16000000
+            tc.pop_border = mix_rgb(d.pop_bg, 0xFF000000, 24)
+            tc.check_a = mix_rgb(d.canvas_bg, 0xFFFFFFFF, 30)
+            tc.check_b = mix_rgb(d.canvas_bg, 0xFF000000, 10)
+        end
+
+        tc.content_bg = d.canvas_bg
+        tc.pop_bg = d.pop_bg
+        tc.status_bg = d.status_bg
+        tc.status_sep = d.side_sep
+        tc.status_fg = d.hb_sub_fg
+
+        // Editor & Syntax
+        tc.canvas_bg = d.canvas_bg
+        tc.canvas_fg = d.canvas_fg
+        tc.cur_line_bg = d.cur_line_bg
+        tc.gutter_bg = d.gutter_bg
+        tc.gutter_sep = d.gutter_sep
+        tc.gutter_fg = d.gutter_fg
+        tc.gutter_act = d.gutter_act
+        tc.caret_fg = d.caret_fg
+        if d.sel_explicit ~= 0 then
+            tc.sel_bg = d.sel_bg
+        elseif is_dark then
+            tc.sel_bg = 0x57000000 | (accent300 & 0x00FFFFFF)
+        else
+            tc.sel_bg = 0x47000000 | (accent500 & 0x00FFFFFF)
+        end
+        tc.search_bg = d.search_bg
+        tc.search_act_bg = d.search_act_bg
+        tc.bracket_bg = d.bracket_bg
+        tc.bracket_err_fg = d.tok_error
+        tc.margin_line = d.margin_line
+
+        tc.tok_comment = d.tok_comment
+        tc.tok_keyword = d.tok_keyword
+        tc.tok_string = d.tok_string
+        tc.tok_number = d.tok_number
+        tc.tok_type = d.tok_type
+        tc.tok_ident = d.tok_ident
+        tc.tok_operator = d.tok_operator
+        tc.tok_tag = d.tok_tag
+        tc.tok_prop = d.tok_prop
+        tc.tok_error = d.tok_error
+    end
+
+end

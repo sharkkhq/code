@@ -1,0 +1,532 @@
+// user/apps/code/plugins.hydro — Sandboxed Kahlua (Lua 5.5) Plugin Host for Code.app
+// Fuel-metered, zero raw syscalls, dedicated heap arena, OS-agnostic & host-testable.
+
+import "kahlua/lib.asm" as klua
+import "kahlua/rt.asm" as krt
+import "std/json.asm" as json
+import "user/apps/code/themes.hydro" as themes
+import "user/apps/code/grammar.hydro" as grammar
+
+export const PLUGIN_INIT_FUEL: u64 = 1000000
+export const PLUGIN_HOOK_FUEL: u64 = 250000
+export const MAX_COMMANDS: u32     = 64
+export const MAX_HOOKS: u32        = 64
+
+// Lifecycle event IDs
+export const EV_BUFFER_OPEN: u8    = 1
+export const EV_BUFFER_SAVE: u8    = 2
+export const EV_BUFFER_CHANGE: u8  = 3
+export const EV_THEME_CHANGE: u8   = 4
+export const EV_LANG_CHANGE: u8    = 5
+export const EV_FOLDER_OPEN: u8    = 6
+
+// Native IDs registered in Kahlua VM
+export const NAT_VERSION: u32         = 200
+export const NAT_STATUS: u32          = 201
+export const NAT_GET_THEME: u32       = 202
+export const NAT_SET_THEME: u32       = 203
+export const NAT_LIST_THEMES: u32     = 204
+export const NAT_ON: u32              = 205
+export const NAT_REG_CMD: u32         = 206
+export const NAT_REG_THEME_TOML: u32  = 207
+export const NAT_REG_GRAM_TOML: u32   = 208
+export const NAT_REG_TM_JSON: u32     = 209
+export const NAT_BUF_TEXT: u32        = 210
+export const NAT_BUF_SET_TEXT: u32    = 211
+export const NAT_BUF_INSERT: u32      = 212
+export const NAT_BUF_LINE: u32        = 213
+export const NAT_BUF_LINE_COUNT: u32  = 214
+export const NAT_BUF_PATH: u32        = 215
+export const NAT_BUF_LANG: u32        = 216
+export const NAT_BUF_SET_LANG: u32    = 217
+export const NAT_BUF_CURSOR: u32      = 218
+export const NAT_BUF_SET_CURSOR: u32  = 219
+export const NAT_BUF_SELECTION: u32   = 220
+
+const KAHLUA_VM_OFF_STACK_TOP: u64    = 136
+
+export struct PluginCommand
+    id_len:    u8
+    title_len: u8
+    fn_len:    u8
+    _pad:      u8
+    id:        [32]u8
+    title:     [48]u8
+    fn_name:   [48]u8
+end
+
+export struct PluginHook
+    ev_kind: u8
+    fn_len:  u8
+    _pad:    u16
+    fn_name: [48]u8
+end
+
+// Borrowed snapshot of editor state bound during plugin eval/dispatch
+export struct PluginContext
+    theme_reg:      *themes.ThemeRegistry
+    gram_reg:       *grammar.GrammarRegistry
+    json_scratch:   *json.JsonToken
+    json_cap:       u32
+    active_theme:   u32
+    has_tab:        u8
+    buf_ro:         u8
+    _pad0:          u16
+    buf_cap:        u32
+    buf_ptr:        *u8
+    buf_len_ptr:    *u32
+    buf_line_starts: *const u32
+    buf_line_count: u32
+    buf_lang:       u32
+    buf_path:       *const u8
+    buf_path_len:   u32
+    buf_cursor_pos: u32
+    buf_cursor_ln:  u32
+    buf_cursor_col: u32
+    buf_sel_start:  u32
+    buf_sel_end:    u32
+    _pad1:          u32
+end
+
+export struct PluginHost
+    vm:             [256]u8
+    initialized:    u8
+    last_err:       u8
+    status_changed: u8
+    theme_changed:  u8
+    lang_changed:   u8
+    buf_changed:    u8
+    cursor_changed: u8
+    _pad0:          u8
+    theme_req_idx:  i32
+    lang_req_id:    i32
+    req_line:       u32
+    req_col:        u32
+    cmd_count:      u32
+    hook_count:     u32
+    status_len:     u32
+    out_len:        u32
+    ctx:            *PluginContext
+    status_buf:     [64]u8
+    out_buf:        [256]u8
+    commands:       [64]PluginCommand
+    hooks:          [64]PluginHook
+end
+
+region text
+
+    function lower_b(ch: u8): u8
+        if ch >= ('A' as u8) and ch <= ('Z' as u8) then return ch + 32 end
+        return ch
+    end
+
+    function str_eq_ci(a: *const u8, alen: u64, b: *const u8, blen: u64): bool
+        if alen ~= blen then return false end
+        local i: u64 = 0
+        while i < alen do
+            if lower_b(a[i]) ~= lower_b(b[i]) then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function copy_clamped(dst: *u8, cap: u32, src: *const u8, slen: u64): u8
+        local n: u64 = slen
+        if n > ((cap - 1) as u64) then n = (cap - 1) as u64 end
+        local i: u64 = 0
+        while i < n do dst[i] = src[i]; i += 1 end
+        dst[n] = 0
+        return n as u8
+    end
+
+    function arg_slot(vm_ptr: *u8, nargs: u32, idx: u32): *u8
+        local st_p: *const u32 = ((vm_ptr as u64) + KAHLUA_VM_OFF_STACK_TOP) as *const u32
+        local base: u32 = st_p[0] - nargs
+        return klua.kahlua_slot_ptr(vm_ptr, base + idx)
+    end
+
+    function get_str_arg(vm_ptr: *u8, nargs: u32, idx: u32): (*const u8, u64)
+        if nargs <= idx then return 0 as *const u8, 0 end
+        local s: *u8 = arg_slot(vm_ptr, nargs, idx)
+        if klua.kahlua_val_tag(s) ~= (klua.KAHLUA_TAG_STR as u32) then
+            return 0 as *const u8, 0
+        end
+        local p, l = klua.kahlua_val_as_str(s)
+        return p, l
+    end
+
+    function get_int_arg(vm_ptr: *u8, nargs: u32, idx: u32, def_v: i64): i64
+        if nargs <= idx then return def_v end
+        local s: *u8 = arg_slot(vm_ptr, nargs, idx)
+        local t: u32 = klua.kahlua_val_tag(s)
+        if t == (klua.KAHLUA_TAG_INT as u32) then
+            return klua.kahlua_val_as_int(s)
+        elseif t == (klua.KAHLUA_TAG_FLOAT as u32) then
+            return krt.rt_f64_to_i64(klua.kahlua_val_as_float(s))
+        end
+        return def_v
+    end
+
+    function ret_nil(vm_ptr: *u8, nargs: u32): i64
+        klua.kahlua_val_set_nil(arg_slot(vm_ptr, nargs, 0))
+        return 1
+    end
+
+    function ret_bool(vm_ptr: *u8, nargs: u32, ok: bool): i64
+        local b: u32 = 0
+        if ok then b = 1 end
+        klua.kahlua_val_set_bool(arg_slot(vm_ptr, nargs, 0), b)
+        return 1
+    end
+
+    function ret_int(vm_ptr: *u8, nargs: u32, v: i64): i64
+        klua.kahlua_val_set_int(arg_slot(vm_ptr, nargs, 0), v)
+        return 1
+    end
+
+    function ret_str(vm_ptr: *u8, nargs: u32, p: *const u8, l: u64): i64
+        local dst: *u8 = arg_slot(vm_ptr, nargs, 0)
+        if (p as u64) == 0 then
+            klua.kahlua_val_set_nil(dst)
+            return 1
+        end
+        if not klua.kahlua_val_set_str(vm_ptr, dst, p, l) then
+            klua.kahlua_val_set_nil(dst)
+        end
+        return 1
+    end
+
+    function parse_event_name(s: *const u8, len: u64): u8
+        if str_eq_ci(s, len, "buffer_open", 11) then return EV_BUFFER_OPEN end
+        if str_eq_ci(s, len, "buffer_save", 11) then return EV_BUFFER_SAVE end
+        if str_eq_ci(s, len, "buffer_change", 13) then return EV_BUFFER_CHANGE end
+        if str_eq_ci(s, len, "theme_change", 12) then return EV_THEME_CHANGE end
+        if str_eq_ci(s, len, "language_change", 15) then return EV_LANG_CHANGE end
+        if str_eq_ci(s, len, "folder_open", 11) then return EV_FOLDER_OPEN end
+        return 0
+    end
+
+    export function clear_pending(h: *PluginHost)
+        h.status_changed = 0
+        h.theme_changed = 0
+        h.lang_changed = 0
+        h.buf_changed = 0
+        h.cursor_changed = 0
+        h.theme_req_idx = -1
+        h.lang_req_id = -1
+    end
+
+    // Initialize Kahlua VM, bind dispatch callback, register natives & install `code` Lua SDK prelude
+    export function init_host(h: *PluginHost, heap_ptr: *u8, heap_bytes: u64, dispatch_fn: u64): bool
+        h.initialized = 0
+        h.last_err = 0
+        h.cmd_count = 0
+        h.hook_count = 0
+        h.status_len = 0
+        h.out_len = 0
+        h.ctx = 0 as *PluginContext
+        clear_pending(h)
+
+        if (heap_ptr as u64) == 0 or heap_bytes < 65536 then return false end
+        local rc: i32 = klua.kahlua_init(&h.vm[0], heap_ptr, heap_bytes)
+        if rc ~= 0 then return false end
+
+        klua.kahlua_set_host_dispatch(&h.vm[0], dispatch_fn)
+
+        klua.kahlua_register_native(&h.vm[0], "__code_version", 14, NAT_VERSION)
+        klua.kahlua_register_native(&h.vm[0], "__code_status", 13, NAT_STATUS)
+        klua.kahlua_register_native(&h.vm[0], "__code_get_theme", 16, NAT_GET_THEME)
+        klua.kahlua_register_native(&h.vm[0], "__code_set_theme", 16, NAT_SET_THEME)
+        klua.kahlua_register_native(&h.vm[0], "__code_list_themes", 18, NAT_LIST_THEMES)
+        klua.kahlua_register_native(&h.vm[0], "__code_on", 9, NAT_ON)
+        klua.kahlua_register_native(&h.vm[0], "__code_reg_cmd", 14, NAT_REG_CMD)
+        klua.kahlua_register_native(&h.vm[0], "__code_reg_theme", 16, NAT_REG_THEME_TOML)
+        klua.kahlua_register_native(&h.vm[0], "__code_reg_grammar", 18, NAT_REG_GRAM_TOML)
+        klua.kahlua_register_native(&h.vm[0], "__code_reg_tm", 13, NAT_REG_TM_JSON)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_text", 15, NAT_BUF_TEXT)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_set_text", 19, NAT_BUF_SET_TEXT)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_insert", 17, NAT_BUF_INSERT)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_line", 15, NAT_BUF_LINE)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_lcnt", 15, NAT_BUF_LINE_COUNT)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_path", 15, NAT_BUF_PATH)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_lang", 15, NAT_BUF_LANG)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_set_lang", 19, NAT_BUF_SET_LANG)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_cursor", 17, NAT_BUF_CURSOR)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_set_cur", 18, NAT_BUF_SET_CURSOR)
+        klua.kahlua_register_native(&h.vm[0], "__code_buf_sel", 14, NAT_BUF_SELECTION)
+
+        local prelude: *const u8 = "__code_cb_n=0;local function __rcb(f) if type(f)=='string' then return f elseif type(f)=='function' then __code_cb_n=__code_cb_n+1;local k='__code_cb_'..tostring(__code_cb_n);_G[k]=f;return k end return nil end;code={version=__code_version,status=__code_status,theme=__code_get_theme,set_theme=__code_set_theme,themes=__code_list_themes,on=function(ev,f) local k=__rcb(f);if k then return __code_on(ev,k) end return false end,register_command=function(id,title,f) local k=__rcb(f);if k then return __code_reg_cmd(id,title,k) end return false end,register_theme_toml=__code_reg_theme,register_grammar_toml=__code_reg_grammar,register_textmate_json=__code_reg_tm,buffer={text=__code_buf_text,set_text=__code_buf_set_text,insert=__code_buf_insert,line=__code_buf_line,line_count=__code_buf_lcnt,path=__code_buf_path,language=__code_buf_lang,set_language=__code_buf_set_lang,cursor=__code_buf_cursor,set_cursor=__code_buf_set_cur,selection=__code_buf_sel}}"
+        local plen: u64 = 0
+        while prelude[plen] ~= 0 do plen += 1 end
+
+        local olen, err = klua.kahlua_eval(&h.vm[0], prelude, plen, PLUGIN_INIT_FUEL, &h.out_buf[0], 255)
+        h.out_len = olen as u32
+        h.last_err = err as u8
+        if err ~= klua.KAHLUA_ERR_OK then return false end
+        h.initialized = 1
+        return true
+    end
+
+    export function eval_plugin(h: *PluginHost, ctx: *PluginContext, src: *const u8, len: u64): i32
+        if h.initialized == 0 or (src as u64) == 0 or len == 0 then return klua.KAHLUA_ERR_RT end
+        h.ctx = ctx
+        local olen, err = klua.kahlua_eval(&h.vm[0], src, len, PLUGIN_INIT_FUEL, &h.out_buf[0], 255)
+        h.out_len = olen as u32
+        h.last_err = err as u8
+        return err
+    end
+
+    export function run_command(h: *PluginHost, ctx: *PluginContext, cmd_idx: u32): i32
+        if h.initialized == 0 or cmd_idx >= h.cmd_count then return klua.KAHLUA_ERR_RT end
+        h.ctx = ctx
+        local c: *const PluginCommand = &h.commands[cmd_idx]
+        local err: i32 = klua.kahlua_call_global(&h.vm[0], &c.fn_name[0], c.fn_len as u64, 0 as *const u8, 0, PLUGIN_HOOK_FUEL)
+        h.last_err = err as u8
+        return err
+    end
+
+    export function emit_event(h: *PluginHost, ctx: *PluginContext, ev_kind: u8)
+        if h.initialized == 0 or h.hook_count == 0 then return end
+        h.ctx = ctx
+        local i: u32 = 0
+        while i < h.hook_count do
+            if h.hooks[i].ev_kind == ev_kind then
+                local err: i32 = klua.kahlua_call_global(&h.vm[0], &h.hooks[i].fn_name[0], h.hooks[i].fn_len as u64, 0 as *const u8, 0, PLUGIN_HOOK_FUEL)
+                h.last_err = err as u8
+            end
+            i += 1
+        end
+    end
+
+    // Portable native dispatch called from code.asm / host test trampoline
+    export function handle_native(h: *PluginHost, vm_ptr: *u8, nat_id: u32, nargs: u32): i64
+        local ctx: *PluginContext = h.ctx
+
+        if nat_id == NAT_VERSION then
+            return ret_str(vm_ptr, nargs, "0.2.0", 5)
+
+        elseif nat_id == NAT_STATUS then
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) ~= 0 and l > 0 then
+                h.status_len = copy_clamped(&h.status_buf[0], 64, p, l) as u32
+                h.status_changed = 1
+            end
+            return ret_nil(vm_ptr, nargs)
+
+        elseif nat_id == NAT_GET_THEME then
+            if (ctx as u64) == 0 or (ctx.theme_reg as u64) == 0 or ctx.active_theme >= ctx.theme_reg.count then
+                return ret_nil(vm_ptr, nargs)
+            end
+            local td: *const themes.ThemeDef = &ctx.theme_reg.items[ctx.active_theme]
+            return ret_str(vm_ptr, nargs, &td.name[0], td.name_len as u64)
+
+        elseif nat_id == NAT_SET_THEME then
+            if (ctx as u64) == 0 or (ctx.theme_reg as u64) == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 or l == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local idx: i32 = themes.find_by_name_or_id(ctx.theme_reg, p, l as u32)
+            if idx < 0 then return ret_bool(vm_ptr, nargs, false) end
+            h.theme_req_idx = idx
+            h.theme_changed = 1
+            ctx.active_theme = idx as u32
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_LIST_THEMES then
+            local nseq: u32 = 0
+            if (ctx as u64) ~= 0 and (ctx.theme_reg as u64) ~= 0 then nseq = ctx.theme_reg.count end
+            local tbl: *u8 = klua.kahlua_table_new(vm_ptr, nseq, 0)
+            if (tbl as u64) == 0 then return ret_nil(vm_ptr, nargs) end
+            local dst: *u8 = arg_slot(vm_ptr, nargs, 0)
+            klua.kahlua_val_set_table(dst, tbl)
+            if (ctx as u64) ~= 0 and (ctx.theme_reg as u64) ~= 0 then
+                klua.kahlua_gc_push_root(vm_ptr, tbl)
+                local v: [16]u8
+                local i: u32 = 0
+                while i < ctx.theme_reg.count do
+                    local td: *const themes.ThemeDef = &ctx.theme_reg.items[i]
+                    if klua.kahlua_val_set_str(vm_ptr, &v[0], &td.name[0], td.name_len as u64) then
+                        klua.kahlua_table_set_int(vm_ptr, tbl, (i + 1) as i64, &v[0])
+                    end
+                    i += 1
+                end
+                klua.kahlua_gc_pop_roots(vm_ptr, 1)
+            end
+            return 1
+
+        elseif nat_id == NAT_ON then
+            local ep, el = get_str_arg(vm_ptr, nargs, 0)
+            local fp, fl = get_str_arg(vm_ptr, nargs, 1)
+            local evk: u8 = parse_event_name(ep, el)
+            if evk == 0 or (fp as u64) == 0 or fl == 0 or h.hook_count >= MAX_HOOKS then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local hk: *PluginHook = &h.hooks[h.hook_count]
+            hk.ev_kind = evk
+            hk.fn_len = copy_clamped(&hk.fn_name[0], 48, fp, fl)
+            hk._pad = 0
+            h.hook_count += 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_REG_CMD then
+            local ip, il = get_str_arg(vm_ptr, nargs, 0)
+            local tp, tl = get_str_arg(vm_ptr, nargs, 1)
+            local fp, fl = get_str_arg(vm_ptr, nargs, 2)
+            if (ip as u64) == 0 or il == 0 or (tp as u64) == 0 or tl == 0 or (fp as u64) == 0 or fl == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            // Upsert by command id
+            local target: i32 = -1
+            local i: u32 = 0
+            while i < h.cmd_count do
+                if str_eq_ci(&h.commands[i].id[0], h.commands[i].id_len as u64, ip, il) then
+                    target = i as i32; break
+                end
+                i += 1
+            end
+            if target < 0 then
+                if h.cmd_count >= MAX_COMMANDS then return ret_bool(vm_ptr, nargs, false) end
+                target = h.cmd_count as i32
+                h.cmd_count += 1
+            end
+            local c: *PluginCommand = &h.commands[target as u32]
+            c.id_len = copy_clamped(&c.id[0], 32, ip, il)
+            c.title_len = copy_clamped(&c.title[0], 48, tp, tl)
+            c.fn_len = copy_clamped(&c.fn_name[0], 48, fp, fl)
+            c._pad = 0
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_REG_THEME_TOML then
+            if (ctx as u64) == 0 or (ctx.theme_reg as u64) == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 or l == 0 then return ret_bool(vm_ptr, nargs, false) end
+            return ret_bool(vm_ptr, nargs, themes.load_toml(ctx.theme_reg, p, l) >= 0)
+
+        elseif nat_id == NAT_REG_GRAM_TOML then
+            if (ctx as u64) == 0 or (ctx.gram_reg as u64) == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 or l == 0 then return ret_bool(vm_ptr, nargs, false) end
+            return ret_bool(vm_ptr, nargs, grammar.load_ruby_toml(ctx.gram_reg, p, l) >= 0)
+
+        elseif nat_id == NAT_REG_TM_JSON then
+            if (ctx as u64) == 0 or (ctx.gram_reg as u64) == 0 or (ctx.json_scratch as u64) == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 or l == 0 then return ret_bool(vm_ptr, nargs, false) end
+            return ret_bool(vm_ptr, nargs, grammar.load_textmate_json(ctx.gram_reg, p, l, ctx.json_scratch, ctx.json_cap) >= 0)
+
+        elseif nat_id == NAT_BUF_TEXT then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or (ctx.buf_ptr as u64) == 0 then return ret_nil(vm_ptr, nargs) end
+            return ret_str(vm_ptr, nargs, ctx.buf_ptr, ctx.buf_len_ptr[0] as u64)
+
+        elseif nat_id == NAT_BUF_SET_TEXT then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or ctx.buf_ro ~= 0 or (ctx.buf_ptr as u64) == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local n: u32 = l as u32
+            if n >= ctx.buf_cap then n = ctx.buf_cap - 1 end
+            local i: u32 = 0
+            while i < n do ctx.buf_ptr[i] = p[i]; i += 1 end
+            ctx.buf_len_ptr[0] = n
+            h.buf_changed = 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_BUF_INSERT then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or ctx.buf_ro ~= 0 or (ctx.buf_ptr as u64) == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 or l == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local cur_len: u32 = ctx.buf_len_ptr[0]
+            local ins_n: u32 = l as u32
+            if cur_len + ins_n >= ctx.buf_cap then return ret_bool(vm_ptr, nargs, false) end
+            local pos: u32 = ctx.buf_cursor_pos
+            if pos > cur_len then pos = cur_len end
+            local k: u32 = cur_len
+            while k > pos do
+                k -= 1
+                ctx.buf_ptr[k + ins_n] = ctx.buf_ptr[k]
+            end
+            local j: u32 = 0
+            while j < ins_n do ctx.buf_ptr[pos + j] = p[j]; j += 1 end
+            ctx.buf_len_ptr[0] = cur_len + ins_n
+            ctx.buf_cursor_pos = pos + ins_n
+            h.buf_changed = 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_BUF_LINE then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or (ctx.buf_ptr as u64) == 0 then return ret_nil(vm_ptr, nargs) end
+            local ln1: i64 = get_int_arg(vm_ptr, nargs, 0, 1)
+            if ln1 < 1 or (ln1 as u32) > ctx.buf_line_count then return ret_nil(vm_ptr, nargs) end
+            local ln: u32 = (ln1 - 1) as u32
+            local ls: u32 = ctx.buf_line_starts[ln]
+            local le: u32 = ctx.buf_len_ptr[0]
+            if ln + 1 < ctx.buf_line_count then
+                local ns: u32 = ctx.buf_line_starts[ln + 1]
+                if ns > 0 and ctx.buf_ptr[ns - 1] == 10 then le = ns - 1 else le = ns end
+            end
+            if le > ls and ctx.buf_ptr[le - 1] == 13 then le -= 1 end
+            return ret_str(vm_ptr, nargs, &ctx.buf_ptr[ls], (le - ls) as u64)
+
+        elseif nat_id == NAT_BUF_LINE_COUNT then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 then return ret_int(vm_ptr, nargs, 0) end
+            return ret_int(vm_ptr, nargs, ctx.buf_line_count as i64)
+
+        elseif nat_id == NAT_BUF_PATH then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 then return ret_nil(vm_ptr, nargs) end
+            return ret_str(vm_ptr, nargs, ctx.buf_path, ctx.buf_path_len as u64)
+
+        elseif nat_id == NAT_BUF_LANG then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or (ctx.gram_reg as u64) == 0 or ctx.buf_lang >= ctx.gram_reg.count then
+                return ret_str(vm_ptr, nargs, "plain", 5)
+            end
+            local g: *const grammar.GrammarDef = &ctx.gram_reg.grams[ctx.buf_lang]
+            return ret_str(vm_ptr, nargs, &g.id[0], g.id_len as u64)
+
+        elseif nat_id == NAT_BUF_SET_LANG then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or (ctx.gram_reg as u64) == 0 then
+                return ret_bool(vm_ptr, nargs, false)
+            end
+            local p, l = get_str_arg(vm_ptr, nargs, 0)
+            if (p as u64) == 0 or l == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local gid: i32 = grammar.find_by_id(ctx.gram_reg, p, l as u32)
+            if gid < 0 then return ret_bool(vm_ptr, nargs, false) end
+            h.lang_req_id = gid
+            h.lang_changed = 1
+            ctx.buf_lang = gid as u32
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_BUF_CURSOR then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 then
+                klua.kahlua_val_set_int(arg_slot(vm_ptr, nargs, 0), 1)
+                klua.kahlua_val_set_int(arg_slot(vm_ptr, nargs, 1), 1)
+                return 2
+            end
+            klua.kahlua_val_set_int(arg_slot(vm_ptr, nargs, 0), (ctx.buf_cursor_ln + 1) as i64)
+            klua.kahlua_val_set_int(arg_slot(vm_ptr, nargs, 1), (ctx.buf_cursor_col + 1) as i64)
+            return 2
+
+        elseif nat_id == NAT_BUF_SET_CURSOR then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 then return ret_bool(vm_ptr, nargs, false) end
+            local ln: i64 = get_int_arg(vm_ptr, nargs, 0, 1)
+            local col: i64 = get_int_arg(vm_ptr, nargs, 1, 1)
+            if ln < 1 then ln = 1 end
+            if col < 1 then col = 1 end
+            h.req_line = ln as u32
+            h.req_col = col as u32
+            h.cursor_changed = 1
+            return ret_bool(vm_ptr, nargs, true)
+
+        elseif nat_id == NAT_BUF_SELECTION then
+            if (ctx as u64) == 0 or ctx.has_tab == 0 or (ctx.buf_ptr as u64) == 0 or ctx.buf_sel_end <= ctx.buf_sel_start then
+                return ret_str(vm_ptr, nargs, "", 0)
+            end
+            return ret_str(vm_ptr, nargs, &ctx.buf_ptr[ctx.buf_sel_start], (ctx.buf_sel_end - ctx.buf_sel_start) as u64)
+        end
+
+        return ret_nil(vm_ptr, nargs)
+    end
+
+end

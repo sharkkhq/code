@@ -1,0 +1,68 @@
+grammar = 1
+id = "c"
+name = "C / C++"
+extensions = [".c", ".h", ".cpp", ".hpp", ".cc"]
+case_sensitive = true
+
+[comments]
+line = ["//"]
+block_open = ["/*"]
+block_close = ["*/"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = false
+suffixes = true
+
+[words]
+keyword = [
+    "alignas", "alignof", "asm", "auto", "break", "case", "catch",
+    "class", "concept", "const", "consteval", "constexpr", "constinit",
+    "const_cast", "continue", "co_await", "co_return", "co_yield",
+    "decltype", "default", "delete", "do", "dynamic_cast", "else",
+    "enum", "explicit", "export", "extern", "final", "for", "friend",
+    "goto", "if", "inline", "mutable", "namespace", "new", "noexcept",
+    "operator", "override", "private", "protected", "public",
+    "register", "reinterpret_cast", "requires", "restrict", "return",
+    "sizeof", "static", "static_assert", "static_cast", "struct",
+    "switch", "template", "this", "thread_local", "throw", "try",
+    "typedef", "typeid", "typename", "union", "using", "virtual",
+    "volatile", "while",
+]
+type = [
+    "void", "bool", "char", "char8_t", "char16_t", "char32_t",
+    "wchar_t", "short", "int", "long", "signed", "unsigned",
+    "float", "double", "size_t", "ssize_t", "ptrdiff_t",
+    "intptr_t", "uintptr_t",
+    "int8_t", "int16_t", "int32_t", "int64_t",
+    "uint8_t", "uint16_t", "uint32_t", "uint64_t",
+    "FILE", "string", "vector", "map", "unordered_map", "set",
+    "unique_ptr", "shared_ptr", "optional", "variant", "span",
+]
+constant = [
+    "true", "false", "NULL", "nullptr", "EOF",
+]
+
+[[rules]]
+match = "#[ \\t]*[A-Za-z_][A-Za-z0-9_]*"
+token = "property"

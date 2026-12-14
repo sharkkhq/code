@@ -1,0 +1,1959 @@
+// user/apps/code/grammar.hydro — Unified Language Grammar Engine
+// Supports BOTH:
+//   1. Ruby Grammar Format (`grammar = 1` TOML via std/toml.asm) — clean, declarative, human-readable
+//   2. TextMate Grammars (`.tmLanguage.json` via std/json.asm) — repository #include resolution & scope mapping
+// Includes a bounded, zero-recursion, ReDoS-proof bytecode regex engine and O(1) hashed keyword lookup,
+// plus per-line multi-line state tracking (block comments, multi-line strings, begin/end spans).
+
+import "std/toml.asm" as toml
+import "std/json.asm" as json
+import "user/apps/code/themes.hydro" as themes
+
+// Semantic token roles (map 1:1 to ThemeColors)
+export const TOK_NORMAL: u8   = 0
+export const TOK_COMMENT: u8  = 1
+export const TOK_STRING: u8   = 2
+export const TOK_KEYWORD: u8  = 3
+export const TOK_NUMBER: u8   = 4
+export const TOK_TYPE: u8     = 5
+export const TOK_FUNCTION: u8 = 6
+export const TOK_OPERATOR: u8 = 7
+export const TOK_TAG: u8      = 8
+export const TOK_PROPERTY: u8 = 9
+export const TOK_ERROR: u8    = 10
+
+export const MAX_GRAMMARS: u32     = 64
+export const MAX_LINE_SPANS: u32   = 256
+const MAX_WORDS: u32               = 4096
+const WORD_POOL_CAP: u32           = 49152
+const MAX_RULES: u32               = 1024
+const BC_POOL_CAP: u32             = 49152
+const EXT_POOL_CAP: u32            = 4096
+const MAX_EXT_ENTRIES: u32         = 256
+const WORD_BUCKETS: u32            = 32
+
+// Regex VM safety caps (ReDoS-proof, zero recursion)
+const MAX_REGEX_STEPS: u32         = 4096
+const MAX_BT_STACK: u32            = 128
+const MAX_TM_INCLUDE_DEPTH: u32    = 12
+const MAX_JSON_TOKENS: u32         = 2048
+
+// Regex bytecode opcodes
+const OP_MATCH: u8      = 0
+const OP_LIT: u8        = 1     // [op, ch]
+const OP_ANY: u8        = 2     // [op] (any byte != '\n')
+const OP_BUILTIN: u8    = 3     // [op, kind: 'd','D','w','W','s','S']
+const OP_BOUNDARY: u8   = 4     // [op, neg: 0='\b', 1='\B']
+const OP_BOL: u8        = 5     // [op] ('^')
+const OP_EOL: u8        = 6     // [op] ('$')
+const OP_CLASS: u8      = 7     // [op, flags(bit0=neg), count, items...(3 bytes each: kind, lo, hi)]
+const OP_JMP: u8        = 8     // [op, off_lo, off_hi] (signed i16 rel to next pc)
+const OP_SPLIT: u8      = 9     // [op, off_lo, off_hi] (push pc+off, continue at next pc)
+const OP_SET_CI: u8     = 10    // [op, ci_flag]
+const OP_LOOKAHEAD: u8  = 11    // [op, neg(0=pos,1=neg), len_lo, len_hi, sub_bc...]
+
+const CLS_LIT: u8       = 0
+const CLS_RANGE: u8     = 1
+const CLS_BUILTIN: u8   = 2
+
+const RULE_MATCH: u8    = 1
+const RULE_SPAN: u8     = 2
+
+// Multi-line line states (u8)
+export const STATE_NORMAL: u8  = 0
+const STATE_BLK_BASE: u8       = 1   // 1..2   -> block_comment[0..1]
+const STATE_STR_BASE: u8       = 3   // 3..8   -> strings[0..5]
+const STATE_SPAN_BASE: u8      = 9   // 9..136 -> rule index (state - 9)
+
+export struct TokenSpan
+    start: u16
+    len:   u16
+    tok:   u8
+    _pad:  u8
+end
+
+export struct TokenizeInput
+    lang_id:  u32
+    line_len: u32
+    state_in: u8
+    _pad0:    u8
+    _pad1:    u16
+    out_cap:  u32
+    line:     *const u8
+    out:      *TokenSpan
+end
+
+export struct LineStateInput
+    lang_id:     u32
+    text_len:    u32
+    line_count:  u32
+    _pad0:       u32
+    text_buf:    *const u8
+    line_starts: *const u32
+    out_states:  *u8
+end
+
+struct RuleInput
+    kind:      u8
+    tok:       u8
+    multiline: u8
+    escape_ch: u8
+    len1:      u32
+    len2:      u32
+    _pad0:     u32
+    pat1:      *const u8
+    pat2:      *const u8
+end
+
+struct StringRule
+    open_len:  u8
+    close_len: u8
+    escape_ch: u8
+    multiline: u8
+    open:      [8]u8
+    close:     [8]u8
+end
+
+struct WordEntry
+    off:  u32
+    len:  u8
+    tok:  u8
+    next: u16   // 0xFFFF = end of chain
+end
+
+struct ExtEntry
+    gram_id:  u8
+    is_exact: u8    // 0 = suffix extension (".rs"), 1 = exact basename ("Makefile")
+    len:      u8
+    _pad:     u8
+    off:      u16
+    _pad2:    u16
+end
+
+struct PatternRule
+    kind:      u8   // RULE_MATCH or RULE_SPAN
+    tok:       u8   // TOK_*
+    multiline: u8
+    escape_ch: u8
+    bc1_off:   u32  // match or begin bytecode offset
+    bc1_len:   u16
+    bc2_len:   u16  // end bytecode len (for RULE_SPAN)
+    bc2_off:   u32  // end bytecode offset (for RULE_SPAN)
+end
+
+export struct GrammarDef
+    id_len:        u8
+    name_len:      u8
+    case_sens:     u8
+    call_tok:      u8
+    method_pfx:    u8
+    num_flags:     u8   // bit0=enabled, bit1=hex, bit2=bin, bit3=oct, bit4=float, bit5=under, bit6=suffix
+    line_cmt_cnt:  u8
+    blk_cmt_cnt:   u8
+    str_cnt:       u8
+    ident_ex_len:  u8
+    is_textmate:   u8
+    _pad0:         u8
+    rule_start:    u16
+    rule_count:    u16
+    id:            [24]u8
+    name:          [32]u8
+    ident_extra:   [16]u8
+    line_cmt_len:  [3]u8
+    _pad1:         u8
+    line_cmt:      [24]u8
+    blk_open_len:  [2]u8
+    blk_close_len: [2]u8
+    blk_open:      [16]u8
+    blk_close:     [16]u8
+    strings:       [6]StringRule
+    word_buckets:  [32]u16   // 0xFFFF = empty
+end
+
+export struct GrammarRegistry
+    count:      u32
+    word_count: u32
+    word_used:  u32
+    rule_count: u32
+    bc_used:    u32
+    ext_count:  u32
+    ext_used:   u32
+    _pad:       u32
+    grams:      [64]GrammarDef
+    words:      [4096]WordEntry
+    word_pool:  [49152]u8
+    rules:      [1024]PatternRule
+    bc_pool:    [49152]u8
+    exts:       [256]ExtEntry
+    ext_pool:   [4096]u8
+end
+
+// Regex compiler state
+struct RxComp
+    src:    *const u8
+    len:    u32
+    pos:    u32
+    out:    *u8
+    cap:    u32
+    used:   u32
+    err:    u8
+    _pad0:  u8
+    _pad1:  u16
+end
+
+struct BtFrame
+    pc:     u32
+    pos:    u32
+    ci:     u8
+    _pad0:  u8
+    _pad1:  u16
+end
+
+region text
+
+    // ========================================================================
+    // Basic Helpers
+    // ========================================================================
+
+    function lower_b(ch: u8): u8
+        if ch >= ('A' as u8) and ch <= ('Z' as u8) then return ch + 32 end
+        return ch
+    end
+
+    function str_eq(a: *const u8, alen: u64, b: *const u8, blen: u64): bool
+        if alen ~= blen then return false end
+        local i: u64 = 0
+        while i < alen do
+            if a[i] ~= b[i] then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function str_eq_ci(a: *const u8, alen: u64, b: *const u8, blen: u64): bool
+        if alen ~= blen then return false end
+        local i: u64 = 0
+        while i < alen do
+            if lower_b(a[i]) ~= lower_b(b[i]) then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function starts_with_ci(s: *const u8, slen: u64, pfx: *const u8, plen: u64): bool
+        if slen < plen then return false end
+        local i: u64 = 0
+        while i < plen do
+            if lower_b(s[i]) ~= lower_b(pfx[i]) then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function copy_clamped(dst: *u8, cap: u32, src: *const u8, slen: u64): u8
+        local n: u64 = slen
+        if n > ((cap - 1) as u64) then n = (cap - 1) as u64 end
+        local i: u64 = 0
+        while i < n do
+            dst[i] = src[i]
+            i += 1
+        end
+        dst[n] = 0
+        return n as u8
+    end
+
+    function is_alpha(ch: u8): bool
+        return (ch >= ('a' as u8) and ch <= ('z' as u8)) or (ch >= ('A' as u8) and ch <= ('Z' as u8))
+    end
+
+    function is_digit(ch: u8): bool
+        return ch >= ('0' as u8) and ch <= ('9' as u8)
+    end
+
+    function is_hex(ch: u8): bool
+        return is_digit(ch) or (ch >= ('a' as u8) and ch <= ('f' as u8)) or (ch >= ('A' as u8) and ch <= ('F' as u8))
+    end
+
+    function is_word_ch(ch: u8): bool
+        return is_alpha(ch) or is_digit(ch) or ch == ('_' as u8)
+    end
+
+    function is_space_ch(ch: u8): bool
+        return ch == (' ' as u8) or ch == 9 or ch == 10 or ch == 13
+    end
+
+    function parse_tok_role(s: *const u8, len: u64): u8
+        if str_eq_ci(s, len, "comment", 7) then return TOK_COMMENT end
+        if str_eq_ci(s, len, "string", 6) then return TOK_STRING end
+        if str_eq_ci(s, len, "keyword", 7) then return TOK_KEYWORD end
+        if str_eq_ci(s, len, "number", 6) or str_eq_ci(s, len, "constant", 8) then return TOK_NUMBER end
+        if str_eq_ci(s, len, "type", 4) then return TOK_TYPE end
+        if str_eq_ci(s, len, "function", 8) or str_eq_ci(s, len, "ident", 5) or str_eq_ci(s, len, "identifier", 10) then return TOK_FUNCTION end
+        if str_eq_ci(s, len, "operator", 8) then return TOK_OPERATOR end
+        if str_eq_ci(s, len, "tag", 3) then return TOK_TAG end
+        if str_eq_ci(s, len, "property", 8) or str_eq_ci(s, len, "attribute", 9) or str_eq_ci(s, len, "directive", 9) then return TOK_PROPERTY end
+        if str_eq_ci(s, len, "error", 5) then return TOK_ERROR end
+        return TOK_NORMAL
+    end
+
+    // Map a TextMate scope string (e.g. "keyword.control.flow.rust", "string.quoted.double.json") -> TOK_*
+    export function map_textmate_scope(s: *const u8, len: u64): u8
+        if len == 0 then return TOK_NORMAL end
+        if starts_with_ci(s, len, "comment", 7) then return TOK_COMMENT end
+        if starts_with_ci(s, len, "support.type.property-name", 26) then return TOK_PROPERTY end
+        if starts_with_ci(s, len, "string", 6) then return TOK_STRING end
+        if starts_with_ci(s, len, "keyword.operator", 16) then return TOK_OPERATOR end
+        if starts_with_ci(s, len, "keyword", 7) then return TOK_KEYWORD end
+        if starts_with_ci(s, len, "storage.type.function", 21) or starts_with_ci(s, len, "storage.modifier", 16) then return TOK_KEYWORD end
+        if starts_with_ci(s, len, "storage.type", 12) or starts_with_ci(s, len, "storage", 7) then return TOK_TYPE end
+        if starts_with_ci(s, len, "constant", 8) then return TOK_NUMBER end
+        if starts_with_ci(s, len, "entity.name.tag", 15) then return TOK_TAG end
+        if starts_with_ci(s, len, "entity.name.function", 20) or starts_with_ci(s, len, "support.function", 16) or starts_with_ci(s, len, "meta.function-call", 18) then return TOK_FUNCTION end
+        if starts_with_ci(s, len, "entity.name.type", 16) or starts_with_ci(s, len, "entity.name.class", 17) or starts_with_ci(s, len, "entity.name.struct", 18) or starts_with_ci(s, len, "support.type", 12) or starts_with_ci(s, len, "support.class", 13) then return TOK_TYPE end
+        if starts_with_ci(s, len, "entity.other.attribute-name", 27) or starts_with_ci(s, len, "entity.name.section", 19) or starts_with_ci(s, len, "variable.other.property", 23) or starts_with_ci(s, len, "meta.preprocessor", 17) or starts_with_ci(s, len, "markup.heading", 14) then return TOK_PROPERTY end
+        if starts_with_ci(s, len, "markup.inline.raw", 17) or starts_with_ci(s, len, "markup.fenced_code", 18) then return TOK_STRING end
+        if starts_with_ci(s, len, "markup.bold", 11) or starts_with_ci(s, len, "markup.italic", 13) then return TOK_TYPE end
+        if starts_with_ci(s, len, "punctuation.accessor", 20) then return TOK_OPERATOR end
+        if starts_with_ci(s, len, "invalid", 7) then return TOK_ERROR end
+        return TOK_NORMAL
+    end
+
+    export function token_color(tc: *const themes.ThemeColors, tok: u8): u32
+        if tok == TOK_COMMENT then return tc.tok_comment end
+        if tok == TOK_STRING then return tc.tok_string end
+        if tok == TOK_KEYWORD then return tc.tok_keyword end
+        if tok == TOK_NUMBER then return tc.tok_number end
+        if tok == TOK_TYPE then return tc.tok_type end
+        if tok == TOK_FUNCTION then return tc.tok_ident end
+        if tok == TOK_OPERATOR then return tc.tok_operator end
+        if tok == TOK_TAG then return tc.tok_tag end
+        if tok == TOK_PROPERTY then return tc.tok_prop end
+        if tok == TOK_ERROR then return tc.tok_error end
+        return tc.canvas_fg
+    end
+
+    // ========================================================================
+    // Hashed Word Table (O(1) per-grammar keyword lookup)
+    // ========================================================================
+
+    function hash_word(s: *const u8, len: u32, case_sens: u8): u32
+        local h: u32 = 2166136261
+        local i: u32 = 0
+        while i < len do
+            local ch: u8 = s[i]
+            if case_sens == 0 then ch = lower_b(ch) end
+            h ^= ch as u32
+            h *= 16777619
+            i += 1
+        end
+        return h & (WORD_BUCKETS - 1)
+    end
+
+    function add_word(reg: *GrammarRegistry, gram: *GrammarDef, w: *const u8, wlen: u32, tok: u8)
+        if wlen == 0 or wlen > 63 then return end
+        if reg.word_count >= MAX_WORDS or reg.word_used + wlen > WORD_POOL_CAP then return end
+        local b: u32 = hash_word(w, wlen, gram.case_sens)
+        local off: u32 = reg.word_used
+        local i: u32 = 0
+        while i < wlen do
+            reg.word_pool[off + i] = w[i]
+            i += 1
+        end
+        reg.word_used += wlen
+        local idx: u32 = reg.word_count
+        reg.words[idx].off = off
+        reg.words[idx].len = wlen as u8
+        reg.words[idx].tok = tok
+        reg.words[idx].next = gram.word_buckets[b]
+        gram.word_buckets[b] = idx as u16
+        reg.word_count += 1
+    end
+
+    function lookup_word(reg: *const GrammarRegistry, gram: *const GrammarDef, w: *const u8, wlen: u32): u8
+        if wlen == 0 or wlen > 63 then return TOK_NORMAL end
+        local b: u32 = hash_word(w, wlen, gram.case_sens)
+        local cur: u16 = gram.word_buckets[b]
+        while cur ~= 0xFFFF do
+            local e: *const WordEntry = &reg.words[cur as u32]
+            if (e.len as u32) == wlen then
+                local wp: *const u8 = &reg.word_pool[e.off]
+                if gram.case_sens ~= 0 then
+                    if str_eq(wp, wlen as u64, w, wlen as u64) then return e.tok end
+                else
+                    if str_eq_ci(wp, wlen as u64, w, wlen as u64) then return e.tok end
+                end
+            end
+            cur = e.next
+        end
+        return TOK_NORMAL
+    end
+
+    function add_ext(reg: *GrammarRegistry, gram_id: u32, is_exact: u8, s: *const u8, slen: u32)
+        if slen == 0 or slen > 32 then return end
+        if reg.ext_count >= MAX_EXT_ENTRIES or reg.ext_used + slen > EXT_POOL_CAP then return end
+        local off: u32 = reg.ext_used
+        local i: u32 = 0
+        while i < slen do
+            reg.ext_pool[off + i] = lower_b(s[i])
+            i += 1
+        end
+        reg.ext_used += slen
+        local e: *ExtEntry = &reg.exts[reg.ext_count]
+        e.gram_id = gram_id as u8
+        e.is_exact = is_exact
+        e.len = slen as u8
+        e._pad = 0
+        e.off = off as u16
+        e._pad2 = 0
+        reg.ext_count += 1
+    end
+
+    // ========================================================================
+    // Bounded Bytecode Regex Compiler & Iterative VM (ReDoS-Proof)
+    // ========================================================================
+
+    function rx_emit(c: *RxComp, b: u8)
+        if c.err ~= 0 then return end
+        if c.used >= c.cap then c.err = 1; return end
+        c.out[c.used] = b
+        c.used += 1
+    end
+
+    function rx_patch_i16(c: *RxComp, at: u32, val: i32)
+        if c.err ~= 0 or at + 2 > c.used then return end
+        c.out[at] = (val & 0xFF) as u8
+        c.out[at + 1] = ((val >> 8) & 0xFF) as u8
+    end
+
+    function rx_read_i16(bc: *const u8, at: u32): i32
+        local lo: u32 = bc[at] as u32
+        local hi: u32 = bc[at + 1] as u32
+        local v: u32 = lo | (hi << 8)
+        if (v & 0x8000) ~= 0 then
+            return (v | 0xFFFF0000) as i32
+        end
+        return v as i32
+    end
+
+    function rx_parse_escape(c: *RxComp, out_kind: *u8, out_val: *u8): bool
+        if c.pos >= c.len then c.err = 1; return false end
+        local ch: u8 = c.src[c.pos]
+        c.pos += 1
+        if ch == ('d' as u8) or ch == ('D' as u8) or ch == ('w' as u8) or ch == ('W' as u8) or ch == ('s' as u8) or ch == ('S' as u8) then
+            out_kind[0] = 2 // builtin
+            out_val[0] = ch
+            return true
+        elseif ch == ('b' as u8) or ch == ('B' as u8) then
+            out_kind[0] = 3 // boundary
+            out_val[0] = ch
+            return true
+        elseif ch == ('n' as u8) then out_kind[0] = 1; out_val[0] = 10; return true
+        elseif ch == ('r' as u8) then out_kind[0] = 1; out_val[0] = 13; return true
+        elseif ch == ('t' as u8) then out_kind[0] = 1; out_val[0] = 9; return true
+        else
+            out_kind[0] = 1 // literal
+            out_val[0] = ch
+            return true
+        end
+    end
+
+    function rx_compile_class(c: *RxComp)
+        // c.pos is right after '['
+        local neg: u8 = 0
+        if c.pos < c.len and c.src[c.pos] == ('^' as u8) then
+            neg = 1
+            c.pos += 1
+        end
+        rx_emit(c, OP_CLASS)
+        rx_emit(c, neg)
+        local cnt_at: u32 = c.used
+        rx_emit(c, 0)
+        local cnt: u32 = 0
+        local first: bool = true
+        while c.pos < c.len and c.err == 0 do
+            local ch: u8 = c.src[c.pos]
+            if ch == (']' as u8) and not first then
+                c.pos += 1
+                if cnt_at < c.cap then c.out[cnt_at] = cnt as u8 end
+                return
+            end
+            first = false
+            local ek: u8 = 1
+            local ev: u8 = ch
+            if ch == ('\\' as u8) then
+                c.pos += 1
+                rx_parse_escape(c, &ek, &ev)
+            else
+                c.pos += 1
+            end
+            if ek == 2 then
+                if cnt < 80 then
+                    rx_emit(c, CLS_BUILTIN); rx_emit(c, ev); rx_emit(c, 0)
+                    cnt += 1
+                end
+            else
+                // Check for range lo-hi
+                if c.pos + 1 < c.len and c.src[c.pos] == ('-' as u8) and c.src[c.pos + 1] ~= (']' as u8) then
+                    c.pos += 1
+                    local hi: u8 = c.src[c.pos]
+                    if hi == ('\\' as u8) then
+                        c.pos += 1
+                        local hk: u8 = 0
+                        rx_parse_escape(c, &hk, &hi)
+                    else
+                        c.pos += 1
+                    end
+                    if cnt < 80 then
+                        rx_emit(c, CLS_RANGE); rx_emit(c, ev); rx_emit(c, hi)
+                        cnt += 1
+                    end
+                else
+                    if cnt < 80 then
+                        rx_emit(c, CLS_LIT); rx_emit(c, ev); rx_emit(c, 0)
+                        cnt += 1
+                    end
+                end
+            end
+        end
+        c.err = 1 // unclosed '['
+    end
+
+    // Forward-style bounded recursion (depth <= 12) for groups & alternation
+    function rx_compile_alt(c: *RxComp, depth: u32)
+        if depth > 12 or c.err ~= 0 then c.err = 1; return end
+        local branch_jmps: [16]u32
+        local njmps: u32 = 0
+
+        while c.err == 0 do
+            // Peek ahead to see if there is another '|' at this paren depth
+            local has_more: bool = false
+            local scan: u32 = c.pos
+            local pd: u32 = 0
+            local in_cls: bool = false
+            while scan < c.len do
+                local sc: u8 = c.src[scan]
+                if sc == ('\\' as u8) and scan + 1 < c.len then
+                    scan += 2; continue
+                elseif in_cls then
+                    if sc == (']' as u8) then in_cls = false end
+                elseif sc == ('[' as u8) then
+                    in_cls = true
+                elseif sc == ('(' as u8) then
+                    pd += 1
+                elseif sc == (')' as u8) then
+                    if pd == 0 then break end
+                    pd -= 1
+                elseif sc == ('|' as u8) and pd == 0 then
+                    has_more = true
+                    break
+                end
+                scan += 1
+            end
+
+            local split_at: u32 = 0
+            if has_more then
+                rx_emit(c, OP_SPLIT)
+                split_at = c.used
+                rx_emit(c, 0); rx_emit(c, 0)
+            end
+
+            rx_compile_seq(c, depth)
+
+            if has_more then
+                if c.pos < c.len and c.src[c.pos] == ('|' as u8) then
+                    c.pos += 1
+                end
+                rx_emit(c, OP_JMP)
+                if njmps < 16 then
+                    branch_jmps[njmps] = c.used
+                    njmps += 1
+                end
+                rx_emit(c, 0); rx_emit(c, 0)
+                // Patch split to jump right here (start of next branch)
+                local target_off: i32 = (c.used as i32) - ((split_at + 2) as i32)
+                rx_patch_i16(c, split_at, target_off)
+            else
+                break
+            end
+        end
+
+        local end_pc: u32 = c.used
+        local k: u32 = 0
+        while k < njmps do
+            local jat: u32 = branch_jmps[k]
+            rx_patch_i16(c, jat, (end_pc as i32) - ((jat + 2) as i32))
+            k += 1
+        end
+    end
+
+    function rx_compile_seq(c: *RxComp, depth: u32)
+        if depth > 12 or c.err ~= 0 then c.err = 1; return end
+        while c.pos < c.len and c.err == 0 do
+            local ch: u8 = c.src[c.pos]
+            if ch == (')' as u8) or ch == ('|' as u8) then break end
+
+            // Record start of atom in bytecode so quantifiers can wrap it!
+            local atom_start: u32 = c.used
+            local can_quant: bool = true
+
+            if ch == ('^' as u8) then
+                c.pos += 1
+                rx_emit(c, OP_BOL)
+                can_quant = false
+            elseif ch == ('$' as u8) then
+                c.pos += 1
+                rx_emit(c, OP_EOL)
+                can_quant = false
+            elseif ch == ('.' as u8) then
+                c.pos += 1
+                rx_emit(c, OP_ANY)
+            elseif ch == ('[' as u8) then
+                c.pos += 1
+                rx_compile_class(c)
+            elseif ch == ('\\' as u8) then
+                c.pos += 1
+                local ek: u8 = 0
+                local ev: u8 = 0
+                rx_parse_escape(c, &ek, &ev)
+                if ek == 1 then
+                    rx_emit(c, OP_LIT); rx_emit(c, ev)
+                elseif ek == 2 then
+                    rx_emit(c, OP_BUILTIN); rx_emit(c, ev)
+                elseif ek == 3 then
+                    rx_emit(c, OP_BOUNDARY)
+                    if ev == ('B' as u8) then rx_emit(c, 1) else rx_emit(c, 0) end
+                    can_quant = false
+                end
+            elseif ch == ('(' as u8) then
+                c.pos += 1
+                if c.pos < c.len and c.src[c.pos] == ('?' as u8) then
+                    c.pos += 1
+                    if c.pos < c.len and c.src[c.pos] == (':' as u8) then
+                        // Non-capturing group (?:...)
+                        c.pos += 1
+                        rx_compile_alt(c, depth + 1)
+                        if c.pos < c.len and c.src[c.pos] == (')' as u8) then c.pos += 1 else c.err = 1 end
+                    elseif c.pos < c.len and (c.src[c.pos] == ('=' as u8) or c.src[c.pos] == ('!' as u8)) then
+                        // Lookahead (?=...) or (?!...)
+                        local neg_la: u8 = 0
+                        if c.src[c.pos] == ('!' as u8) then neg_la = 1 end
+                        c.pos += 1
+                        rx_emit(c, OP_LOOKAHEAD)
+                        rx_emit(c, neg_la)
+                        local len_at: u32 = c.used
+                        rx_emit(c, 0); rx_emit(c, 0)
+                        local sub_start: u32 = c.used
+                        rx_compile_alt(c, depth + 1)
+                        rx_emit(c, OP_MATCH)
+                        if c.pos < c.len and c.src[c.pos] == (')' as u8) then c.pos += 1 else c.err = 1 end
+                        rx_patch_i16(c, len_at, (c.used - sub_start) as i32)
+                        can_quant = false
+                    elseif c.pos < c.len and (c.src[c.pos] == ('i' as u8) or c.src[c.pos] == ('-' as u8)) then
+                        // Inline case-insensitive flag (?i) or (?-i)
+                        local ci_v: u8 = 1
+                        if c.src[c.pos] == ('-' as u8) then
+                            ci_v = 0
+                            c.pos += 1
+                        end
+                        while c.pos < c.len and c.src[c.pos] ~= (')' as u8) and c.src[c.pos] ~= (':' as u8) do
+                            c.pos += 1
+                        end
+                        rx_emit(c, OP_SET_CI); rx_emit(c, ci_v)
+                        if c.pos < c.len and c.src[c.pos] == (':' as u8) then
+                            c.pos += 1
+                            rx_compile_alt(c, depth + 1)
+                            if c.pos < c.len and c.src[c.pos] == (')' as u8) then c.pos += 1 else c.err = 1 end
+                            rx_emit(c, OP_SET_CI); rx_emit(c, 0)
+                        elseif c.pos < c.len and c.src[c.pos] == (')' as u8) then
+                            c.pos += 1
+                        else
+                            c.err = 1
+                        end
+                        can_quant = false
+                    else
+                        // Unknown (?...) extension -> treat contents as group
+                        rx_compile_alt(c, depth + 1)
+                        if c.pos < c.len and c.src[c.pos] == (')' as u8) then c.pos += 1 else c.err = 1 end
+                    end
+                else
+                    rx_compile_alt(c, depth + 1)
+                    if c.pos < c.len and c.src[c.pos] == (')' as u8) then c.pos += 1 else c.err = 1 end
+                end
+            else
+                c.pos += 1
+                rx_emit(c, OP_LIT); rx_emit(c, ch)
+            end
+
+            // Quantifier suffix: *, +, ?, *?, +?, ??, {n}, {n,m}
+            if can_quant and c.err == 0 and c.pos < c.len then
+                local q: u8 = c.src[c.pos]
+                if q == ('*' as u8) or q == ('+' as u8) or q == ('?' as u8) then
+                    c.pos += 1
+                    local lazy: bool = false
+                    if c.pos < c.len and c.src[c.pos] == ('?' as u8) then
+                        lazy = true
+                        c.pos += 1
+                    end
+                    local atom_len: u32 = c.used - atom_start
+                    if atom_len > 0 then
+                        if q == ('?' as u8) then
+                            // Shift atom right by 3 bytes to insert OP_SPLIT before atom
+                            if c.used + 3 > c.cap then c.err = 1; return end
+                            local k: u32 = c.used
+                            while k > atom_start do
+                                k -= 1
+                                c.out[k + 3] = c.out[k]
+                            end
+                            c.used += 3
+                            c.out[atom_start] = OP_SPLIT
+                            if lazy then
+                                // Lazy: try skip first (swap: JMP to skip? No: emit SPLIT(+3) JMP(+atom) atom)
+                                rx_patch_i16(c, atom_start + 1, atom_len as i32)
+                            else
+                                rx_patch_i16(c, atom_start + 1, atom_len as i32)
+                            end
+                        elseif q == ('+' as u8) then
+                            // atom; SPLIT -(atom_len + 3) [for greedy]
+                            // Note: OP_SPLIT pushes pc+off and continues at next pc!
+                            // So to prefer looping (greedy): emit SPLIT(+3) -> push exit, JMP -(atom+6) -> loop!
+                            // For lazy: emit SPLIT -(atom+3) -> push loop, continue to exit!
+                            if lazy then
+                                rx_emit(c, OP_SPLIT)
+                                local sat: u32 = c.used
+                                rx_emit(c, 0); rx_emit(c, 0)
+                                rx_patch_i16(c, sat, (atom_start as i32) - ((sat + 2) as i32))
+                            else
+                                rx_emit(c, OP_SPLIT)
+                                local sat: u32 = c.used
+                                rx_emit(c, 0); rx_emit(c, 0)
+                                rx_emit(c, OP_JMP)
+                                local jat: u32 = c.used
+                                rx_emit(c, 0); rx_emit(c, 0)
+                                rx_patch_i16(c, sat, 3) // push exit (after JMP)
+                                rx_patch_i16(c, jat, (atom_start as i32) - ((jat + 2) as i32))
+                            end
+                        else
+                            // '*' -> SPLIT(+atom_len+3); atom; JMP -(atom_len+6)
+                            if c.used + 6 > c.cap then c.err = 1; return end
+                            local k: u32 = c.used
+                            while k > atom_start do
+                                k -= 1
+                                c.out[k + 3] = c.out[k]
+                            end
+                            c.used += 3
+                            c.out[atom_start] = OP_SPLIT
+                            rx_patch_i16(c, atom_start + 1, (atom_len + 3) as i32)
+                            rx_emit(c, OP_JMP)
+                            local jat: u32 = c.used
+                            rx_emit(c, 0); rx_emit(c, 0)
+                            rx_patch_i16(c, jat, (atom_start as i32) - ((jat + 2) as i32))
+                        end
+                    end
+                elseif q == ('{' as u8) then
+                    // Counted quantifier {min} or {min,max} (bounded to <= 16 repetitions)
+                    local save_p: u32 = c.pos
+                    c.pos += 1
+                    local qmin: u32 = 0
+                    local has_min: bool = false
+                    while c.pos < c.len and is_digit(c.src[c.pos]) do
+                        qmin = qmin * 10 + ((c.src[c.pos] - ('0' as u8)) as u32)
+                        has_min = true
+                        c.pos += 1
+                    end
+                    local qmax: u32 = qmin
+                    local unbounded: bool = false
+                    if c.pos < c.len and c.src[c.pos] == (',' as u8) then
+                        c.pos += 1
+                        if c.pos < c.len and c.src[c.pos] == ('}' as u8) then
+                            unbounded = true
+                        else
+                            qmax = 0
+                            while c.pos < c.len and is_digit(c.src[c.pos]) do
+                                qmax = qmax * 10 + ((c.src[c.pos] - ('0' as u8)) as u32)
+                                c.pos += 1
+                            end
+                        end
+                    end
+                    if has_min and c.pos < c.len and c.src[c.pos] == ('}' as u8) then
+                        c.pos += 1
+                        if qmin > 16 then qmin = 16 end
+                        if qmax > 16 then qmax = 16 end
+                        if qmax < qmin then qmax = qmin end
+                        local atom_len: u32 = c.used - atom_start
+                        if atom_len > 0 then
+                            if qmin == 0 then
+                                // Make first copy optional
+                                if c.used + 3 > c.cap then c.err = 1; return end
+                                local k: u32 = c.used
+                                while k > atom_start do k -= 1; c.out[k + 3] = c.out[k] end
+                                c.used += 3
+                                c.out[atom_start] = OP_SPLIT
+                                rx_patch_i16(c, atom_start + 1, atom_len as i32)
+                                atom_start += 3
+                                local r: u32 = 1
+                                while r < qmax and c.err == 0 do
+                                    rx_emit(c, OP_SPLIT)
+                                    local sat: u32 = c.used
+                                    rx_emit(c, 0); rx_emit(c, 0)
+                                    rx_patch_i16(c, sat, atom_len as i32)
+                                    local b: u32 = 0
+                                    while b < atom_len do rx_emit(c, c.out[atom_start + b]); b += 1 end
+                                    r += 1
+                                end
+                            else
+                                // Emit (qmin - 1) required copies
+                                local r: u32 = 1
+                                while r < qmin and c.err == 0 do
+                                    local b: u32 = 0
+                                    while b < atom_len do rx_emit(c, c.out[atom_start + b]); b += 1 end
+                                    r += 1
+                                end
+                                // Emit (qmax - qmin) optional copies
+                                while r < qmax and c.err == 0 do
+                                    rx_emit(c, OP_SPLIT)
+                                    local sat: u32 = c.used
+                                    rx_emit(c, 0); rx_emit(c, 0)
+                                    rx_patch_i16(c, sat, atom_len as i32)
+                                    local b: u32 = 0
+                                    while b < atom_len do rx_emit(c, c.out[atom_start + b]); b += 1 end
+                                    r += 1
+                                end
+                            end
+                            if unbounded and c.err == 0 then
+                                // Add '*' loop of atom
+                                local lp: u32 = c.used
+                                rx_emit(c, OP_SPLIT)
+                                local sat: u32 = c.used
+                                rx_emit(c, 0); rx_emit(c, 0)
+                                rx_patch_i16(c, sat, (atom_len + 3) as i32)
+                                local b: u32 = 0
+                                while b < atom_len do rx_emit(c, c.out[atom_start + b]); b += 1 end
+                                rx_emit(c, OP_JMP)
+                                local jat: u32 = c.used
+                                rx_emit(c, 0); rx_emit(c, 0)
+                                rx_patch_i16(c, jat, (lp as i32) - ((jat + 2) as i32))
+                            end
+                        end
+                    else
+                        c.pos = save_p
+                    end
+                end
+            end
+        end
+    end
+
+    export function compile_regex(src: *const u8, len: u32, out_bc: *u8, cap: u32): i32
+        if len == 0 or cap < 8 then return -1 end
+        local c: RxComp
+        c.src = src
+        c.len = len
+        c.pos = 0
+        c.out = out_bc
+        c.cap = cap
+        c.used = 0
+        c.err = 0
+        c._pad0 = 0
+        c._pad1 = 0
+        rx_compile_alt(&c, 0)
+        rx_emit(&c, OP_MATCH)
+        if c.err ~= 0 then return -1 end
+        return c.used as i32
+    end
+
+    function match_builtin(kind: u8, ch: u8): bool
+        if kind == ('d' as u8) then return is_digit(ch) end
+        if kind == ('D' as u8) then return not is_digit(ch) end
+        if kind == ('w' as u8) then return is_word_ch(ch) end
+        if kind == ('W' as u8) then return not is_word_ch(ch) end
+        if kind == ('s' as u8) then return is_space_ch(ch) end
+        if kind == ('S' as u8) then return not is_space_ch(ch) end
+        return false
+    end
+
+    // Execute compiled regex bytecode anchored at `start_pos` in `line[0..line_len)`.
+    // Returns end offset (>= start_pos) on match, or -1 on no match / step limit exceeded.
+    export function regex_exec_at(bc: *const u8, bc_len: u32, line: *const u8, line_len: u32, start_pos: u32, default_ci: u8): i32
+        local bt: [128]BtFrame
+        local sp: u32 = 0
+        local pc: u32 = 0
+        local pos: u32 = start_pos
+        local ci: u8 = default_ci
+        local steps: u32 = 0
+
+        while steps < MAX_REGEX_STEPS do
+            steps += 1
+            if pc >= bc_len then
+                if sp == 0 then return -1 end
+                sp -= 1
+                pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                continue
+            end
+            local op: u8 = bc[pc]
+            if op == OP_MATCH then
+                return pos as i32
+            elseif op == OP_LIT then
+                if pc + 1 >= bc_len then return -1 end
+                local want: u8 = bc[pc + 1]
+                local ok: bool = false
+                if pos < line_len then
+                    local got: u8 = line[pos]
+                    if ci ~= 0 then ok = (lower_b(got) == lower_b(want)) else ok = (got == want) end
+                end
+                if ok then
+                    pos += 1; pc += 2
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_ANY then
+                if pos < line_len and line[pos] ~= 10 and line[pos] ~= 13 then
+                    pos += 1; pc += 1
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_BUILTIN then
+                if pc + 1 >= bc_len then return -1 end
+                if pos < line_len and match_builtin(bc[pc + 1], line[pos]) then
+                    pos += 1; pc += 2
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_BOUNDARY then
+                if pc + 1 >= bc_len then return -1 end
+                local neg: u8 = bc[pc + 1]
+                local prev_w: bool = (pos > 0 and is_word_ch(line[pos - 1]))
+                local cur_w: bool = (pos < line_len and is_word_ch(line[pos]))
+                local is_b: bool = (prev_w ~= cur_w)
+                local ok: bool = is_b
+                if neg ~= 0 then ok = not is_b end
+                if ok then
+                    pc += 2
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_BOL then
+                if pos == 0 then
+                    pc += 1
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_EOL then
+                if pos == line_len then
+                    pc += 1
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_CLASS then
+                if pc + 3 > bc_len then return -1 end
+                local neg: u8 = bc[pc + 1]
+                local cnt: u32 = bc[pc + 2] as u32
+                local next_pc: u32 = pc + 3 + (cnt * 3)
+                if next_pc > bc_len then return -1 end
+                local hit: bool = false
+                if pos < line_len then
+                    local ch: u8 = line[pos]
+                    local lch: u8 = lower_b(ch)
+                    local k: u32 = 0
+                    while k < cnt do
+                        local base: u32 = pc + 3 + (k * 3)
+                        local ck: u8 = bc[base]
+                        local lo: u8 = bc[base + 1]
+                        local hi: u8 = bc[base + 2]
+                        if ck == CLS_LIT then
+                            if ci ~= 0 then
+                                if lch == lower_b(lo) then hit = true; break end
+                            elseif ch == lo then hit = true; break end
+                        elseif ck == CLS_RANGE then
+                            if ci ~= 0 then
+                                if lch >= lower_b(lo) and lch <= lower_b(hi) then hit = true; break end
+                            elseif ch >= lo and ch <= hi then hit = true; break end
+                        elseif ck == CLS_BUILTIN then
+                            if match_builtin(lo, ch) then hit = true; break end
+                        end
+                        k += 1
+                    end
+                    if neg ~= 0 then hit = not hit end
+                end
+                if hit then
+                    pos += 1; pc = next_pc
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            elseif op == OP_JMP then
+                if pc + 3 > bc_len then return -1 end
+                local off: i32 = rx_read_i16(bc, pc + 1)
+                local np: i32 = ((pc + 3) as i32) + off
+                if np < 0 or (np as u32) >= bc_len then return -1 end
+                pc = np as u32
+            elseif op == OP_SPLIT then
+                if pc + 3 > bc_len then return -1 end
+                local off: i32 = rx_read_i16(bc, pc + 1)
+                local alt_pc: i32 = ((pc + 3) as i32) + off
+                if alt_pc >= 0 and (alt_pc as u32) < bc_len and sp < MAX_BT_STACK then
+                    bt[sp].pc = alt_pc as u32
+                    bt[sp].pos = pos
+                    bt[sp].ci = ci
+                    bt[sp]._pad0 = 0
+                    bt[sp]._pad1 = 0
+                    sp += 1
+                end
+                pc += 3
+            elseif op == OP_SET_CI then
+                if pc + 2 > bc_len then return -1 end
+                ci = bc[pc + 1]
+                pc += 2
+            elseif op == OP_LOOKAHEAD then
+                if pc + 4 > bc_len then return -1 end
+                local neg_la: u8 = bc[pc + 1]
+                local sub_len: u32 = rx_read_i16(bc, pc + 2) as u32
+                local sub_start: u32 = pc + 4
+                if sub_start + sub_len > bc_len then return -1 end
+                local m: i32 = regex_exec_at(&bc[sub_start], sub_len, line, line_len, pos, ci)
+                local ok: bool = (m >= 0)
+                if neg_la ~= 0 then ok = not ok end
+                if ok then
+                    pc = sub_start + sub_len
+                else
+                    if sp == 0 then return -1 end
+                    sp -= 1; pc = bt[sp].pc; pos = bt[sp].pos; ci = bt[sp].ci
+                end
+            else
+                return -1
+            end
+        end
+        return -1
+    end
+
+    // ========================================================================
+    // Registry Initialization & Grammar Lookup
+    // ========================================================================
+
+    function init_grammar_def(g: *GrammarDef)
+        g.id_len = 0
+        g.name_len = 0
+        g.case_sens = 1
+        g.call_tok = TOK_FUNCTION
+        g.method_pfx = 0
+        g.num_flags = 0x7F // all enabled
+        g.line_cmt_cnt = 0
+        g.blk_cmt_cnt = 0
+        g.str_cnt = 0
+        g.ident_ex_len = 1
+        g.ident_extra[0] = '_' as u8
+        g.ident_extra[1] = 0
+        g.is_textmate = 0
+        g._pad0 = 0
+        g.rule_start = 0
+        g.rule_count = 0
+        g.id[0] = 0
+        g.name[0] = 0
+        local i: u32 = 0
+        while i < WORD_BUCKETS do
+            g.word_buckets[i] = 0xFFFF
+            i += 1
+        end
+    end
+
+    export function init_registry(reg: *GrammarRegistry)
+        reg.count = 1
+        reg.word_count = 0
+        reg.word_used = 0
+        reg.rule_count = 0
+        reg.bc_used = 0
+        reg.ext_count = 0
+        reg.ext_used = 0
+        reg._pad = 0
+
+        // Grammar 0 is always Plain Text
+        local g0: *GrammarDef = &reg.grams[0]
+        init_grammar_def(g0)
+        g0.id_len = copy_clamped(&g0.id[0], 24, "plain", 5)
+        g0.name_len = copy_clamped(&g0.name[0], 32, "Plain Text", 10)
+        g0.call_tok = TOK_NORMAL
+        g0.num_flags = 0
+    end
+
+    export function find_by_id(reg: *const GrammarRegistry, id: *const u8, len: u32): i32
+        local i: u32 = 0
+        while i < reg.count do
+            if str_eq_ci(&reg.grams[i].id[0], reg.grams[i].id_len as u64, id, len as u64) then
+                return i as i32
+            end
+            i += 1
+        end
+        return -1
+    end
+
+    export function is_vex_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+        if lang_id >= reg.count then return false end
+        return str_eq_ci(&reg.grams[lang_id].id[0], reg.grams[lang_id].id_len as u64, "vex", 3)
+    end
+
+    export function is_asm_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+        if lang_id >= reg.count then return false end
+        return str_eq_ci(&reg.grams[lang_id].id[0], reg.grams[lang_id].id_len as u64, "asm", 3)
+    end
+
+    export function is_hydro_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+        if lang_id >= reg.count then return false end
+        return str_eq_ci(&reg.grams[lang_id].id[0], reg.grams[lang_id].id_len as u64, "hydro", 5)
+    end
+
+    export function is_uiml_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+        if lang_id >= reg.count then return false end
+        return str_eq_ci(&reg.grams[lang_id].id[0], reg.grams[lang_id].id_len as u64, "uiml", 4)
+    end
+
+    export function detect_for_filename(reg: *const GrammarRegistry, name: *const u8, nlen: u32): u32
+        if nlen == 0 then return 0 end
+        // Pass 1: exact basename matches (e.g. Makefile, Cargo.toml)
+        local i: u32 = 0
+        while i < reg.ext_count do
+            local e: *const ExtEntry = &reg.exts[i]
+            if e.is_exact ~= 0 and (e.len as u32) == nlen then
+                if str_eq_ci(&reg.ext_pool[e.off as u32], e.len as u64, name, nlen as u64) then
+                    return e.gram_id as u32
+                end
+            end
+            i += 1
+        end
+        // Pass 2: suffix extension matches (prefer longest matching suffix, e.g. .tmLanguage.json)
+        local best_g: u32 = 0
+        local best_len: u32 = 0
+        i = 0
+        while i < reg.ext_count do
+            local e: *const ExtEntry = &reg.exts[i]
+            local elen: u32 = e.len as u32
+            if e.is_exact == 0 and elen > best_len and nlen > elen then
+                if str_eq_ci(&reg.ext_pool[e.off as u32], elen as u64, &name[nlen - elen], elen as u64) then
+                    best_len = elen
+                    best_g = e.gram_id as u32
+                end
+            end
+            i += 1
+        end
+        return best_g
+    end
+
+    // Add a compiled regex rule to grammar g
+    function add_pattern_rule(reg: *GrammarRegistry, g: *GrammarDef, ri: *const RuleInput): bool
+        if reg.rule_count >= MAX_RULES then return false end
+        if reg.bc_used + 32 >= BC_POOL_CAP then return false end
+        local bc1_off: u32 = reg.bc_used
+        local bc1_len: i32 = compile_regex(ri.pat1, ri.len1, &reg.bc_pool[bc1_off], BC_POOL_CAP - bc1_off)
+        if bc1_len <= 0 then return false end
+        reg.bc_used += bc1_len as u32
+
+        local bc2_off: u32 = 0
+        local bc2_len: i32 = 0
+        if ri.kind == RULE_SPAN then
+            if ri.len2 == 0 or reg.bc_used + 32 >= BC_POOL_CAP then return false end
+            bc2_off = reg.bc_used
+            bc2_len = compile_regex(ri.pat2, ri.len2, &reg.bc_pool[bc2_off], BC_POOL_CAP - bc2_off)
+            if bc2_len <= 0 then return false end
+            reg.bc_used += bc2_len as u32
+        end
+
+        local r: *PatternRule = &reg.rules[reg.rule_count]
+        r.kind = ri.kind
+        r.tok = ri.tok
+        r.multiline = ri.multiline
+        r.escape_ch = ri.escape_ch
+        r.bc1_off = bc1_off
+        r.bc1_len = bc1_len as u16
+        r.bc2_len = bc2_len as u16
+        r.bc2_off = bc2_off
+        reg.rule_count += 1
+        g.rule_count += 1
+        return true
+    end
+
+    // ========================================================================
+    // Frontend 1: Ruby Grammar Format (`grammar = 1` TOML)
+    // ========================================================================
+
+    const GSEC_ROOT: u32     = 0
+    const GSEC_COMMENTS: u32 = 1
+    const GSEC_STRINGS: u32  = 2
+    const GSEC_IDENT: u32    = 3
+    const GSEC_NUMBERS: u32  = 4
+    const GSEC_WORDS: u32    = 5
+    const GSEC_RULES: u32    = 6
+
+    export function load_ruby_toml(reg: *GrammarRegistry, src: *const u8, len: u64): i32
+        if (src as u64) == 0 or len == 0 or reg.count >= MAX_GRAMMARS then return -1 end
+        local gid: u32 = reg.count
+        local g: *GrammarDef = &reg.grams[gid]
+        init_grammar_def(g)
+        g.rule_start = reg.rule_count as u16
+        g.rule_count = 0
+
+        local p: toml.TomlParser
+        local ev: toml.TomlEvent
+        toml.init(&p, src, len as usize)
+
+        local sec: u32 = GSEC_ROOT
+        local arr_key: u32 = 0 // 1=ext, 2=filenames, 3=line_cmt, 4=blk_open, 5=blk_close, 10..20=words(tok)
+        local arr_tok: u8 = TOK_NORMAL
+        local in_arr: bool = false
+        local blk_open_i: u32 = 0
+        local blk_close_i: u32 = 0
+
+        // Staging for [[strings]] and [[rules]]
+        local cur_str_open: [8]u8; local cur_str_olen: u8 = 0
+        local cur_str_close: [8]u8; local cur_str_clen: u8 = 0
+        local cur_str_esc: u8 = 0; local cur_str_ml: u8 = 0
+        local has_str_rec: bool = false
+
+        local cur_r_pat1: [256]u8; local cur_r_len1: u32 = 0
+        local cur_r_pat2: [256]u8; local cur_r_len2: u32 = 0
+        local cur_r_kind: u8 = 0; local cur_r_tok: u8 = TOK_NORMAL
+        local cur_r_ml: u8 = 0; local cur_r_esc: u8 = 0
+        local has_rule_rec: bool = false
+
+        local unesc: [256]u8
+        local ver_ok: bool = false
+
+        while true do
+            local kind: i64 = toml.next(&p, &ev)
+            if kind == toml.TOML_EOF then break end
+            if kind == toml.TOML_ERR then return -1 end
+
+            if kind == toml.TOML_TABLE or kind == toml.TOML_ARRAY_TABLE then
+                // Flush pending [[strings]] or [[rules]] record
+                if has_str_rec and cur_str_olen > 0 and cur_str_clen > 0 and g.str_cnt < 6 then
+                    local sr: *StringRule = &g.strings[g.str_cnt as u32]
+                    sr.open_len = cur_str_olen; sr.close_len = cur_str_clen
+                    sr.escape_ch = cur_str_esc; sr.multiline = cur_str_ml
+                    local k: u32 = 0
+                    while k < 8 do sr.open[k] = cur_str_open[k]; sr.close[k] = cur_str_close[k]; k += 1 end
+                    g.str_cnt += 1
+                end
+                has_str_rec = false
+                if has_rule_rec and cur_r_kind ~= 0 and cur_r_len1 > 0 then
+                    local r_in: RuleInput = {
+                        kind = cur_r_kind, tok = cur_r_tok, multiline = cur_r_ml, escape_ch = cur_r_esc,
+                        len1 = cur_r_len1, len2 = cur_r_len2, _pad0 = 0,
+                        pat1 = &cur_r_pat1[0], pat2 = &cur_r_pat2[0],
+                    }
+                    add_pattern_rule(reg, g, &r_in)
+                end
+                has_rule_rec = false
+                in_arr = false; arr_key = 0
+
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                if str_eq_ci(kp, kl, "comments", 8) then sec = GSEC_COMMENTS
+                elseif str_eq_ci(kp, kl, "strings", 7) then
+                    sec = GSEC_STRINGS
+                    cur_str_olen = 0; cur_str_clen = 0; cur_str_esc = 0; cur_str_ml = 0
+                    has_str_rec = true
+                elseif str_eq_ci(kp, kl, "identifiers", 11) then sec = GSEC_IDENT
+                elseif str_eq_ci(kp, kl, "numbers", 7) then sec = GSEC_NUMBERS
+                elseif str_eq_ci(kp, kl, "words", 5) then sec = GSEC_WORDS
+                elseif str_eq_ci(kp, kl, "rules", 5) then
+                    sec = GSEC_RULES
+                    cur_r_len1 = 0; cur_r_len2 = 0; cur_r_kind = 0; cur_r_tok = TOK_NORMAL
+                    cur_r_ml = 0; cur_r_esc = 0
+                    has_rule_rec = true
+                else sec = GSEC_ROOT end
+            elseif kind == toml.TOML_ARRAY_BEGIN then
+                in_arr = true
+                arr_key = 0
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                if sec == GSEC_ROOT then
+                    if str_eq_ci(kp, kl, "extensions", 10) then arr_key = 1
+                    elseif str_eq_ci(kp, kl, "filenames", 9) then arr_key = 2 end
+                elseif sec == GSEC_COMMENTS then
+                    if str_eq_ci(kp, kl, "line", 4) then arr_key = 3
+                    elseif str_eq_ci(kp, kl, "block_open", 10) then arr_key = 4
+                    elseif str_eq_ci(kp, kl, "block_close", 11) then arr_key = 5 end
+                elseif sec == GSEC_WORDS then
+                    arr_tok = parse_tok_role(kp, kl)
+                    if arr_tok ~= TOK_NORMAL then arr_key = 10 end
+                end
+            elseif kind == toml.TOML_ARRAY_END then
+                in_arr = false; arr_key = 0
+            elseif kind == toml.TOML_KV_INT then
+                if sec == GSEC_ROOT and str_eq_ci(ev.key_ptr as *const u8, ev.key_len, "grammar", 7) then
+                    if ev.int_val == 1 then ver_ok = true end
+                end
+            elseif kind == toml.TOML_KV_BOOL then
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                local bv: bool = (ev.int_val ~= 0)
+                if sec == GSEC_ROOT and str_eq_ci(kp, kl, "case_sensitive", 14) then
+                    if bv then g.case_sens = 1 else g.case_sens = 0 end
+                elseif sec == GSEC_STRINGS and str_eq_ci(kp, kl, "multiline", 9) then
+                    if bv then cur_str_ml = 1 else cur_str_ml = 0 end
+                elseif sec == GSEC_RULES and str_eq_ci(kp, kl, "multiline", 9) then
+                    if bv then cur_r_ml = 1 else cur_r_ml = 0 end
+                elseif sec == GSEC_NUMBERS then
+                    local bit: u8 = 0
+                    if str_eq_ci(kp, kl, "enabled", 7) then bit = 1
+                    elseif str_eq_ci(kp, kl, "hex", 3) then bit = 2
+                    elseif str_eq_ci(kp, kl, "binary", 6) then bit = 4
+                    elseif str_eq_ci(kp, kl, "octal", 5) then bit = 8
+                    elseif str_eq_ci(kp, kl, "float", 5) then bit = 16
+                    elseif str_eq_ci(kp, kl, "underscores", 11) then bit = 32
+                    elseif str_eq_ci(kp, kl, "suffixes", 8) then bit = 64 end
+                    if bit ~= 0 then
+                        if bv then g.num_flags |= bit else g.num_flags &= ~bit end
+                    end
+                end
+            elseif kind == toml.TOML_KV_STR then
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                local vp: *const u8 = ev.val_ptr as *const u8
+                local vl: u64 = ev.val_len
+                local ulen, uok = toml.unescape(vp, vl as usize, &unesc[0], 255)
+                if uok then
+                    vp = &unesc[0]
+                    vl = ulen as u64
+                end
+
+                if in_arr and kl == 0 then
+                    if arr_key == 1 then
+                        add_ext(reg, gid, 0, vp, vl as u32)
+                    elseif arr_key == 2 then
+                        add_ext(reg, gid, 1, vp, vl as u32)
+                    elseif arr_key == 3 and g.line_cmt_cnt < 3 and vl > 0 then
+                        g.line_cmt_len[g.line_cmt_cnt as u32] = copy_clamped(&g.line_cmt[(g.line_cmt_cnt as u32) * 8], 8, vp, vl)
+                        g.line_cmt_cnt += 1
+                    elseif arr_key == 4 and blk_open_i < 2 and vl > 0 then
+                        g.blk_open_len[blk_open_i] = copy_clamped(&g.blk_open[blk_open_i * 8], 8, vp, vl)
+                        blk_open_i += 1
+                    elseif arr_key == 5 and blk_close_i < 2 and vl > 0 then
+                        g.blk_close_len[blk_close_i] = copy_clamped(&g.blk_close[blk_close_i * 8], 8, vp, vl)
+                        blk_close_i += 1
+                    elseif arr_key == 10 then
+                        add_word(reg, g, vp, vl as u32, arr_tok)
+                    end
+                elseif sec == GSEC_ROOT then
+                    if str_eq_ci(kp, kl, "id", 2) then
+                        g.id_len = copy_clamped(&g.id[0], 24, vp, vl)
+                    elseif str_eq_ci(kp, kl, "name", 4) then
+                        g.name_len = copy_clamped(&g.name[0], 32, vp, vl)
+                    end
+                elseif sec == GSEC_IDENT then
+                    if str_eq_ci(kp, kl, "extra", 5) then
+                        g.ident_ex_len = copy_clamped(&g.ident_extra[0], 16, vp, vl)
+                    elseif str_eq_ci(kp, kl, "call", 4) then
+                        g.call_tok = parse_tok_role(vp, vl)
+                    elseif str_eq_ci(kp, kl, "method_prefix", 13) and vl > 0 then
+                        g.method_pfx = vp[0]
+                    end
+                elseif sec == GSEC_STRINGS then
+                    if str_eq_ci(kp, kl, "open", 4) then
+                        cur_str_olen = copy_clamped(&cur_str_open[0], 8, vp, vl)
+                    elseif str_eq_ci(kp, kl, "close", 5) then
+                        cur_str_clen = copy_clamped(&cur_str_close[0], 8, vp, vl)
+                    elseif str_eq_ci(kp, kl, "escape", 6) and vl > 0 then
+                        cur_str_esc = vp[0]
+                    end
+                elseif sec == GSEC_RULES then
+                    if str_eq_ci(kp, kl, "match", 5) then
+                        cur_r_kind = RULE_MATCH
+                        local n: u32 = vl as u32
+                        if n > 255 then n = 255 end
+                        local k: u32 = 0
+                        while k < n do cur_r_pat1[k] = vp[k]; k += 1 end
+                        cur_r_len1 = n
+                    elseif str_eq_ci(kp, kl, "begin", 5) then
+                        cur_r_kind = RULE_SPAN
+                        local n: u32 = vl as u32
+                        if n > 255 then n = 255 end
+                        local k: u32 = 0
+                        while k < n do cur_r_pat1[k] = vp[k]; k += 1 end
+                        cur_r_len1 = n
+                    elseif str_eq_ci(kp, kl, "end", 3) then
+                        local n: u32 = vl as u32
+                        if n > 255 then n = 255 end
+                        local k: u32 = 0
+                        while k < n do cur_r_pat2[k] = vp[k]; k += 1 end
+                        cur_r_len2 = n
+                    elseif str_eq_ci(kp, kl, "token", 5) then
+                        cur_r_tok = parse_tok_role(vp, vl)
+                    elseif str_eq_ci(kp, kl, "escape", 6) and vl > 0 then
+                        cur_r_esc = vp[0]
+                    end
+                end
+            end
+        end
+
+        // Flush final pending record
+        if has_str_rec and cur_str_olen > 0 and cur_str_clen > 0 and g.str_cnt < 6 then
+            local sr: *StringRule = &g.strings[g.str_cnt as u32]
+            sr.open_len = cur_str_olen; sr.close_len = cur_str_clen
+            sr.escape_ch = cur_str_esc; sr.multiline = cur_str_ml
+            local k: u32 = 0
+            while k < 8 do sr.open[k] = cur_str_open[k]; sr.close[k] = cur_str_close[k]; k += 1 end
+            g.str_cnt += 1
+        end
+        if has_rule_rec and cur_r_kind ~= 0 and cur_r_len1 > 0 then
+            local r_in: RuleInput = {
+                kind = cur_r_kind, tok = cur_r_tok, multiline = cur_r_ml, escape_ch = cur_r_esc,
+                len1 = cur_r_len1, len2 = cur_r_len2, _pad0 = 0,
+                pat1 = &cur_r_pat1[0], pat2 = &cur_r_pat2[0],
+            }
+            add_pattern_rule(reg, g, &r_in)
+        end
+        if blk_open_i < blk_close_i then g.blk_cmt_cnt = blk_open_i as u8 else g.blk_cmt_cnt = blk_close_i as u8 end
+
+        if (not ver_ok) or g.id_len == 0 or g.name_len == 0 then return -1 end
+        reg.count += 1
+        return gid as i32
+    end
+
+    // ========================================================================
+    // Frontend 2: TextMate Grammar Loader (`.tmLanguage.json` via std/json.asm)
+    // ========================================================================
+
+    function tm_collect_patterns(reg: *GrammarRegistry, g: *GrammarDef, doc: *const json.JsonDoc, repo_idx: i64, pat_arr_idx: i64, depth: u32)
+        if depth > MAX_TM_INCLUDE_DEPTH or pat_arr_idx < 0 then return end
+        local cur: i64 = json.first_child(doc, pat_arr_idx as u32)
+        local buf1: [256]u8
+        local buf2: [256]u8
+        local sc_buf: [128]u8
+
+        while cur >= 0 do
+            local obj_i: u32 = cur as u32
+            // Check "include": "#repo_key"
+            local inc_i: i64 = json.object_get(doc, obj_i, "include")
+            if inc_i >= 0 then
+                local ilen: i64 = json.unescape(doc, inc_i as u32, &buf1[0], 254)
+                if ilen > 1 and buf1[0] == ('#' as u8) and repo_idx >= 0 then
+                    buf1[ilen as u32] = 0
+                    local rnode: i64 = json.object_get(doc, repo_idx as u32, &buf1[1])
+                    if rnode >= 0 then
+                        // A repository entry may itself be a pattern object OR have a "patterns" array
+                        local r_m: i64 = json.object_get(doc, rnode as u32, "match")
+                        local r_b: i64 = json.object_get(doc, rnode as u32, "begin")
+                        local r_p: i64 = json.object_get(doc, rnode as u32, "patterns")
+                        if r_m >= 0 or r_b >= 0 then
+                            tm_compile_one_obj(reg, g, doc, repo_idx, rnode as u32, depth + 1)
+                        elseif r_p >= 0 then
+                            tm_collect_patterns(reg, g, doc, repo_idx, r_p, depth + 1)
+                        end
+                    end
+                end
+            else
+                tm_compile_one_obj(reg, g, doc, repo_idx, obj_i, depth)
+            end
+            cur = json.next(doc, obj_i)
+        end
+    end
+
+    function tm_compile_one_obj(reg: *GrammarRegistry, g: *GrammarDef, doc: *const json.JsonDoc, repo_idx: i64, obj_i: u32, depth: u32)
+        local buf1: [256]u8
+        local buf2: [256]u8
+        local sc_buf: [128]u8
+
+        local tok: u8 = TOK_NORMAL
+        local name_i: i64 = json.object_get(doc, obj_i, "name")
+        if name_i >= 0 then
+            local slen: i64 = json.unescape(doc, name_i as u32, &sc_buf[0], 127)
+            if slen > 0 then tok = map_textmate_scope(&sc_buf[0], slen as u64) end
+        end
+
+        local match_i: i64 = json.object_get(doc, obj_i, "match")
+        if match_i >= 0 then
+            local mlen: i64 = json.unescape(doc, match_i as u32, &buf1[0], 255)
+            if mlen > 0 and tok ~= TOK_NORMAL then
+                local r_in: RuleInput = {
+                    kind = RULE_MATCH, tok = tok, multiline = 0, escape_ch = 0,
+                    len1 = mlen as u32, len2 = 0, _pad0 = 0,
+                    pat1 = &buf1[0], pat2 = &buf2[0],
+                }
+                add_pattern_rule(reg, g, &r_in)
+            end
+            return
+        end
+
+        local begin_i: i64 = json.object_get(doc, obj_i, "begin")
+        local end_i: i64 = json.object_get(doc, obj_i, "end")
+        if begin_i >= 0 and end_i >= 0 then
+            local blen: i64 = json.unescape(doc, begin_i as u32, &buf1[0], 255)
+            local elen: i64 = json.unescape(doc, end_i as u32, &buf2[0], 255)
+            if blen > 0 and elen > 0 then
+                if tok ~= TOK_NORMAL then
+                    local esc_ch: u8 = 0
+                    if tok == TOK_STRING then esc_ch = '\\' as u8 end
+                    local ml: u8 = 1
+                    if buf2[0] == ('$' as u8) and elen == 1 then ml = 0 end
+                    local r_in: RuleInput = {
+                        kind = RULE_SPAN, tok = tok, multiline = ml, escape_ch = esc_ch,
+                        len1 = blen as u32, len2 = elen as u32, _pad0 = 0,
+                        pat1 = &buf1[0], pat2 = &buf2[0],
+                    }
+                    add_pattern_rule(reg, g, &r_in)
+                else
+                    // Structural container with nested patterns (e.g., object/array)
+                    local sub_p: i64 = json.object_get(doc, obj_i, "patterns")
+                    if sub_p >= 0 then
+                        tm_collect_patterns(reg, g, doc, repo_idx, sub_p, depth + 1)
+                    end
+                end
+            end
+            return
+        end
+
+        local sub_p: i64 = json.object_get(doc, obj_i, "patterns")
+        if sub_p >= 0 then
+            tm_collect_patterns(reg, g, doc, repo_idx, sub_p, depth + 1)
+        end
+    end
+
+    export function load_textmate_json(reg: *GrammarRegistry, src: *const u8, len: u64, tok_scratch: *json.JsonToken, tok_cap: u32): i32
+        if (src as u64) == 0 or len == 0 or reg.count >= MAX_GRAMMARS then return -1 end
+        local doc: json.JsonDoc
+        if not json.parse(src, len as usize, tok_scratch, tok_cap, &doc) then return -1 end
+        if doc.count == 0 then return -1 end
+
+        local gid: u32 = reg.count
+        local g: *GrammarDef = &reg.grams[gid]
+        init_grammar_def(g)
+        g.is_textmate = 1
+        g.call_tok = TOK_NORMAL
+        g.num_flags = 0 // TextMate rules handle numbers & comments explicitly
+        g.rule_start = reg.rule_count as u16
+        g.rule_count = 0
+
+        local tmp: [128]u8
+        local name_i: i64 = json.object_get(&doc, 0, "name")
+        if name_i < 0 then return -1 end
+        local nlen: i64 = json.unescape(&doc, name_i as u32, &tmp[0], 127)
+        if nlen <= 0 then return -1 end
+        g.name_len = copy_clamped(&g.name[0], 32, &tmp[0], nlen as u64)
+
+        // Derive id from last segment of scopeName ("source.json" -> "json") or lowercased name
+        local sn_i: i64 = json.object_get(&doc, 0, "scopeName")
+        if sn_i >= 0 then
+            local slen: i64 = json.unescape(&doc, sn_i as u32, &tmp[0], 127)
+            if slen > 0 then
+                local start: u32 = 0
+                local k: u32 = 0
+                while k < (slen as u32) do
+                    if tmp[k] == ('.' as u8) and k + 1 < (slen as u32) then start = k + 1 end
+                    k += 1
+                end
+                g.id_len = copy_clamped(&g.id[0], 24, &tmp[start], ((slen as u32) - start) as u64)
+            end
+        end
+        if g.id_len == 0 then
+            local k: u32 = 0
+            local o: u32 = 0
+            while k < (g.name_len as u32) and o < 23 do
+                g.id[o] = lower_b(g.name[k]); o += 1; k += 1
+            end
+            g.id[o] = 0; g.id_len = o as u8
+        end
+
+        // Extract fileTypes -> extensions (prepend '.' if omitted)
+        local ft_i: i64 = json.object_get(&doc, 0, "fileTypes")
+        if ft_i >= 0 then
+            local cur: i64 = json.first_child(&doc, ft_i as u32)
+            while cur >= 0 do
+                local flen: i64 = json.unescape(&doc, cur as u32, &tmp[1], 30)
+                if flen > 0 then
+                    if tmp[1] == ('.' as u8) then
+                        add_ext(reg, gid, 0, &tmp[1], flen as u32)
+                    else
+                        tmp[0] = '.' as u8
+                        add_ext(reg, gid, 0, &tmp[0], (flen as u32) + 1)
+                    end
+                end
+                cur = json.next(&doc, cur as u32)
+            end
+        end
+
+        local repo_i: i64 = json.object_get(&doc, 0, "repository")
+        local pats_i: i64 = json.object_get(&doc, 0, "patterns")
+        if pats_i >= 0 then
+            tm_collect_patterns(reg, g, &doc, repo_i, pats_i, 0)
+        end
+
+        if g.rule_count == 0 then return -1 end
+        reg.count += 1
+        return gid as i32
+    end
+
+    // ========================================================================
+    // Unified Line Tokenizer & Multi-Line State Scanner
+    // ========================================================================
+
+    function is_gram_ident_ch(g: *const GrammarDef, ch: u8): bool
+        if is_alpha(ch) or is_digit(ch) then return true end
+        local i: u32 = 0
+        while i < (g.ident_ex_len as u32) do
+            if g.ident_extra[i] == ch then return true end
+            i += 1
+        end
+        return false
+    end
+
+    function match_literal_at(line: *const u8, llen: u32, pos: u32, lit: *const u8, lit_len: u32): bool
+        if lit_len == 0 or pos + lit_len > llen then return false end
+        local k: u32 = 0
+        while k < lit_len do
+            if line[pos + k] ~= lit[k] then return false end
+            k += 1
+        end
+        return true
+    end
+
+    function emit_span(out: *TokenSpan, cnt: u32, cap: u32, start: u32, end_p: u32, tok: u8): u32
+        if end_p <= start then return cnt end
+        if cnt > 0 and out[cnt - 1].tok == tok and ((out[cnt - 1].start as u32) + (out[cnt - 1].len as u32)) == start then
+            out[cnt - 1].len = ((out[cnt - 1].len as u32) + (end_p - start)) as u16
+            return cnt
+        end
+        if cnt >= cap then return cnt end
+        out[cnt].start = start as u16
+        out[cnt].len = (end_p - start) as u16
+        out[cnt].tok = tok
+        out[cnt]._pad = 0
+        return cnt + 1
+    end
+
+    // Tokenizes a single line (without trailing \r/\n) given entry `state`.
+    // Writes TokenSpans to `inp.out` (if non-null) and returns (span_count, exit_state).
+    export function tokenize_line(reg: *const GrammarRegistry, inp: *const TokenizeInput): (u32, u8)
+        local lang_id: u32 = inp.lang_id
+        local line: *const u8 = inp.line
+        local llen: u32 = inp.line_len
+        local state_in: u8 = inp.state_in
+        local out: *TokenSpan = inp.out
+        local out_cap: u32 = inp.out_cap
+        if llen == 0 then return 0, state_in end
+        if lang_id == 0 or lang_id >= reg.count then
+            local c0: u32 = 0
+            if (out as u64) ~= 0 then
+                c0 = emit_span(out, 0, out_cap, 0, llen, TOK_NORMAL)
+            end
+            return c0, STATE_NORMAL
+        end
+
+        local g: *const GrammarDef = &reg.grams[lang_id]
+        local default_ci: u8 = 0
+        if g.case_sens == 0 then default_ci = 1 end
+        local state: u8 = state_in
+        local pos: u32 = 0
+        local cnt: u32 = 0
+        local do_emit: bool = ((out as u64) ~= 0 and out_cap > 0)
+
+        while pos < llen do
+            // 1. Continue an active multi-line state from previous line
+            if state >= STATE_BLK_BASE and state < STATE_STR_BASE then
+                local bi: u32 = (state - STATE_BLK_BASE) as u32
+                local s0: u32 = pos
+                local cl: u32 = g.blk_close_len[bi] as u32
+                local closed: bool = false
+                while pos < llen do
+                    if match_literal_at(line, llen, pos, &g.blk_close[bi * 8], cl) then
+                        pos += cl
+                        state = STATE_NORMAL
+                        closed = true
+                        break
+                    end
+                    pos += 1
+                end
+                if not closed then pos = llen end
+                if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, TOK_COMMENT) end
+                continue
+            elseif state >= STATE_STR_BASE and state < STATE_SPAN_BASE then
+                local si: u32 = (state - STATE_STR_BASE) as u32
+                local sr: *const StringRule = &g.strings[si]
+                local s0: u32 = pos
+                while pos < llen do
+                    if sr.escape_ch ~= 0 and line[pos] == sr.escape_ch and pos + 1 < llen then
+                        pos += 2
+                    elseif match_literal_at(line, llen, pos, &sr.close[0], sr.close_len as u32) then
+                        pos += sr.close_len as u32
+                        state = STATE_NORMAL
+                        break
+                    else
+                        pos += 1
+                    end
+                end
+                if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, TOK_STRING) end
+                continue
+            elseif state >= STATE_SPAN_BASE then
+                local ri: u32 = (g.rule_start as u32) + ((state - STATE_SPAN_BASE) as u32)
+                if ri >= reg.rule_count then state = STATE_NORMAL; continue end
+                local r: *const PatternRule = &reg.rules[ri]
+                local s0: u32 = pos
+                while pos < llen do
+                    if r.escape_ch ~= 0 and line[pos] == r.escape_ch and pos + 1 < llen then
+                        pos += 2
+                    else
+                        local me: i32 = regex_exec_at(&reg.bc_pool[r.bc2_off], r.bc2_len as u32, line, llen, pos, default_ci)
+                        if me >= 0 then
+                            pos = me as u32
+                            if pos == s0 and pos < llen then pos += 1 end
+                            state = STATE_NORMAL
+                            break
+                        end
+                        pos += 1
+                    end
+                end
+                if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, r.tok) end
+                continue
+            end
+
+            // 2. Normal state — check block comments first (so `--[[` beats `--` in Lua!)
+            local matched: bool = false
+            local bi: u32 = 0
+            while bi < (g.blk_cmt_cnt as u32) do
+                local ol: u32 = g.blk_open_len[bi] as u32
+                if match_literal_at(line, llen, pos, &g.blk_open[bi * 8], ol) then
+                    local s0: u32 = pos
+                    pos += ol
+                    local cl: u32 = g.blk_close_len[bi] as u32
+                    local closed: bool = false
+                    while pos < llen do
+                        if match_literal_at(line, llen, pos, &g.blk_close[bi * 8], cl) then
+                            pos += cl
+                            closed = true
+                            break
+                        end
+                        pos += 1
+                    end
+                    if not closed then state = STATE_BLK_BASE + (bi as u8) end
+                    if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, TOK_COMMENT) end
+                    matched = true
+                    break
+                end
+                bi += 1
+            end
+            if matched then continue end
+
+            // 3. Line comments
+            local li: u32 = 0
+            while li < (g.line_cmt_cnt as u32) do
+                if match_literal_at(line, llen, pos, &g.line_cmt[li * 8], g.line_cmt_len[li] as u32) then
+                    if do_emit then cnt = emit_span(out, cnt, out_cap, pos, llen, TOK_COMMENT) end
+                    pos = llen
+                    matched = true
+                    break
+                end
+                li += 1
+            end
+            if matched then continue end
+
+            // 4. Delimited strings (checked in declared order, so `"""` before `"`)
+            local si: u32 = 0
+            while si < (g.str_cnt as u32) do
+                local sr: *const StringRule = &g.strings[si]
+                if match_literal_at(line, llen, pos, &sr.open[0], sr.open_len as u32) then
+                    local s0: u32 = pos
+                    pos += sr.open_len as u32
+                    local closed: bool = false
+                    while pos < llen do
+                        if sr.escape_ch ~= 0 and line[pos] == sr.escape_ch and pos + 1 < llen then
+                            pos += 2
+                        elseif match_literal_at(line, llen, pos, &sr.close[0], sr.close_len as u32) then
+                            pos += sr.close_len as u32
+                            closed = true
+                            break
+                        else
+                            pos += 1
+                        end
+                    end
+                    if (not closed) and sr.multiline ~= 0 then
+                        state = STATE_STR_BASE + (si as u8)
+                    end
+                    if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, TOK_STRING) end
+                    matched = true
+                    break
+                end
+                si += 1
+            end
+            if matched then continue end
+
+            // 5. Ordered regex / TextMate rules
+            local r_idx: u32 = 0
+            while r_idx < (g.rule_count as u32) do
+                local r: *const PatternRule = &reg.rules[(g.rule_start as u32) + r_idx]
+                local me: i32 = regex_exec_at(&reg.bc_pool[r.bc1_off], r.bc1_len as u32, line, llen, pos, default_ci)
+                if me > (pos as i32) then
+                    local s0: u32 = pos
+                    pos = me as u32
+                    if r.kind == RULE_SPAN then
+                        local closed: bool = false
+                        while pos < llen do
+                            if r.escape_ch ~= 0 and line[pos] == r.escape_ch and pos + 1 < llen then
+                                pos += 2
+                            else
+                                local ee: i32 = regex_exec_at(&reg.bc_pool[r.bc2_off], r.bc2_len as u32, line, llen, pos, default_ci)
+                                if ee >= 0 then
+                                    pos = ee as u32
+                                    closed = true
+                                    break
+                                end
+                                pos += 1
+                            end
+                        end
+                        if (not closed) and r.multiline ~= 0 and r_idx < 120 then
+                            state = STATE_SPAN_BASE + (r_idx as u8)
+                        end
+                    end
+                    if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, r.tok) end
+                    matched = true
+                    break
+                end
+                r_idx += 1
+            end
+            if matched then continue end
+
+            // 6. Numbers (when enabled)
+            local ch: u8 = line[pos]
+            if (g.num_flags & 1) ~= 0 and is_digit(ch) then
+                local s0: u32 = pos
+                if ch == ('0' as u8) and pos + 1 < llen then
+                    local nx: u8 = lower_b(line[pos + 1])
+                    if nx == ('x' as u8) and (g.num_flags & 2) ~= 0 then
+                        pos += 2
+                        while pos < llen and (is_hex(line[pos]) or ((g.num_flags & 32) ~= 0 and line[pos] == ('_' as u8))) do pos += 1 end
+                    elseif nx == ('b' as u8) and (g.num_flags & 4) ~= 0 then
+                        pos += 2
+                        while pos < llen and (line[pos] == ('0' as u8) or line[pos] == ('1' as u8) or ((g.num_flags & 32) ~= 0 and line[pos] == ('_' as u8))) do pos += 1 end
+                    elseif nx == ('o' as u8) and (g.num_flags & 8) ~= 0 then
+                        pos += 2
+                        while pos < llen and ((line[pos] >= ('0' as u8) and line[pos] <= ('7' as u8)) or ((g.num_flags & 32) ~= 0 and line[pos] == ('_' as u8))) do pos += 1 end
+                    else
+                        pos += 1
+                    end
+                else
+                    pos += 1
+                end
+                if pos == s0 + 1 then
+                    while pos < llen and (is_digit(line[pos]) or ((g.num_flags & 32) ~= 0 and line[pos] == ('_' as u8))) do pos += 1 end
+                    if (g.num_flags & 16) ~= 0 and pos + 1 < llen and line[pos] == ('.' as u8) and is_digit(line[pos + 1]) then
+                        pos += 1
+                        while pos < llen and (is_digit(line[pos]) or ((g.num_flags & 32) ~= 0 and line[pos] == ('_' as u8))) do pos += 1 end
+                    end
+                    if (g.num_flags & 16) ~= 0 and pos < llen and (line[pos] == ('e' as u8) or line[pos] == ('E' as u8)) then
+                        local ep: u32 = pos + 1
+                        if ep < llen and (line[ep] == ('+' as u8) or line[ep] == ('-' as u8)) then ep += 1 end
+                        if ep < llen and is_digit(line[ep]) then
+                            pos = ep + 1
+                            while pos < llen and is_digit(line[pos]) do pos += 1 end
+                        end
+                    end
+                end
+                if (g.num_flags & 64) ~= 0 then
+                    while pos < llen and (is_alpha(line[pos]) or is_digit(line[pos]) or line[pos] == ('%' as u8)) do pos += 1 end
+                end
+                if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, TOK_NUMBER) end
+                continue
+            end
+
+            // 7. Identifiers & Hashed Keyword Classification
+            if is_gram_ident_ch(g, ch) then
+                local s0: u32 = pos
+                local prev_ch: u8 = 0
+                if s0 > 0 then prev_ch = line[s0 - 1] end
+                pos += 1
+                while pos < llen and is_gram_ident_ch(g, line[pos]) do pos += 1 end
+                local tok: u8 = lookup_word(reg, g, &line[s0], pos - s0)
+                if tok == TOK_NORMAL then
+                    if g.method_pfx ~= 0 and prev_ch == g.method_pfx then
+                        tok = TOK_FUNCTION
+                    elseif g.call_tok ~= TOK_NORMAL then
+                        local lk: u32 = pos
+                        while lk < llen and (line[lk] == (' ' as u8) or line[lk] == 9) do lk += 1 end
+                        if lk < llen and line[lk] == ('(' as u8) then
+                            tok = g.call_tok
+                        end
+                    end
+                end
+                if do_emit then cnt = emit_span(out, cnt, out_cap, s0, pos, tok) end
+                continue
+            end
+
+            // 8. Operators vs plain punctuation/whitespace
+            if (g.is_textmate == 0) and (ch == ('=' as u8) or ch == ('+' as u8) or ch == ('-' as u8) or ch == ('*' as u8) or ch == ('<' as u8) or ch == ('>' as u8) or ch == ('~' as u8) or ch == ('|' as u8) or ch == ('&' as u8) or ch == ('!' as u8)) then
+                if do_emit then cnt = emit_span(out, cnt, out_cap, pos, pos + 1, TOK_OPERATOR) end
+                pos += 1
+            else
+                if do_emit then cnt = emit_span(out, cnt, out_cap, pos, pos + 1, TOK_NORMAL) end
+                pos += 1
+            end
+        end
+
+        return cnt, state
+    end
+
+    // Compute per-line entry states across an entire document buffer (fast state-only scan, out=null)
+    export function compute_line_states(reg: *const GrammarRegistry, inp: *const LineStateInput)
+        local lang_id: u32 = inp.lang_id
+        local text_buf: *const u8 = inp.text_buf
+        local text_len: u32 = inp.text_len
+        local line_starts: *const u32 = inp.line_starts
+        local line_count: u32 = inp.line_count
+        local out_states: *u8 = inp.out_states
+        if line_count == 0 then return end
+        local st: u8 = STATE_NORMAL
+        local ln: u32 = 0
+        local ti: TokenizeInput
+        ti.lang_id = lang_id
+        ti._pad0 = 0
+        ti._pad1 = 0
+        ti.out_cap = 0
+        ti.out = 0 as *TokenSpan
+        while ln < line_count do
+            out_states[ln] = st
+            if lang_id ~= 0 and lang_id < reg.count then
+                local ls: u32 = line_starts[ln]
+                local le: u32 = text_len
+                if ln + 1 < line_count then
+                    local ns: u32 = line_starts[ln + 1]
+                    if ns > 0 and text_buf[ns - 1] == 10 then le = ns - 1 else le = ns end
+                end
+                if le > ls and text_buf[le - 1] == 13 then le -= 1 end
+                ti.line = &text_buf[ls]
+                ti.line_len = le - ls
+                ti.state_in = st
+                local _, next_st = tokenize_line(reg, &ti)
+                st = next_st
+            end
+            ln += 1
+        end
+    end
+
+    // Returns comment delimiters for active grammar (used by Ctrl+/ toggle_comment)
+    export function get_comment_delims(reg: *const GrammarRegistry, lang_id: u32, out_pfx: *u8, out_plen: *u32, out_sfx: *u8, out_slen: *u32): bool
+        out_plen[0] = 0
+        out_slen[0] = 0
+        if lang_id == 0 or lang_id >= reg.count then return false end
+        local g: *const GrammarDef = &reg.grams[lang_id]
+        if g.line_cmt_cnt > 0 and g.line_cmt_len[0] > 0 then
+            local n: u32 = g.line_cmt_len[0] as u32
+            local i: u32 = 0
+            while i < n do out_pfx[i] = g.line_cmt[i]; i += 1 end
+            out_plen[0] = n
+            return true
+        end
+        if g.blk_cmt_cnt > 0 and g.blk_open_len[0] > 0 and g.blk_close_len[0] > 0 then
+            local n1: u32 = g.blk_open_len[0] as u32
+            local n2: u32 = g.blk_close_len[0] as u32
+            local i: u32 = 0
+            while i < n1 do out_pfx[i] = g.blk_open[i]; i += 1 end
+            i = 0
+            while i < n2 do out_sfx[i] = g.blk_close[i]; i += 1 end
+            out_plen[0] = n1
+            out_slen[0] = n2
+            return true
+        end
+        return false
+    end
+
+end

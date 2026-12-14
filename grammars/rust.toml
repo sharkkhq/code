@@ -1,0 +1,66 @@
+grammar = 1
+id = "rust"
+name = "Rust"
+extensions = [".rs"]
+case_sensitive = true
+
+[comments]
+line = ["//"]
+block_open = ["/*"]
+block_close = ["*/"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = true
+
+[identifiers]
+extra = "_"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = true
+suffixes = true
+
+[words]
+keyword = [
+    "as", "async", "await", "break", "const", "continue", "crate",
+    "dyn", "else", "enum", "extern", "fn", "for", "if", "impl",
+    "in", "let", "loop", "match", "mod", "move", "mut", "pub",
+    "ref", "return", "self", "static", "struct", "super", "trait",
+    "type", "union", "unsafe", "use", "where", "while",
+]
+type = [
+    "bool", "char", "str",
+    "i8", "i16", "i32", "i64", "i128", "isize",
+    "u8", "u16", "u32", "u64", "u128", "usize",
+    "f32", "f64",
+    "Self", "String", "Vec", "Box", "Rc", "Arc", "Cell", "RefCell",
+    "Option", "Result", "HashMap", "HashSet", "BTreeMap", "BTreeSet",
+    "Slice", "Cow", "Pin", "PhantomData",
+]
+constant = [
+    "true", "false", "Some", "None", "Ok", "Err",
+]
+
+[[rules]]
+match = "#!?\\[[^\\]]*\\]"
+token = "property"
+
+[[rules]]
+match = "'(?:\\\\.|[^'\\\\])'"
+token = "string"
+
+[[rules]]
+match = "'[A-Za-z_][A-Za-z0-9_]*"
+token = "type"
+
+[[rules]]
+match = "[A-Za-z_][A-Za-z0-9_]*!"
+token = "function"

@@ -1,0 +1,65 @@
+grammar = 1
+id = "shell"
+name = "Shell"
+extensions = [".sh", ".bash", ".zsh"]
+filenames = ["Makefile", "Dockerfile"]
+case_sensitive = true
+
+[comments]
+line = ["#"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = true
+
+[[strings]]
+open = "'"
+close = "'"
+multiline = true
+
+[identifiers]
+extra = "_-"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = false
+octal = true
+float = false
+underscores = false
+suffixes = false
+
+[words]
+keyword = [
+    "if", "then", "else", "elif", "fi",
+    "case", "esac", "in",
+    "for", "select", "while", "until", "do", "done",
+    "function", "time", "coproc",
+    "break", "continue", "return", "exit",
+    "export", "local", "readonly", "declare", "typeset", "unset",
+]
+constant = [
+    "true", "false",
+]
+function = [
+    "echo", "printf", "read", "cd", "pwd", "pushd", "popd", "dirs",
+    "test", "eval", "exec", "source", "shift", "set", "shopt",
+    "trap", "wait", "kill", "jobs", "fg", "bg", "alias", "unalias",
+    "command", "builtin", "type", "which", "hash", "umask", "ulimit",
+    "getopts", "let", "mapfile", "readarray",
+    "ls", "cp", "mv", "rm", "mkdir", "rmdir", "touch", "chmod", "chown",
+    "cat", "head", "tail", "grep", "sed", "awk", "find", "xargs",
+    "sort", "uniq", "wc", "cut", "tr", "tee", "tar", "gzip", "curl",
+    "git", "make",
+]
+
+[[rules]]
+match = "\\$\\{[^}\\n]+\\}"
+token = "property"
+
+[[rules]]
+match = "\\$[A-Za-z_][A-Za-z0-9_]*"
+token = "property"

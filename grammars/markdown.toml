@@ -1,0 +1,45 @@
+grammar = 1
+id = "markdown"
+name = "Markdown"
+extensions = [".md"]
+filenames = ["README", "AGENTS.md"]
+case_sensitive = true
+
+[identifiers]
+extra = "_-"
+call = "none"
+
+[numbers]
+enabled = false
+hex = false
+binary = false
+octal = false
+float = false
+underscores = false
+suffixes = false
+
+[[rules]]
+begin = "^[ \\t]*```"
+end = "^[ \\t]*```"
+token = "string"
+multiline = true
+
+[[rules]]
+match = "^#+\\s.*"
+token = "keyword"
+
+[[rules]]
+match = "`[^`\\n]+`"
+token = "string"
+
+[[rules]]
+match = "\\*\\*[^*\\n]+\\*\\*"
+token = "type"
+
+[[rules]]
+match = "\\[[^\\]\\n]+\\]\\([^\\)\\n]+\\)"
+token = "function"
+
+[[rules]]
+match = "^>[ \\t].*"
+token = "comment"

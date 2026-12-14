@@ -1,0 +1,62 @@
+grammar = 1
+id = "asm"
+name = "Kyogre ASM"
+extensions = [".asm"]
+case_sensitive = true
+
+[comments]
+line = ["//", ";"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = true
+suffixes = true
+
+[words]
+keyword = [
+    "do", "end", "if", "then", "else", "elseif",
+    "while", "repeat", "until", "break", "goto", "ret",
+    "let", "frame", "save", "locals", "invoke", "tail_invoke",
+    "addr", "addr_stack", "movi", "match", "when", "sext32",
+]
+type = [
+    "abi", "struct", "enum",
+    "u8", "u16", "u32", "u64",
+    "i8", "i16", "i32", "i64",
+    "f32", "f64",
+    "mem8", "mem16", "mem32", "mem64", "smem32",
+]
+property = [
+    "import", "export", "region", "emit", "byte", "bits",
+    "align", "reserve", "assert", "contract",
+    "inputs", "outputs", "clobbers", "stack_max", "stack_net",
+    "if_arch", "elseif_arch", "module_version",
+]
+
+[[rules]]
+match = "@[A-Za-z_][A-Za-z0-9_]*"
+token = "property"
+
+[[rules]]
+match = "\\.[A-Za-z_][A-Za-z0-9_]*"
+token = "function"

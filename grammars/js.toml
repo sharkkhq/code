@@ -1,0 +1,74 @@
+grammar = 1
+id = "js"
+name = "JavaScript"
+extensions = [".js", ".ts", ".jsx", ".tsx", ".mjs"]
+case_sensitive = true
+
+[comments]
+line = ["//"]
+block_open = ["/*"]
+block_close = ["*/"]
+
+[[strings]]
+open = "`"
+close = "`"
+escape = "\\"
+multiline = true
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[[strings]]
+open = "'"
+close = "'"
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_$"
+call = "function"
+
+[numbers]
+enabled = true
+hex = true
+binary = true
+octal = true
+float = true
+underscores = true
+suffixes = true
+
+[words]
+keyword = [
+    "abstract", "as", "async", "await", "break", "case", "catch",
+    "class", "const", "continue", "debugger", "declare", "default",
+    "delete", "do", "else", "enum", "export", "extends", "finally",
+    "for", "from", "function", "get", "if", "implements", "import",
+    "in", "instanceof", "interface", "is", "keyof", "let", "module",
+    "namespace", "new", "of", "override", "package", "private",
+    "protected", "public", "readonly", "return", "satisfies", "set",
+    "static", "super", "switch", "this", "throw", "try", "type",
+    "typeof", "var", "void", "while", "with", "yield",
+]
+type = [
+    "any", "bigint", "boolean", "never", "number", "object", "string",
+    "symbol", "undefined", "unknown",
+    "Array", "Boolean", "Date", "Error", "Function", "Map", "Number",
+    "Object", "Promise", "Proxy", "RegExp", "Set", "String", "Symbol",
+    "WeakMap", "WeakSet", "Int8Array", "Uint8Array", "Int32Array",
+    "Uint32Array", "Float32Array", "Float64Array", "ArrayBuffer",
+    "Record", "Partial", "Required", "Readonly", "Pick", "Omit",
+]
+constant = [
+    "true", "false", "null", "undefined", "NaN", "Infinity",
+]
+function = [
+    "console", "Math", "JSON", "Reflect", "Intl", "globalThis",
+    "window", "document", "fetch", "setTimeout", "clearTimeout",
+    "setInterval", "clearInterval", "queueMicrotask", "structuredClone",
+    "parseInt", "parseFloat", "isNaN", "isFinite",
+    "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent",
+    "require", "eval",
+]

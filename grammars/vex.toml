@@ -1,0 +1,58 @@
+grammar = 1
+id = "vex"
+name = "VEX"
+extensions = [".vex"]
+case_sensitive = true
+
+[comments]
+line = ["//"]
+
+[[strings]]
+open = "\""
+close = "\""
+escape = "\\"
+multiline = false
+
+[identifiers]
+extra = "_-"
+call = "none"
+
+[numbers]
+enabled = true
+hex = true
+binary = false
+octal = false
+float = true
+underscores = false
+suffixes = true
+
+[words]
+keyword = [
+    "vex", "canvas", "path", "end",
+    "linear", "radial", "stop",
+    "group", "clip", "push", "pop", "define",
+]
+type = [
+    "rect", "roundrect", "circle", "ellipse",
+    "line", "polyline", "polygon",
+    "move", "quad", "cubic", "arc", "close",
+    "M", "L", "H", "V", "Q", "C", "A", "Z",
+]
+property = [
+    "fill", "stroke", "stroke_width", "width",
+    "cap", "join", "line_cap", "line_join", "miter",
+    "dash", "rule", "opacity", "blend",
+    "translate", "scale", "rotate", "matrix", "transform",
+    "blur", "shadow", "space", "use",
+]
+constant = [
+    "none", "current", "currentColor",
+]
+
+[[rules]]
+match = "@[A-Za-z_][A-Za-z0-9_-]*"
+token = "property"
+
+[[rules]]
+match = "#[0-9A-Fa-f]{3,8}\\b"
+token = "number"
