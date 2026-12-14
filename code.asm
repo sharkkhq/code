@@ -32,6 +32,7 @@ import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
 import "user/vex/vector.asm" as vector
+import "user/emerald/common/panel_ui.asm" as ui
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/menu.asm" as gmenu
@@ -284,6 +285,14 @@ end
 contract gfs_save_file
     inputs    none
     outputs   abi.ret0
+    clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
+    stack_max 11776
+    stack_net 0
+end
+
+contract auto_save_dirty_tabs
+    inputs    none
+    outputs   none
     clobbers  abi.volatile_gp, abi.syscall_clobbers, flags
     stack_max 11776
     stack_net 0
@@ -759,6 +768,7 @@ end
     emit math.rodata
     emit color.rodata
     emit vector.rodata
+    emit ui.rodata
     emit klua.rodata
     emit themes.rodata
     emit grammar.rodata
@@ -787,7 +797,7 @@ region bss, write, nobits, align=16
     plug_host:       reserve u8[plugins.PluginHost.SIZE]
     plug_ctx:        reserve u8[plugins.PluginContext.SIZE]
     json_toks:       reserve u8[JSON_TOK_CAP * json.JsonToken.SIZE]
-    prefs_buf:       reserve u8[512]
+    prefs_buf:       reserve u8[2048]
     font_svc:        reserve u8[font.Service.SIZE]
     font_cache:      reserve u8[FONT_CACHE_BYTES]
     vec_scratch:     reserve u8[VEC_SCRATCH_BYTES]
@@ -1291,7 +1301,7 @@ region text, exec, align=16
 
                 addr @a0, code_state
                 addr @a1, prefs_buf
-                a2 = 511
+                a2 = 2047
                 invoke core.format_settings_toml
                 if r0 ~= 0 then
                     a5 := r0
@@ -3164,6 +3174,17 @@ region text, exec, align=16
                     goto .fail
                 end
 
+                // Optional Format on Save + undo-safe trim_trailing_ws / insert_final_newline
+                addr @t0, code_state
+                movi @t1, core.State.format_on_save
+                t0 += t1
+                t1 = mem8[t0]
+                if t1 ~= 0 then
+                    invoke intel_do_format
+                end
+                addr @a0, code_state
+                invoke core.prepare_tab_for_save
+
                 addr @a0, code_state
                 addr_stack @a1, frame.tlen32
                 invoke core.get_active_text
@@ -3208,6 +3229,69 @@ region text, exec, align=16
                 end
             .done:
                 r0 := close_win
+            end
+            ret
+        end
+
+    // auto_save_dirty_tabs() — saves all dirty named non-read-only tabs on window blur (0% idle CPU)
+    align 4
+    auto_save_dirty_tabs:
+        do
+            let idx @ abi.s0, cnt @ abi.s1, pptr @ abi.s2, plen @ abi.s3, tptr @ abi.s4, tlen @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(plen32: u32, tlen32: u32), align 16
+                addr @t0, rstate
+                t1:32 = mem32[t0 + RuntimeState.has_storage]
+                if t1:32 == 0 then
+                    goto .done
+                end
+                addr @t0, code_state
+                cnt:32 = mem32[t0 + core.State.tab_count]
+                idx = 0
+                while idx <u cnt do
+                    addr @a0, code_state
+                    a1 := idx
+                    invoke core.tab_needs_auto_save
+                    if r0 ~= 0 then
+                        addr @a0, code_state
+                        a1 := idx
+                        invoke core.prepare_tab_idx_for_save
+
+                        addr @a0, code_state
+                        a1 := idx
+                        addr_stack @a2, frame.plen32
+                        invoke core.get_tab_path_by_idx
+                        pptr := r0
+                        plen:32 = mem32[stack + frame.plen32]
+
+                        addr @a0, code_state
+                        a1 := idx
+                        addr_stack @a2, frame.tlen32
+                        invoke core.get_tab_text_by_idx
+                        tptr := r0
+                        tlen:32 = mem32[stack + frame.tlen32]
+
+                        if plen ~= 0 then
+                            movi @a0, HANDLE_STORAGE_DIR
+                            addr @a1, rstate
+                            a1 += RuntimeState.fs_port_h
+                            a2 := pptr
+                            a3 := plen
+                            a4 := tptr
+                            a5 := tlen
+                            invoke storage.write_path_atomic
+                            if r0 == err.OK then
+                                addr @a0, code_state
+                                a1 := idx
+                                invoke core.mark_tab_saved_by_idx
+                            end
+                        end
+                    end
+                    idx += 1
+                end
+            .done:
             end
             ret
         end
@@ -4198,11 +4282,17 @@ region text, exec, align=16
                     goto .done
                 end
 
-                // Auto-save active tab if modified before spawning compiler
-                addr @a0, code_state
-                invoke core.active_is_modified
-                if r0 ~= 0 then
-                    invoke gfs_save_file
+                // Auto-save active tab if modified before spawning compiler (when save_before_build is enabled)
+                addr @t0, code_state
+                movi @t1, core.State.save_before_build
+                t0 += t1
+                t1 = mem8[t0]
+                if t1 ~= 0 then
+                    addr @a0, code_state
+                    invoke core.active_is_modified
+                    if r0 ~= 0 then
+                        invoke gfs_save_file
+                    end
                 end
 
                 // Strip slashes and split into (parent_dir, leaf_name)
@@ -4884,6 +4974,16 @@ region text, exec, align=16
                     addr @a0, code_state
                     a1:32 = mem32[bufp + proto.Header.aux]
                     invoke core.set_focus
+                    t0:32 = mem32[bufp + proto.Header.aux]
+                    if t0:32 == 0 then
+                        addr @t0, code_state
+                        movi @t1, core.State.auto_save_on_blur
+                        t0 += t1
+                        t1 = mem8[t0]
+                        if t1 ~= 0 then
+                            invoke auto_save_dirty_tabs
+                        end
+                    end
 
                 elseif kind == proto.EVENT_POINTER then
                     if blen <u proto.PointerEvent.SIZE then
@@ -5534,7 +5634,7 @@ region text, exec, align=16
                 a5 = 0
                 invoke usys.u_syscall5
 
-                // Open 500x440 non-resizable pure-CSD "Code Preferences" window
+                // Open 760x560 resizable pure-CSD "Code Preferences" window
                 addr @a1, open_req
                 a0 = 0
                 t0 = 0
@@ -5546,15 +5646,15 @@ region text, exec, align=16
                 mem32[a1 + proto.OpenRequest.role] = t0:32
                 t0 = 6
                 mem32[a1 + proto.OpenRequest.corner_radius] = t0:32
-                t0 = 500
+                t0 = 760
                 mem32[a1 + proto.OpenRequest.width] = t0:32
-                t0 = 440
+                t0 = 560
                 mem32[a1 + proto.OpenRequest.height] = t0:32
-                t0 = 500
+                t0 = 640
                 mem32[a1 + proto.OpenRequest.min_width] = t0:32
-                t0 = 440
+                t0 = 460
                 mem32[a1 + proto.OpenRequest.min_height] = t0:32
-                t0 = proto.FLAG_CLOSABLE | proto.FLAG_PREMUL_ALPHA | proto.FLAG_ROUNDED_CLIP
+                t0 = proto.FLAG_RESIZABLE | proto.FLAG_MAXIMIZABLE | proto.FLAG_CLOSABLE | proto.FLAG_PREMUL_ALPHA | proto.FLAG_ROUNDED_CLIP
                 mem32[a1 + proto.OpenRequest.surface_flags] = t0:32
                 t0 = 16
                 mem32[a1 + proto.OpenRequest.title_len] = t0:32
@@ -5801,8 +5901,8 @@ region text, exec, align=16
                     a1 := pch
                     a2:32 = mem32[bufp + proto.ConfigureEvent.native_width]
                     a3:32 = mem32[bufp + proto.ConfigureEvent.native_height]
-                    a4 = 500
-                    a5 = 440
+                    a4 = 760
+                    a5 = 560
                     invoke rt.ensure_pool_size
 
                 elseif kind == proto.EVENT_FRAME_SHOWN then
@@ -5833,16 +5933,25 @@ region text, exec, align=16
 
                     addr_stack @t0, frame.out
                     a0:32 = mem32[t0 + core.Outcome.action]
+                    a2:32 = mem32[t0 + core.Outcome.aux]
                     if a0:32 == core.ACTION_CLOSE then
                         invoke close_prefs_window
                     elseif a0:32 == core.ACTION_MINIMIZE then
                         a0 := pch
                         a1 = proto.REQUEST_MINIMIZE
                         invoke window.request_state
+                    elseif a0:32 == core.ACTION_TOGGLE_MAX then
+                        a0 := pch
+                        a1 = proto.REQUEST_TOGGLE_MAX
+                        invoke window.request_state
                     elseif a0:32 == core.ACTION_BEGIN_MOVE then
                         a0 := pch
                         a1:32 = mem32[bufp + proto.PointerEvent.press_serial]
                         invoke window.begin_move
+                    elseif a0:32 == core.ACTION_BEGIN_RESIZE then
+                        a0 := pch
+                        a1:32 = mem32[bufp + proto.PointerEvent.press_serial]
+                        invoke window.begin_resize
                     elseif a0:32 == core.ACTION_SAVE_PREFS then
                         invoke save_user_settings
                         a0 = plugins.EV_THEME_CHANGE
@@ -6188,6 +6297,7 @@ region text, exec, align=16
     emit effects.text
     emit font.text
     emit vector.text
+    emit ui.text
     emit window.text
     emit gmenu.text
     emit rt.text

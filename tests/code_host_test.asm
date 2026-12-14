@@ -27,6 +27,7 @@ import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
 import "user/vex/vector.asm" as vector
+import "user/emerald/common/panel_ui.asm" as ui
 import "kahlua/lib.asm" as klua
 import "user/apps/code/themes.asm" as themes
 import "user/apps/code/grammar.asm" as grammar
@@ -178,6 +179,7 @@ end
     emit effects.text
     emit font.text
     emit vector.text
+    emit ui.text
     emit klua.text
     emit themes.text
     emit grammar.text
@@ -202,6 +204,7 @@ align 8
     emit math.rodata
     emit color.rodata
     emit vector.rodata
+    emit ui.rodata
     emit klua.rodata
     emit themes.rodata
     emit grammar.rodata

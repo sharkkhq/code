@@ -40,6 +40,180 @@ end
 
 region text
 
+    function test_milestone_4a(st: *core.State, idx_drac: u32): u32
+        // 1. Settings TOML Round-Trip (all 32 settings + legacy 7-key compat)
+        st.follow_system_style = 0
+        st.active_theme_idx = idx_drac as u8
+        st.mono_pt = 13
+        st.line_height_mode = 2
+        st.line_numbers_mode = 1
+        st.highlight_active_line = 1
+        st.margin_column = 100
+        st.show_margin_80 = 1
+        st.render_whitespace = 2
+        st.show_indent_guides = 0
+        st.bracket_matching = 0
+        st.auto_close_pairs = 0
+        st.cursor_style = 2
+        st.show_minimap = 1
+        st.auto_indent = 0
+        st.trim_trailing_ws = 1
+        st.insert_final_newline = 1
+        st.format_on_save = 1
+        st.default_crlf = 1
+        st.find_case_mode = 2
+        st.find_wrap_around = 0
+        st.scroll_beyond_last = 0
+        st.sidebar_right = 1
+        st.show_status_bar = 0
+        st.preview_backdrop = 2
+        st.confirm_unsaved_close = 0
+        st.show_diagnostics = 0
+        st.show_diag_gutter = 0
+        st.auto_save_on_blur = 1
+        st.save_before_build = 0
+
+        local sbuf: [2048]u8
+        local slen: u32 = core.format_settings_toml(st, &sbuf[0], 2047)
+        if slen == 0 or slen >= 2047 then return 20 end
+
+        st.follow_system_style = 1
+        st.active_theme_idx = 0
+        st.mono_pt = 10
+        st.line_height_mode = 1
+        st.line_numbers_mode = 0
+        st.highlight_active_line = 2
+        st.margin_column = 80
+        st.show_margin_80 = 0
+        st.render_whitespace = 0
+        st.show_indent_guides = 1
+        st.bracket_matching = 1
+        st.auto_close_pairs = 1
+        st.cursor_style = 0
+        st.show_minimap = 0
+        st.auto_indent = 1
+        st.trim_trailing_ws = 0
+        st.insert_final_newline = 0
+        st.format_on_save = 0
+        st.default_crlf = 0
+        st.find_case_mode = 0
+        st.find_wrap_around = 1
+        st.scroll_beyond_last = 1
+        st.sidebar_right = 0
+        st.show_status_bar = 1
+        st.preview_backdrop = 0
+        st.confirm_unsaved_close = 1
+        st.show_diagnostics = 1
+        st.show_diag_gutter = 1
+        st.auto_save_on_blur = 0
+        st.save_before_build = 1
+
+        core.parse_settings_toml(st, &sbuf[0], slen as u64)
+        if st.follow_system_style ~= 0 or st.active_theme_idx ~= (idx_drac as u8) or st.mono_pt ~= 13 or st.show_margin_80 ~= 1 then return 21 end
+        if st.line_height_mode ~= 2 or st.line_numbers_mode ~= 1 or st.highlight_active_line ~= 1 or st.margin_column ~= 100 then return 22 end
+        if st.render_whitespace ~= 2 or st.show_indent_guides ~= 0 or st.bracket_matching ~= 0 or st.auto_close_pairs ~= 0 or st.cursor_style ~= 2 or st.show_minimap ~= 1 then return 23 end
+        if st.auto_indent ~= 0 or st.trim_trailing_ws ~= 1 or st.insert_final_newline ~= 1 or st.format_on_save ~= 1 or st.default_crlf ~= 1 then return 24 end
+        if st.find_case_mode ~= 2 or st.find_wrap_around ~= 0 or st.scroll_beyond_last ~= 0 or st.sidebar_right ~= 1 or st.show_status_bar ~= 0 or st.preview_backdrop ~= 2 or st.confirm_unsaved_close ~= 0 then return 25 end
+        if st.show_diagnostics ~= 0 or st.show_diag_gutter ~= 0 or st.auto_save_on_blur ~= 1 or st.save_before_build ~= 0 then return 26 end
+
+        // Backward-compat: legacy 7-key TOML
+        local leg_toml: *const u8 = "follow_system_style = true\nshow_margin_80 = false\nfont_size = 11\ntab_width = 2\n"
+        local leg_n: u64 = 0
+        while leg_toml[leg_n] ~= 0 do leg_n += 1 end
+        core.parse_settings_toml(st, leg_toml, leg_n)
+        if st.follow_system_style ~= 1 or st.margin_column ~= 0 or st.show_margin_80 ~= 0 or st.mono_pt ~= 11 or st.default_indent_width ~= 2 then return 27 end
+
+        // 2. 16pt L-Shaped Resize Corners on Main Window & Preferences Window
+        local pev: proto.PointerEvent
+        local out: core.Outcome
+        // Point (2, 12) is on left border (x<6) and within 16pt of top -> must promote to TOP|LEFT!
+        pev.kind = proto.POINTER_DOWN as u32
+        pev.button = 1
+        pev.x_q8 = 2 << 8
+        pev.y_q8 = 12 << 8
+        core.on_pointer(st, &pev, 1000, &out)
+        if out.action ~= core.ACTION_BEGIN_RESIZE or out.aux ~= ((proto.EDGE_LEFT | proto.EDGE_TOP) as u32) then return 28 end
+
+        local ps: core.PrefsState
+        core.prefs_init(&ps, st)
+        if ps.log_w ~= 760 or ps.log_h ~= 560 then return 29 end
+        // Point (757, 548) is on right border and within 16pt of bottom -> must promote to RIGHT|BOTTOM!
+        pev.x_q8 = 757 << 8
+        pev.y_q8 = 548 << 8
+        core.prefs_on_pointer(&ps, st, &pev, &out)
+        if out.action ~= core.ACTION_BEGIN_RESIZE or out.aux ~= ((proto.EDGE_RIGHT | proto.EDGE_BOTTOM) as u32) then return 90 end
+
+        // 3. Prefs live search (Ctrl+F -> type 'm' -> Esc clears search without closing!)
+        local kev: proto.KeyEvent
+        kev.key_flags = devt.KEY_DOWN as u32
+        kev.modifiers = devt.MOD_CTRL as u32
+        kev.hid_code = 0x09 // HID_KEY_F
+        kev.utf32 = 0
+        core.prefs_on_key(&ps, st, &kev, &out)
+        if ps.search_focused ~= 1 then return 91 end
+        kev.modifiers = 0
+        kev.hid_code = 0x10
+        kev.utf32 = 'm' as u32
+        core.prefs_on_key(&ps, st, &kev, &out)
+        if ps.search_len ~= 1 or ps.search_buf[0] ~= ('m' as u8) then return 92 end
+        kev.hid_code = 0x29 // HID_ESC
+        kev.utf32 = 0
+        core.prefs_on_key(&ps, st, &kev, &out)
+        if ps.search_len ~= 0 or out.action ~= core.ACTION_NONE then return 93 end
+
+        // 4. Auto-close pairs & undo-safe prepare_tab_for_save
+        st.auto_close_pairs = 1
+        st.default_crlf = 0
+        kev.modifiers = devt.MOD_CTRL as u32
+        kev.hid_code = 0x11 // HID_KEY_N -> new scratch tab
+        kev.utf32 = 0
+        core.on_key(st, &kev, &out)
+        if st.tab_count == 0 then return 94 end
+        // Type '(' -> inserts "()" with caret at 1
+        kev.modifiers = 0
+        kev.hid_code = 0x26
+        kev.utf32 = '(' as u32
+        core.on_key(st, &kev, &out)
+        local tlen_a: u32 = 0
+        local tptr_a: *const u8 = core.get_active_text(st, &tlen_a)
+        if tlen_a ~= 2 or tptr_a[0] ~= ('(' as u8) or tptr_a[1] ~= (')' as u8) or st.tabs[st.active_tab].cursor_pos ~= 1 then return 94 end
+        // Backspace inside `(|)` deletes BOTH characters!
+        kev.hid_code = 0x2A // HID_BACKSPACE
+        kev.utf32 = 0
+        core.on_key(st, &kev, &out)
+        tptr_a = core.get_active_text(st, &tlen_a)
+        if tlen_a ~= 0 then return 95 end
+
+        // prepare_tab_for_save: trim_trailing_ws + insert_final_newline (undo-safe!)
+        core.paste_text(st, "abc   \ndef\t", 11)
+        st.trim_trailing_ws = 1
+        st.insert_final_newline = 1
+        core.prepare_tab_for_save(st)
+        tptr_a = core.get_active_text(st, &tlen_a)
+        // Expected: "abc\ndef\n" (8 bytes)
+        if tlen_a ~= 8 or tptr_a[3] ~= 10 or tptr_a[7] ~= 10 then return 96 end
+        // Close scratch tab cleanly
+        st.confirm_unsaved_close = 0
+        kev.modifiers = devt.MOD_CTRL as u32
+        kev.hid_code = 0x1A // HID_KEY_W
+        kev.utf32 = 0
+        core.on_key(st, &kev, &out)
+
+        // Restore clean defaults for subsequent tests
+        st.auto_close_pairs = 1
+        st.bracket_matching = 1
+        st.show_status_bar = 1
+        st.sidebar_right = 0
+        st.confirm_unsaved_close = 1
+        st.find_case_mode = 0
+        st.find_wrap_around = 1
+        st.scroll_beyond_last = 1
+        st.trim_trailing_ws = 0
+        st.insert_final_newline = 0
+        st.default_crlf = 0
+        return 0
+    end
+
     // Returns 0 on ALL PASS, or non-zero test failure code (1..99)
     export function run_all_tests(a: *TestAssets): u32
         local treg: *themes.ThemeRegistry = a.theme_reg
@@ -108,22 +282,9 @@ region text
         if themes.load_toml(treg, "bad = [unclosed", 15) >= 0 then return 17 end
         if treg.count ~= cnt_b then return 18 end
 
-        // ---- Test 3: Settings TOML Round-Trip ----
-        st.follow_system_style = 0
-        st.active_theme_idx = idx_drac as u8
-        st.mono_pt = 13
-        st.show_margin_80 = 1
-        local sbuf: [512]u8
-        local slen: u32 = core.format_settings_toml(st, &sbuf[0], 511)
-        if slen == 0 then return 20 end
-        st.follow_system_style = 1
-        st.active_theme_idx = 0
-        st.mono_pt = 10
-        st.show_margin_80 = 0
-        core.parse_settings_toml(st, &sbuf[0], slen as u64)
-        if st.follow_system_style ~= 0 or st.active_theme_idx ~= (idx_drac as u8) or st.mono_pt ~= 13 or st.show_margin_80 ~= 1 then
-            return 21
-        end
+        // ---- Test 3: Settings TOML Round-Trip & Milestone 4A Verification ----
+        local m4a_rc: u32 = test_milestone_4a(st, idx_drac as u32)
+        if m4a_rc ~= 0 then return m4a_rc end
 
         // ---- Test 4: ALL 15 Bundled Grammars (14 Ruby TOML + TextMate JSON) ----
         core.load_grd1_assets(st, a.code_app_grd_p, a.code_app_grd_n, 1, &pctx)

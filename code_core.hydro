@@ -14,6 +14,7 @@ import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
 import "user/vex/vector.asm" as vec
+import "user/emerald/common/panel_ui.asm" as ui
 import "user/lib/emerald/protocol.asm" as proto
 import "src/l0_abi/dev_types.asm" as devt
 import "user/apps/code/themes.hydro" as themes
@@ -66,6 +67,8 @@ export const TREE_ROW_H_PT: i32     = 26
 export const TEXT_PAD_X_PT: i32     = 10
 export const TEXT_PAD_Y_PT: i32     = 6
 export const RESIZE_BORDER_PT: i32  = 6
+export const RESIZE_CORNER_PT: i32  = 16
+export const MINIMAP_W_PT: i32      = 64
 export const DOUBLE_CLICK_NS: u64   = 400000000
 
 // Mutually exclusive popover modes
@@ -239,17 +242,31 @@ export struct Outcome
     aux:    u32
 end
 
-struct PrefsSegSpec
-    x:             i32
-    y:             i32
-    w:             i32
-    h:             i32
-    sc:            u32
-    a500:          u32
-    a700:          u32
-    rad_l:         i32
-    rad_r:         i32
-    flags:         u32     // bit0=dark, bit1=active, bit2=hovered, bit3=draw_left_bdr
+struct PrefsSettingMeta
+    title: *const u8
+    desc:  *const u8
+    tlen:  u32
+    dlen:  u32
+    cat:   u8
+    kind:  u8
+    cnt:   u8
+    _pad:  u8
+end
+
+struct PrefsSegBox
+    x:     i32
+    y:     i32
+    w:     i32
+    h:     i32
+    rad_l: i32
+    rad_r: i32
+    flags: u32
+end
+
+struct PrefsHitCtx
+    lx:      i32
+    ly:      i32
+    out_hit: u32
 end
 
 export struct PrefsState
@@ -259,12 +276,22 @@ export struct PrefsState
     native_h:       i32
     scale_q16:      u32
     focused:        u32
+    maximized:      u32
     dirty:          u32
     desired_cursor: u32
-    hover_id:       u8
-    press_id:       u8
+    hover_hit:      u32
+    press_hit:      u32
+    scroll_y:       i32
+    content_h:      i32
+    sb_drag_off:    i32
+    active_cat:     u8
+    search_focused: u8
+    search_len:     u8
     press_inside:   u8
     cluster_hover:  u8
+    sb_drag:        u8
+    _pad_p0:        u16
+    search_buf:     [48]u8
 end
 
 export struct AssetBlob
@@ -504,6 +531,34 @@ export struct State
     smart_cut_copy:      u8
     welcome_hover:       i8
     closed_count:        u8
+    // VS-Code-breadth live settings (Milestone 4A)
+    line_height_mode:      u8    // 0=Compact +0pt, 1=Normal +2pt, 2=Relaxed +6pt
+    line_numbers_mode:     u8    // 0=On, 1=Relative, 2=Off
+    highlight_active_line: u8    // 0=Off, 1=Line, 2=Gutter+Line
+    margin_column:         u8    // 0=Off, 80, 100, 120
+    render_whitespace:     u8    // 0=None, 1=Trailing, 2=All
+    show_indent_guides:    u8    // 0=Off, 1=On
+    bracket_matching:      u8    // 0=Off, 1=On
+    auto_close_pairs:      u8    // 0=Off, 1=On
+    cursor_style:          u8    // 0=Line, 1=Block, 2=Underline
+    show_minimap:          u8    // 0=Off, 1=On
+    auto_indent:           u8    // 0=Off, 1=On
+    trim_trailing_ws:      u8    // 0=Off, 1=On
+    insert_final_newline:  u8    // 0=Off, 1=On
+    format_on_save:        u8    // 0=Off, 1=On
+    default_crlf:          u8    // 0=LF, 1=CRLF
+    find_case_mode:        u8    // 0=Smart Case, 1=Insensitive, 2=Sensitive
+    find_wrap_around:      u8    // 0=Off, 1=On
+    scroll_beyond_last:    u8    // 0=Off, 1=On
+    sidebar_right:         u8    // 0=Left, 1=Right
+    show_status_bar:       u8    // 0=Off, 1=On
+    confirm_unsaved_close: u8    // 0=Off, 1=On
+    show_diagnostics:      u8    // 0=Off, 1=On
+    show_diag_gutter:      u8    // 0=Off, 1=On
+    auto_save_on_blur:     u8    // 0=Off, 1=On
+    save_before_build:     u8    // 0=Off, 1=On
+    minimap_drag:          u8    // 1 while dragging minimap
+    _pad_cfg0:             u16
     closed_tabs:         [16]ClosedTabEntry
     // Live bracket matching cache
     bracket_pos_a:       i32
@@ -716,6 +771,54 @@ region text
         return w
     end
 
+    function sidebar_x_pt(st: *const State): i32
+        local sw: i32 = sidebar_cur_w_pt(st)
+        if sw <= 0 or st.sidebar_right == 0 then return 0 end
+        return st.log_w - sw
+    end
+
+    function content_left_pt(st: *const State): i32
+        if st.sidebar_right ~= 0 then return 0 end
+        return sidebar_cur_w_pt(st)
+    end
+
+    function content_right_pt(st: *const State): i32
+        if st.sidebar_right ~= 0 then return st.log_w - sidebar_cur_w_pt(st) end
+        return st.log_w
+    end
+
+    function status_cur_h_pt(st: *const State): i32
+        if st.show_status_bar == 0 then return 0 end
+        return STATUS_HEIGHT_PT
+    end
+
+    function sync_status_h_px(st: *State)
+        if st.show_status_bar == 0 then
+            st.status_h_px = 0
+        else
+            local sc: u32 = st.scale_q16
+            if sc < 32768 then sc = math.SCALE_ONE as u32 end
+            st.status_h_px = math.scale_q16_min1(STATUS_HEIGHT_PT, sc)
+        end
+    end
+
+    function effective_gutter_w_px(st: *const State): i32
+        if st.line_numbers_mode == 2 then
+            if st.show_diag_gutter ~= 0 then
+                return math.scale_q16_min1(14, st.scale_q16)
+            end
+            return 0
+        end
+        return st.gutter_w_px
+    end
+
+    function minimap_cur_w_pt(st: *const State): i32
+        if st.show_minimap == 0 or st.tab_count == 0 then return 0 end
+        local ed_w: i32 = (content_right_pt(st) - content_left_pt(st)) - preview_cur_w_pt(st)
+        if ed_w < 260 then return 0 end
+        return MINIMAP_W_PT
+    end
+
     function tabbar_cur_h_pt(st: *const State): i32
         if st.tab_count == 0 then return 0 end
         return TABBAR_HEIGHT_PT
@@ -727,7 +830,7 @@ region text
 
     function build_pane_h_pt(st: *const State): i32
         if st.build_pane_open == 0 then return 0 end
-        local max_h: i32 = st.log_h - editor_top_pt(st) - STATUS_HEIGHT_PT - 96
+        local max_h: i32 = st.log_h - editor_top_pt(st) - status_cur_h_pt(st) - 96
         if max_h < 64 then max_h = 64 end
         if BUILD_PANE_H_PT < max_h then return BUILD_PANE_H_PT end
         return max_h
@@ -885,17 +988,23 @@ region text
         if ppem_q6 < 8 * 64 then ppem_q6 = 8 * 64 end
         st.mono_ppem_q6 = ppem_q6
 
+        local extra_pt: i32 = 2
+        if st.line_height_mode == 0 then extra_pt = 0
+        elseif st.line_height_mode == 2 then extra_pt = 6 end
+        local extra_px: i32 = 0
+        if extra_pt > 0 then extra_px = math.scale_q16_min1(extra_pt, sc) end
+
         local base_px: i32 = ((ppem_q6 + 32) >> 6) as i32
         local cw: i32 = math.divide_unsigned_64((base_px as u64) * 6 + 5, 10) as i32
         if cw < 5 then cw = 5 end
-        local ch: i32 = math.divide_unsigned_64((base_px as u64) * 145 + 50, 100) as i32
+        local ch: i32 = (math.divide_unsigned_64((base_px as u64) * 130 + 50, 100) as i32) + extra_px
         if ch < 12 then ch = 12 end
         local asc: i32 = base_px
         if (fonts as u64) ~= 0 then
             local lm: font.LineMetrics
             if font.line_metrics(fonts, font.FACE_MONO_REGULAR as u32, ppem_q6, &lm) == 0 then
                 if lm.mono_adv >= 4 then cw = lm.mono_adv end
-                if lm.line_h_px >= 8 then ch = lm.line_h_px + math.scale_q16_min1(2, sc) end
+                if lm.line_h_px >= 8 then ch = lm.line_h_px + extra_px end
                 if lm.ascent_px >= 4 then asc = lm.ascent_px end
             end
         end
@@ -1008,6 +1117,16 @@ region text
     function editor_max_scroll_line(st: *const State): u32
         if st.tab_count == 0 then return 0 end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if st.scroll_beyond_last ~= 0 then
+            local half: u32 = st.visible_lines >> 1
+            local eff: u32 = tab.line_count + half
+            if eff > st.visible_lines then
+                local m: u32 = eff - st.visible_lines
+                if tab.line_count > 0 and m >= tab.line_count then m = tab.line_count - 1 end
+                return m
+            end
+            return 0
+        end
         if tab.line_count > st.visible_lines then
             return tab.line_count - st.visible_lines
         end
@@ -1015,7 +1134,7 @@ region text
     end
 
     function tree_max_scroll(st: *const State): u32
-        local avail_pt: i32 = st.log_h - HEADER_HEIGHT_PT - STATUS_HEIGHT_PT - 28
+        local avail_pt: i32 = st.log_h - HEADER_HEIGHT_PT - status_cur_h_pt(st) - 28
         if avail_pt < TREE_ROW_H_PT then avail_pt = TREE_ROW_H_PT end
         local vis: u32 = math.divide_unsigned_64(avail_pt as u64, TREE_ROW_H_PT as u64) as u32
         if vis < 1 then vis = 1 end
@@ -1224,7 +1343,7 @@ region text
         st.bracket_pos_a = -1
         st.bracket_pos_b = -1
         st.bracket_mismatch = 0
-        if st.tab_count == 0 then return end
+        if st.bracket_matching == 0 or st.tab_count == 0 then return end
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         if tab.text_len == 0 then return end
 
@@ -1640,7 +1759,7 @@ region text
         tab.vex_canvas_w = 0
         tab.vex_canvas_h = 0
         tab.read_only = 0
-        tab.eol_crlf = 0
+        tab.eol_crlf = st.default_crlf
         tab.indent_spaces = st.default_indent_spaces
         tab.indent_width = st.default_indent_width
         if tab.indent_width ~= 2 and tab.indent_width ~= 4 and tab.indent_width ~= 8 then
@@ -1815,7 +1934,7 @@ region text
 
     function request_close_tab(st: *State, idx: u32)
         if idx >= st.tab_count then return end
-        if st.tabs[idx].modified ~= 0 then
+        if st.tabs[idx].modified ~= 0 and st.confirm_unsaved_close ~= 0 then
             st.active_tab = idx
             st.close_confirm_tab = idx as i32
             st.close_confirm_win = 0
@@ -1833,6 +1952,7 @@ region text
     end
 
     function request_close_window(st: *State): bool
+        if st.confirm_unsaved_close == 0 then return true end
         local mod_i: i32 = find_first_modified_tab(st)
         if mod_i >= 0 then
             st.active_tab = mod_i as u32
@@ -2260,6 +2380,125 @@ region text
         return tab.text_buf
     end
 
+    export function tab_needs_auto_save(st: *const State, idx: u32): u32
+        if idx >= st.tab_count then return 0 end
+        local tab: *const TabDoc = &st.tabs[idx]
+        if tab.modified == 0 or tab.read_only ~= 0 or tab.path_len == 0 then return 0 end
+        if is_scratch_path(&tab.path[0], tab.path_len) then return 0 end
+        return 1
+    end
+
+    export function get_tab_path_by_idx(st: *const State, idx: u32, out_len: *u32): *const u8
+        if idx >= st.tab_count then
+            out_len[0] = 0
+            return &st.title[0]
+        end
+        out_len[0] = st.tabs[idx].path_len
+        return &st.tabs[idx].path[0]
+    end
+
+    export function get_tab_text_by_idx(st: *const State, idx: u32, out_len: *u32): *const u8
+        if idx >= st.tab_count then
+            out_len[0] = 0
+            return &st.title[0]
+        end
+        out_len[0] = st.tabs[idx].text_len
+        return st.tabs[idx].text_buf
+    end
+
+    export function mark_tab_saved_by_idx(st: *State, idx: u32)
+        if idx >= st.tab_count then return end
+        st.tabs[idx].modified = 0
+        if idx == st.active_tab then
+            rebuild_title(st)
+        end
+        st.dirty_full = 1
+    end
+
+    // Undo-safe save preprocessing: trims trailing whitespace and/or inserts final newline,
+    // preserving and clamping cursor_pos & sel_anchor cleanly.
+    export function prepare_tab_idx_for_save(st: *State, idx: u32)
+        if idx >= st.tab_count then return end
+        if st.trim_trailing_ws == 0 and st.insert_final_newline == 0 then return end
+        local tab: *TabDoc = &st.tabs[idx]
+        if tab.read_only ~= 0 then return end
+        local grp: u32 = tab.next_group
+        tab.next_group += 1
+        local changed: bool = false
+
+        if st.trim_trailing_ws ~= 0 and tab.text_len > 0 then
+            // Walk lines from bottom to top so earlier line_starts remain valid!
+            local ln: u32 = tab.line_count
+            while ln > 0 do
+                ln -= 1
+                local ls: u32 = tab.line_starts[ln]
+                local le: u32 = line_end_pos(tab, ln)
+                local p: u32 = le
+                while p > ls and (tab.text_buf[p - 1] == (' ' as u8) or tab.text_buf[p - 1] == 9) do
+                    p -= 1
+                end
+                if p < le then
+                    local dlen: u32 = le - p
+                    grouped_delete_at(tab, p, dlen, tab.cursor_pos, grp)
+                    if tab.cursor_pos >= le then
+                        tab.cursor_pos -= dlen
+                    elseif tab.cursor_pos > p then
+                        tab.cursor_pos = p
+                    end
+                    if tab.sel_anchor >= le then
+                        tab.sel_anchor -= dlen
+                    elseif tab.sel_anchor > p then
+                        tab.sel_anchor = p
+                    end
+                    changed = true
+                end
+            end
+        end
+
+        if st.insert_final_newline ~= 0 and tab.text_len > 0 then
+            if tab.text_buf[tab.text_len - 1] ~= 10 then
+                local eol_buf: [2]u8
+                local eol_len: u32 = 1
+                if tab.eol_crlf ~= 0 then
+                    eol_buf[0] = 13
+                    eol_buf[1] = 10
+                    eol_len = 2
+                else
+                    eol_buf[0] = 10
+                end
+                if tab.text_len + eol_len < TEXT_CAP then
+                    local ins_p: u32 = tab.text_len
+                    local m: EditMeta
+                    m.kind = UNDO_INSERT
+                    m._pad0 = 0
+                    m._pad1 = 0
+                    m.pos = ins_p
+                    m.len = eol_len
+                    m.cursor_before = tab.cursor_pos
+                    m.group_id = grp
+                    record_edit(tab, &m, &eol_buf[0])
+                    raw_insert_at(tab, ins_p, &eol_buf[0], eol_len)
+                    changed = true
+                end
+            end
+        end
+
+        if changed then
+            if tab.cursor_pos > tab.text_len then tab.cursor_pos = tab.text_len end
+            if tab.sel_anchor > tab.text_len then tab.sel_anchor = tab.text_len end
+            rebuild_lines(tab)
+            tab.desired_col = tab.cursor_col
+            tab.states_dirty = 1
+            st.dirty_body = 1
+            st.dirty_status = 1
+        end
+    end
+
+    export function prepare_tab_for_save(st: *State)
+        if st.tab_count == 0 then return end
+        prepare_tab_idx_for_save(st, st.active_tab)
+    end
+
     export function get_tree_path(st: *const State, idx: u32, out_len: *u32): *const u8
         if idx >= st.tree_count then
             out_len[0] = 0
@@ -2364,6 +2603,45 @@ region text
     // Initialization, Document Load & Configure
     // ========================================================================
 
+    function reset_settings_to_defaults(st: *State)
+        st.follow_system_style = 1
+        st.active_theme_idx = 0
+        st.mono_pt = MONO_PT_DEFAULT
+        st.font_metrics_dirty = 1
+        st.line_height_mode = 1
+        st.line_numbers_mode = 0
+        st.highlight_active_line = 2
+        st.margin_column = 80
+        st.show_margin_80 = 1
+        st.render_whitespace = 0
+        st.show_indent_guides = 1
+        st.bracket_matching = 1
+        st.auto_close_pairs = 1
+        st.cursor_style = 0
+        st.show_minimap = 0
+        st.default_indent_spaces = 1
+        st.default_indent_width = 4
+        st.auto_indent = 1
+        st.trim_trailing_ws = 0
+        st.insert_final_newline = 0
+        st.format_on_save = 0
+        st.default_crlf = 0
+        st.smart_cut_copy = 1
+        st.find_case_mode = 0
+        st.find_wrap_around = 1
+        st.scroll_beyond_last = 1
+        st.sidebar_right = 0
+        st.show_status_bar = 1
+        st.preview_backdrop = 0
+        st.confirm_unsaved_close = 1
+        st.show_diagnostics = 1
+        st.show_diag_gutter = 1
+        st.auto_save_on_blur = 0
+        st.save_before_build = 1
+        st.minimap_drag = 0
+        st._pad_cfg0 = 0
+    end
+
     export function init(st: *State, all_texts: *u8, all_lines: *u32, all_undos: *UndoEntry)
         st.all_texts = all_texts
         st.all_lines = all_lines
@@ -2436,20 +2714,14 @@ region text
         st.ctx_x = 0
         st.ctx_y = 0
         st.goto_buf[0] = 0
-        st.follow_system_style = 1
-        st.active_theme_idx = 0
-        st.mono_pt = MONO_PT_DEFAULT
+        reset_settings_to_defaults(st)
         st.font_metrics_dirty = 0
-        st.show_margin_80 = 0
-        st.smart_cut_copy = 1
         st.welcome_hover = -1
         st.closed_count = 0
         st.bracket_pos_a = -1
         st.bracket_pos_b = -1
         st.bracket_mismatch = 0
         st.text_scale = 0
-        st.default_indent_spaces = 1
-        st.default_indent_width = 4
         motion.scroller_init(&st.editor_scroller, 0, 0)
         motion.scroller_init(&st.tree_scroller, 0, 0)
         motion.tween_init(&st.pop_fade, 0)
@@ -2555,14 +2827,25 @@ region text
         st.dirty_full = 1
     end
 
+    function append_toml_bool(out_buf: *u8, pos: u32, cap: u32, key: *const u8, klen: u32, val: u8): u32
+        local p: u32 = append_str(out_buf, pos, cap, key, klen)
+        p = append_str(out_buf, p, cap, " = ", 3)
+        if val ~= 0 then return append_str(out_buf, p, cap, "true\n", 5) end
+        return append_str(out_buf, p, cap, "false\n", 6)
+    end
+
+    function append_toml_u32(out_buf: *u8, pos: u32, cap: u32, key: *const u8, klen: u32, val: u32): u32
+        local p: u32 = append_str(out_buf, pos, cap, key, klen)
+        p = append_str(out_buf, p, cap, " = ", 3)
+        p = append_u32(out_buf, p, cap, val)
+        return append_str(out_buf, p, cap, "\n", 1)
+    end
+
     export function format_settings_toml(st: *const State, out_buf: *u8, cap: u32): u32
         local p: u32 = 0
-        p = append_str(out_buf, p, cap, "# Ruby Code.app Settings\nfollow_system_style = ", 47)
-        if st.follow_system_style ~= 0 then
-            p = append_str(out_buf, p, cap, "true\n", 5)
-        else
-            p = append_str(out_buf, p, cap, "false\n", 6)
-        end
+        p = append_str(out_buf, p, cap, "# Ruby Code.app Settings\n", 25)
+        // Appearance
+        p = append_toml_bool(out_buf, p, cap, "follow_system_style", 19, st.follow_system_style)
         p = append_str(out_buf, p, cap, "theme = \"", 9)
         if (st.theme_reg as u64) ~= 0 and (st.active_theme_idx as u32) < st.theme_reg.count then
             local td: *const themes.ThemeDef = &st.theme_reg.items[st.active_theme_idx as u32]
@@ -2570,20 +2853,47 @@ region text
         else
             p = append_str(out_buf, p, cap, "elem-light", 10)
         end
-        p = append_str(out_buf, p, cap, "\"\nfont_size = ", 14)
-        p = append_u32(out_buf, p, cap, st.mono_pt as u32)
-        p = append_str(out_buf, p, cap, "\nshow_margin_80 = ", 18)
-        if st.show_margin_80 ~= 0 then p = append_str(out_buf, p, cap, "true\n", 5)
-        else p = append_str(out_buf, p, cap, "false\n", 6) end
-        p = append_str(out_buf, p, cap, "smart_cut_copy = ", 17)
-        if st.smart_cut_copy ~= 0 then p = append_str(out_buf, p, cap, "true\n", 5)
-        else p = append_str(out_buf, p, cap, "false\n", 6) end
-        p = append_str(out_buf, p, cap, "indent_spaces = ", 16)
-        if st.default_indent_spaces ~= 0 then p = append_str(out_buf, p, cap, "true\n", 5)
-        else p = append_str(out_buf, p, cap, "false\n", 6) end
-        p = append_str(out_buf, p, cap, "tab_width = ", 12)
-        p = append_u32(out_buf, p, cap, st.default_indent_width as u32)
-        p = append_str(out_buf, p, cap, "\n", 1)
+        p = append_str(out_buf, p, cap, "\"\n", 2)
+        p = append_toml_u32(out_buf, p, cap, "font_size", 9, st.mono_pt as u32)
+        p = append_toml_u32(out_buf, p, cap, "line_height_mode", 16, st.line_height_mode as u32)
+        // Editor
+        p = append_toml_u32(out_buf, p, cap, "line_numbers_mode", 17, st.line_numbers_mode as u32)
+        p = append_toml_u32(out_buf, p, cap, "highlight_active_line", 21, st.highlight_active_line as u32)
+        local mc: u8 = st.margin_column
+        if mc == 0 and st.show_margin_80 ~= 0 then mc = 80 end
+        local sm80: u8 = 0
+        if mc ~= 0 then sm80 = 1 end
+        p = append_toml_bool(out_buf, p, cap, "show_margin_80", 14, sm80)
+        p = append_toml_u32(out_buf, p, cap, "margin_column", 13, mc as u32)
+        p = append_toml_u32(out_buf, p, cap, "render_whitespace", 17, st.render_whitespace as u32)
+        p = append_toml_bool(out_buf, p, cap, "show_indent_guides", 18, st.show_indent_guides)
+        p = append_toml_bool(out_buf, p, cap, "bracket_matching", 16, st.bracket_matching)
+        p = append_toml_bool(out_buf, p, cap, "auto_close_pairs", 16, st.auto_close_pairs)
+        p = append_toml_u32(out_buf, p, cap, "cursor_style", 12, st.cursor_style as u32)
+        p = append_toml_bool(out_buf, p, cap, "show_minimap", 12, st.show_minimap)
+        // Formatting & Files
+        p = append_toml_bool(out_buf, p, cap, "indent_spaces", 13, st.default_indent_spaces)
+        p = append_toml_u32(out_buf, p, cap, "tab_width", 9, st.default_indent_width as u32)
+        p = append_toml_bool(out_buf, p, cap, "auto_indent", 11, st.auto_indent)
+        p = append_toml_bool(out_buf, p, cap, "trim_trailing_ws", 16, st.trim_trailing_ws)
+        p = append_toml_bool(out_buf, p, cap, "insert_final_newline", 20, st.insert_final_newline)
+        p = append_toml_bool(out_buf, p, cap, "format_on_save", 14, st.format_on_save)
+        p = append_toml_bool(out_buf, p, cap, "default_crlf", 12, st.default_crlf)
+        // Search & Navigation
+        p = append_toml_bool(out_buf, p, cap, "smart_cut_copy", 14, st.smart_cut_copy)
+        p = append_toml_u32(out_buf, p, cap, "find_case_mode", 14, st.find_case_mode as u32)
+        p = append_toml_bool(out_buf, p, cap, "find_wrap_around", 16, st.find_wrap_around)
+        p = append_toml_bool(out_buf, p, cap, "scroll_beyond_last", 18, st.scroll_beyond_last)
+        // Workspace & Preview
+        p = append_toml_bool(out_buf, p, cap, "sidebar_right", 13, st.sidebar_right)
+        p = append_toml_bool(out_buf, p, cap, "show_status_bar", 15, st.show_status_bar)
+        p = append_toml_u32(out_buf, p, cap, "preview_backdrop", 16, st.preview_backdrop as u32)
+        p = append_toml_bool(out_buf, p, cap, "confirm_unsaved_close", 21, st.confirm_unsaved_close)
+        // Code Intel & Build
+        p = append_toml_bool(out_buf, p, cap, "show_diagnostics", 16, st.show_diagnostics)
+        p = append_toml_bool(out_buf, p, cap, "show_diag_gutter", 16, st.show_diag_gutter)
+        p = append_toml_bool(out_buf, p, cap, "auto_save_on_blur", 17, st.auto_save_on_blur)
+        p = append_toml_bool(out_buf, p, cap, "save_before_build", 17, st.save_before_build)
         return p
     end
 
@@ -2708,21 +3018,60 @@ region text
                 local bv: u8 = 0
                 if ev.int_val ~= 0 then bv = 1 end
                 if bytes_eq(kp, kl, "follow_system_style", 19) then st.follow_system_style = bv
-                elseif bytes_eq(kp, kl, "show_margin_80", 14) then st.show_margin_80 = bv
+                elseif bytes_eq(kp, kl, "show_margin_80", 14) then
+                    st.show_margin_80 = bv
+                    if bv ~= 0 then st.margin_column = 80 else st.margin_column = 0 end
                 elseif bytes_eq(kp, kl, "smart_cut_copy", 14) then st.smart_cut_copy = bv
-                elseif bytes_eq(kp, kl, "indent_spaces", 13) then st.default_indent_spaces = bv end
+                elseif bytes_eq(kp, kl, "indent_spaces", 13) then st.default_indent_spaces = bv
+                elseif bytes_eq(kp, kl, "show_indent_guides", 18) then st.show_indent_guides = bv
+                elseif bytes_eq(kp, kl, "bracket_matching", 16) then st.bracket_matching = bv
+                elseif bytes_eq(kp, kl, "auto_close_pairs", 16) then st.auto_close_pairs = bv
+                elseif bytes_eq(kp, kl, "show_minimap", 12) then st.show_minimap = bv
+                elseif bytes_eq(kp, kl, "auto_indent", 11) then st.auto_indent = bv
+                elseif bytes_eq(kp, kl, "trim_trailing_ws", 16) then st.trim_trailing_ws = bv
+                elseif bytes_eq(kp, kl, "insert_final_newline", 20) then st.insert_final_newline = bv
+                elseif bytes_eq(kp, kl, "format_on_save", 14) then st.format_on_save = bv
+                elseif bytes_eq(kp, kl, "default_crlf", 12) then st.default_crlf = bv
+                elseif bytes_eq(kp, kl, "find_wrap_around", 16) then st.find_wrap_around = bv
+                elseif bytes_eq(kp, kl, "scroll_beyond_last", 18) then st.scroll_beyond_last = bv
+                elseif bytes_eq(kp, kl, "sidebar_right", 13) then st.sidebar_right = bv
+                elseif bytes_eq(kp, kl, "show_status_bar", 15) then st.show_status_bar = bv; sync_status_h_px(st)
+                elseif bytes_eq(kp, kl, "confirm_unsaved_close", 21) then st.confirm_unsaved_close = bv
+                elseif bytes_eq(kp, kl, "show_diagnostics", 16) then st.show_diagnostics = bv
+                elseif bytes_eq(kp, kl, "show_diag_gutter", 16) then st.show_diag_gutter = bv
+                elseif bytes_eq(kp, kl, "auto_save_on_blur", 17) then st.auto_save_on_blur = bv
+                elseif bytes_eq(kp, kl, "save_before_build", 17) then st.save_before_build = bv
+                end
             elseif kind == toml.TOML_KV_INT then
+                local iv: i64 = ev.int_val
                 if bytes_eq(kp, kl, "font_size", 9) then
-                    local fs: i64 = ev.int_val
-                    if fs >= (MONO_PT_MIN as i64) and fs <= (MONO_PT_MAX as i64) then
-                        st.mono_pt = fs as u8
+                    if iv >= (MONO_PT_MIN as i64) and iv <= (MONO_PT_MAX as i64) then
+                        st.mono_pt = iv as u8
                         st.font_metrics_dirty = 1
                     end
                 elseif bytes_eq(kp, kl, "tab_width", 9) then
-                    local tw: i64 = ev.int_val
-                    if tw == 2 or tw == 4 or tw == 8 then
-                        st.default_indent_width = tw as u8
+                    if iv == 2 or iv == 4 or iv == 8 then
+                        st.default_indent_width = iv as u8
                     end
+                elseif bytes_eq(kp, kl, "line_height_mode", 16) then
+                    if iv >= 0 and iv <= 2 then st.line_height_mode = iv as u8; st.font_metrics_dirty = 1 end
+                elseif bytes_eq(kp, kl, "line_numbers_mode", 17) then
+                    if iv >= 0 and iv <= 2 then st.line_numbers_mode = iv as u8 end
+                elseif bytes_eq(kp, kl, "highlight_active_line", 21) then
+                    if iv >= 0 and iv <= 2 then st.highlight_active_line = iv as u8 end
+                elseif bytes_eq(kp, kl, "margin_column", 13) then
+                    if iv == 0 or iv == 80 or iv == 100 or iv == 120 then
+                        st.margin_column = iv as u8
+                        if iv ~= 0 then st.show_margin_80 = 1 else st.show_margin_80 = 0 end
+                    end
+                elseif bytes_eq(kp, kl, "render_whitespace", 17) then
+                    if iv >= 0 and iv <= 2 then st.render_whitespace = iv as u8 end
+                elseif bytes_eq(kp, kl, "cursor_style", 12) then
+                    if iv >= 0 and iv <= 2 then st.cursor_style = iv as u8 end
+                elseif bytes_eq(kp, kl, "find_case_mode", 14) then
+                    if iv >= 0 and iv <= 2 then st.find_case_mode = iv as u8 end
+                elseif bytes_eq(kp, kl, "preview_backdrop", 16) then
+                    if iv >= 0 and iv <= 2 then st.preview_backdrop = iv as u8 end
                 end
             elseif kind == toml.TOML_KV_STR then
                 if bytes_eq(kp, kl, "theme", 5) and (st.theme_reg as u64) ~= 0 then
@@ -3622,7 +3971,7 @@ region text
 
         st.header_h_px = math.scale_q16_min1(HEADER_HEIGHT_PT, sc)
         st.tabbar_h_px = math.scale_q16_min1(TABBAR_HEIGHT_PT, sc)
-        st.status_h_px = math.scale_q16_min1(STATUS_HEIGHT_PT, sc)
+        sync_status_h_px(st)
         st.gutter_w_px = math.scale_q16_min1(GUTTER_WIDTH_PT, sc)
         st.pad_x_px = math.scale_q16(TEXT_PAD_X_PT, sc)
         st.pad_y_px = math.scale_q16(TEXT_PAD_Y_PT, sc)
@@ -3680,6 +4029,27 @@ region text
         set_status(st, "Pasted from clipboard", 21)
     end
 
+    function is_word_byte(c: u8): bool
+        if c >= ('a' as u8) and c <= ('z' as u8) then return true end
+        if c >= ('A' as u8) and c <= ('Z' as u8) then return true end
+        if c >= ('0' as u8) and c <= ('9' as u8) then return true end
+        if c == ('_' as u8) then return true end
+        return false
+    end
+
+    function auto_close_partner(ch: u8): u8
+        if ch == ('(' as u8) then return ')' as u8 end
+        if ch == ('[' as u8) then return ']' as u8 end
+        if ch == ('{' as u8) then return '}' as u8 end
+        if ch == ('"' as u8) then return '"' as u8 end
+        if ch == 39 then return 39 end
+        return 0
+    end
+
+    function is_closing_pair_char(ch: u8): bool
+        return ch == (')' as u8) or ch == (']' as u8) or ch == ('}' as u8) or ch == ('"' as u8) or ch == 39
+    end
+
     function insert_newline(st: *State)
         local tab: *TabDoc = cur_tab(st)
         if tab.read_only ~= 0 then
@@ -3688,12 +4058,14 @@ region text
         end
         local ls: u32 = tab.line_starts[tab.cursor_line]
         local indent: u32 = 0
-        while ls + indent < tab.cursor_pos and indent < 32 do
-            local ch: u8 = tab.text_buf[ls + indent]
-            if ch == (' ' as u8) or ch == 9 then
-                indent += 1
-            else
-                break
+        if st.auto_indent ~= 0 then
+            while ls + indent < tab.cursor_pos and indent < 32 do
+                local ch: u8 = tab.text_buf[ls + indent]
+                if ch == (' ' as u8) or ch == 9 then
+                    indent += 1
+                else
+                    break
+                end
             end
         end
         local buf: [36]u8
@@ -3716,6 +4088,31 @@ region text
         tab.next_group += 1
         if delete_selection_grouped(st, grp) then return end
         if tab.cursor_pos == 0 then return end
+        // Auto-close pair delete: Backspace inside `(|)`, `[|]`, `{|}`, `"|"`, `'|'` deletes both!
+        if st.auto_close_pairs ~= 0 and tab.cursor_pos < tab.text_len then
+            local prev_c: u8 = tab.text_buf[tab.cursor_pos - 1]
+            local partner: u8 = auto_close_partner(prev_c)
+            if partner ~= 0 and tab.text_buf[tab.cursor_pos] == partner then
+                local p2: u32 = tab.cursor_pos - 1
+                local m2: EditMeta
+                m2.kind = UNDO_DELETE
+                m2._pad0 = 0
+                m2._pad1 = 0
+                m2.pos = p2
+                m2.len = 2
+                m2.cursor_before = tab.cursor_pos
+                m2.group_id = grp
+                record_edit(tab, &m2, &tab.text_buf[p2])
+                raw_delete_at(tab, p2, 2)
+                tab.cursor_pos = p2
+                tab.sel_anchor = p2
+                rebuild_lines(tab)
+                tab.desired_col = tab.cursor_col
+                mark_tab_modified(st, tab)
+                ensure_cursor_visible(st)
+                return
+            end
+        end
         local p: u32 = tab.cursor_pos - 1
         while p > 0 and (tab.text_buf[p] & 0xC0) == 0x80 do
             p -= 1
@@ -3842,11 +4239,28 @@ region text
         st.dirty_status = 1
     end
 
-    function match_find_at(tab: *const TabDoc, pos: u32, pat: *const u8, plen: u32): bool
-        if plen == 0 or pos + plen > tab.text_len then return false end
+    function find_is_case_sensitive(st: *const State, pat: *const u8, plen: u32): bool
+        if st.find_case_mode == 2 then return true end
+        if st.find_case_mode == 1 then return false end
+        // Smart Case (0): case-sensitive if pattern contains any uppercase ASCII A..Z
         local i: u32 = 0
         while i < plen do
-            if lower_byte(tab.text_buf[pos + i]) ~= lower_byte(pat[i]) then return false end
+            if pat[i] >= ('A' as u8) and pat[i] <= ('Z' as u8) then return true end
+            i += 1
+        end
+        return false
+    end
+
+    function match_find_at(st: *const State, tab: *const TabDoc, pos: u32, pat: *const u8, plen: u32): bool
+        if plen == 0 or pos + plen > tab.text_len then return false end
+        local cs: bool = find_is_case_sensitive(st, pat, plen)
+        local i: u32 = 0
+        while i < plen do
+            if cs then
+                if tab.text_buf[pos + i] ~= pat[i] then return false end
+            else
+                if lower_byte(tab.text_buf[pos + i]) ~= lower_byte(pat[i]) then return false end
+            end
             i += 1
         end
         return true
@@ -3858,7 +4272,7 @@ region text
         if st.find_len == 0 or tab.text_len < st.find_len then return end
         local i: u32 = 0
         while i + st.find_len <= tab.text_len do
-            if match_find_at(tab, i, &st.find_buf[0], st.find_len) then
+            if match_find_at(st, tab, i, &st.find_buf[0], st.find_len) then
                 st.find_matches += 1
                 i += st.find_len
             else
@@ -3879,16 +4293,16 @@ region text
             local start_p: u32 = tab.cursor_pos
             local p: u32 = start_p
             while p + st.find_len <= tab.text_len do
-                if match_find_at(tab, p, &st.find_buf[0], st.find_len) then
+                if match_find_at(st, tab, p, &st.find_buf[0], st.find_len) then
                     found = p as i32
                     break
                 end
                 p += 1
             end
-            if found < 0 then
+            if found < 0 and st.find_wrap_around ~= 0 then
                 p = 0
                 while p < start_p and p + st.find_len <= tab.text_len do
-                    if match_find_at(tab, p, &st.find_buf[0], st.find_len) then
+                    if match_find_at(st, tab, p, &st.find_buf[0], st.find_len) then
                         found = p as i32
                         break
                     end
@@ -3902,7 +4316,7 @@ region text
             if s > 0 then
                 local p: u32 = s - 1
                 while true do
-                    if match_find_at(tab, p, &st.find_buf[0], st.find_len) then
+                    if match_find_at(st, tab, p, &st.find_buf[0], st.find_len) then
                         found = p as i32
                         break
                     end
@@ -3910,10 +4324,10 @@ region text
                     p -= 1
                 end
             end
-            if found < 0 and tab.text_len >= st.find_len then
+            if found < 0 and st.find_wrap_around ~= 0 and tab.text_len >= st.find_len then
                 local p: u32 = tab.text_len - st.find_len
                 while true do
-                    if match_find_at(tab, p, &st.find_buf[0], st.find_len) then
+                    if match_find_at(st, tab, p, &st.find_buf[0], st.find_len) then
                         found = p as i32
                         break
                     end
@@ -3942,7 +4356,7 @@ region text
         end
         local s: u32 = 0
         local e: u32 = 0
-        if sel_bounds(tab, &s, &e) and (e - s) == st.find_len and match_find_at(tab, s, &st.find_buf[0], st.find_len) then
+        if sel_bounds(tab, &s, &e) and (e - s) == st.find_len and match_find_at(st, tab, s, &st.find_buf[0], st.find_len) then
             local grp: u32 = tab.next_group
             tab.next_group += 1
             delete_selection_grouped(st, grp)
@@ -3978,7 +4392,7 @@ region text
         local pos: u32 = 0
         local replaced: u32 = 0
         while pos + st.find_len <= tab.text_len do
-            if match_find_at(tab, pos, &st.find_buf[0], st.find_len) then
+            if match_find_at(st, tab, pos, &st.find_buf[0], st.find_len) then
                 if tab.text_len + st.replace_len >= TEXT_CAP + st.find_len then break end
                 local md: EditMeta
                 md.kind = UNDO_DELETE
@@ -5291,7 +5705,45 @@ region text
             local tmp: [4]u8
             local n: u32 = unicode.utf8_encode_bounded(ev.utf32, &tmp[0], 4) as u32
             if n > 0 then
-                insert_bytes(st, &tmp[0], n)
+                local handled_pair: bool = false
+                if st.auto_close_pairs ~= 0 and n == 1 and tab.read_only == 0 and tab.sel_anchor == tab.cursor_pos then
+                    local ch: u8 = tmp[0]
+                    // 1. Overtype closing char if it already sits immediately under caret
+                    if is_closing_pair_char(ch) and tab.cursor_pos < tab.text_len and tab.text_buf[tab.cursor_pos] == ch then
+                        tab.cursor_pos += 1
+                        tab.sel_anchor = tab.cursor_pos
+                        rebuild_lines(tab)
+                        tab.desired_col = tab.cursor_col
+                        ensure_cursor_visible(st)
+                        st.dirty_body = 1
+                        st.dirty_status = 1
+                        handled_pair = true
+                    else
+                        local partner: u8 = auto_close_partner(ch)
+                        if partner ~= 0 then
+                            local next_word: bool = (tab.cursor_pos < tab.text_len and is_word_byte(tab.text_buf[tab.cursor_pos]))
+                            local prev_word: bool = (tab.cursor_pos > 0 and is_word_byte(tab.text_buf[tab.cursor_pos - 1]))
+                            local skip: bool = next_word
+                            if (ch == ('"' as u8) or ch == 39) and prev_word then skip = true end
+                            if not skip and tab.text_len + 2 < TEXT_CAP then
+                                local pair: [2]u8
+                                pair[0] = ch
+                                pair[1] = partner
+                                local ins_pos: u32 = tab.cursor_pos
+                                insert_bytes(st, &pair[0], 2)
+                                tab.cursor_pos = ins_pos + 1
+                                tab.sel_anchor = ins_pos + 1
+                                rebuild_lines(tab)
+                                tab.desired_col = tab.cursor_col
+                                ensure_cursor_visible(st)
+                                handled_pair = true
+                            end
+                        end
+                    end
+                end
+                if not handled_pair then
+                    insert_bytes(st, &tmp[0], n)
+                end
                 out.action = ACTION_REPAINT
             end
         end
@@ -5323,21 +5775,39 @@ region text
     // Pointer Hit-Testing (HeaderBar, Sidebar, Tabs, Find Bar, Editor Drag)
     // ========================================================================
 
-    function detect_resize_edge(st: *const State, lx: i32, ly: i32): u32
-        if st.maximized ~= 0 then return 0 end
-        if lx < 0 or ly < 0 or lx >= st.log_w or ly >= st.log_h then return 0 end
+    function detect_resize_edge_rect(log_w: i32, log_h: i32, maximized: u32, lx: i32, ly: i32): u32
+        if maximized ~= 0 then return 0 end
+        if lx < 0 or ly < 0 or lx >= log_w or ly >= log_h then return 0 end
         local edges: u32 = 0
         if lx < RESIZE_BORDER_PT then
             edges |= proto.EDGE_LEFT as u32
-        elseif lx >= st.log_w - RESIZE_BORDER_PT then
+        elseif lx >= log_w - RESIZE_BORDER_PT then
             edges |= proto.EDGE_RIGHT as u32
         end
         if ly < RESIZE_BORDER_PT then
             edges |= proto.EDGE_TOP as u32
-        elseif ly >= st.log_h - RESIZE_BORDER_PT then
+        elseif ly >= log_h - RESIZE_BORDER_PT then
             edges |= proto.EDGE_BOTTOM as u32
         end
+        if edges ~= 0 then
+            local cw: i32 = RESIZE_CORNER_PT
+            local ch: i32 = RESIZE_CORNER_PT
+            if cw > (log_w >> 2) then cw = log_w >> 2 end
+            if ch > (log_h >> 2) then ch = log_h >> 2 end
+            if (edges & ((proto.EDGE_LEFT | proto.EDGE_RIGHT) as u32)) ~= 0 then
+                if ly < ch then edges |= proto.EDGE_TOP as u32
+                elseif ly >= log_h - ch then edges |= proto.EDGE_BOTTOM as u32 end
+            end
+            if (edges & ((proto.EDGE_TOP | proto.EDGE_BOTTOM) as u32)) ~= 0 then
+                if lx < cw then edges |= proto.EDGE_LEFT as u32
+                elseif lx >= log_w - cw then edges |= proto.EDGE_RIGHT as u32 end
+            end
+        end
         return edges
+    end
+
+    function detect_resize_edge(st: *const State, lx: i32, ly: i32): u32
+        return detect_resize_edge_rect(st.log_w, st.log_h, st.maximized, lx, ly)
     end
 
     function header_preview_w_pt(st: *const State): i32
@@ -5478,9 +5948,10 @@ region text
     end
 
     function tab_bar_geom(st: *const State, out_x0: *i32, out_tw: *i32)
-        local sx: i32 = sidebar_cur_w_pt(st)
-        local x0: i32 = sx + 30
-        local avail: i32 = st.log_w - x0 - 30
+        local cl: i32 = content_left_pt(st)
+        local cr: i32 = content_right_pt(st)
+        local x0: i32 = cl + 30
+        local avail: i32 = cr - x0 - 30
         if avail < 64 then avail = 64 end
         local tc: i32 = st.tab_count as i32
         if tc < 1 then tc = 1 end
@@ -5495,20 +5966,21 @@ region text
 
     function hit_tab_bar(st: *const State, lx: i32, ly: i32): u8
         if st.tab_count == 0 then return 0 end
-        local sw: i32 = sidebar_cur_w_pt(st)
-        if lx < sw then return 0 end
+        local cl: i32 = content_left_pt(st)
+        local cr: i32 = content_right_pt(st)
+        if lx < cl or lx >= cr then return 0 end
         if ly >= HEADER_HEIGHT_PT and ly < HEADER_HEIGHT_PT + TABBAR_HEIGHT_PT then
             // Leading '+' button (30x32 pt)
-            if lx >= sw and lx < sw + 30 then return 20 end
+            if lx >= cl and lx < cl + 30 then return 20 end
             // Trailing Closed Tabs button (30x32 pt)
-            if lx >= st.log_w - 30 and lx < st.log_w then return 21 end
+            if lx >= cr - 30 and lx < cr then return 21 end
             local x0: i32 = 0
             local tw: i32 = 0
             tab_bar_geom(st, &x0, &tw)
             local i: u32 = 0
             while i < st.tab_count do
                 local tx: i32 = x0 + (i as i32) * tw
-                if lx >= tx and lx < tx + tw and lx < st.log_w - 30 then
+                if lx >= tx and lx < tx + tw and lx < cr - 30 then
                     // Inverted Pantheon tab anatomy: leading close/modified slot
                     if lx >= tx + 4 and lx < tx + 24 then return (11 + (i as u8)) end
                     return (1 + (i as u8))
@@ -5520,21 +5992,21 @@ region text
         // Banner & Find/Replace bar button hover tracking (ids 30..37)
         local ftop: i32 = HEADER_HEIGHT_PT + TABBAR_HEIGHT_PT
         if st.close_confirm_tab >= 0 and ly >= ftop and ly < ftop + BANNER_H_PT then
-            if lx >= st.log_w - 66 and lx < st.log_w - 10 then return 32 end
-            if lx >= st.log_w - 134 and lx < st.log_w - 74 then return 31 end
-            if lx >= st.log_w - 208 and lx < st.log_w - 142 then return 30 end
+            if lx >= cr - 66 and lx < cr - 10 then return 32 end
+            if lx >= cr - 134 and lx < cr - 74 then return 31 end
+            if lx >= cr - 208 and lx < cr - 142 then return 30 end
             return 0
         end
         local fh: i32 = find_bar_h_pt(st)
         if fh > 0 and ly >= ftop and ly < ftop + fh then
             local ry: i32 = ly - ftop
             if ry >= 5 and ry < 29 then
-                if lx >= st.log_w - 30 and lx < st.log_w - 6 then return 35 end
-                if lx >= st.log_w - 58 and lx < st.log_w - 34 then return 34 end
-                if lx >= st.log_w - 86 and lx < st.log_w - 62 then return 33 end
+                if lx >= cr - 30 and lx < cr - 6 then return 35 end
+                if lx >= cr - 58 and lx < cr - 34 then return 34 end
+                if lx >= cr - 86 and lx < cr - 62 then return 33 end
             elseif st.find_mode == 2 and ry >= 36 and ry < 60 then
-                if lx >= st.log_w - 58 and lx < st.log_w - 10 then return 37 end
-                if lx >= st.log_w - 122 and lx < st.log_w - 62 then return 36 end
+                if lx >= cr - 58 and lx < cr - 10 then return 37 end
+                if lx >= cr - 122 and lx < cr - 62 then return 36 end
             end
         end
         return 0
@@ -5565,7 +6037,7 @@ region text
     end
 
     function hit_status_bar(st: *const State, lx: i32, ly: i32): u8
-        if st.tab_count == 0 then return 0 end
+        if st.tab_count == 0 or st.show_status_bar == 0 then return 0 end
         if ly < st.log_h - STATUS_HEIGHT_PT or ly >= st.log_h then return 0 end
         local p: u8 = 1
         while p <= 5 do
@@ -5579,10 +6051,11 @@ region text
     end
 
     function welcome_tile_geom(st: *const State, out_x: *i32, out_y0: *i32, out_w: *i32)
-        local sw: i32 = sidebar_cur_w_pt(st)
+        local cl: i32 = content_left_pt(st)
+        local cr: i32 = content_right_pt(st)
         local top: i32 = editor_top_pt(st)
-        local bot: i32 = st.log_h - STATUS_HEIGHT_PT
-        local cw: i32 = st.log_w - sw
+        local bot: i32 = st.log_h - status_cur_h_pt(st)
+        local cw: i32 = cr - cl
         local ch: i32 = bot - top
         local tw: i32 = 340
         if tw > cw - 32 then tw = cw - 32 end
@@ -5590,7 +6063,7 @@ region text
         local total_h: i32 = 76 + (3 * 64) + (2 * 6)
         local y0: i32 = top + ((ch - total_h) >> 1)
         if y0 < top + 16 then y0 = top + 16 end
-        out_x[0] = sw + ((cw - tw) >> 1)
+        out_x[0] = cl + ((cw - tw) >> 1)
         out_y0[0] = y0 + 76
         out_w[0] = tw
     end
@@ -5855,7 +6328,7 @@ region text
 
     function pointer_to_text_pos(st: *const State, lx: i32, ly: i32): u32
         local tab: *const TabDoc = &st.tabs[st.active_tab]
-        local sx_px: i32 = math.scale_q16(sidebar_cur_w_pt(st), st.scale_q16)
+        local sx_px: i32 = math.scale_q16(content_left_pt(st), st.scale_q16)
         local top_px: i32 = math.scale_q16(editor_top_pt(st), st.scale_q16)
         local px: i32 = math.scale_q16(lx, st.scale_q16)
         local py: i32 = math.scale_q16(ly, st.scale_q16)
@@ -5875,7 +6348,7 @@ region text
         end
         if target_ln >= tab.line_count then target_ln = tab.line_count - 1 end
 
-        local rel_x: i32 = px - sx_px - st.gutter_w_px - st.pad_x_px + (st.cell_w_px >> 1)
+        local rel_x: i32 = px - sx_px - effective_gutter_w_px(st) - st.pad_x_px + (st.cell_w_px >> 1)
         if rel_x < 0 then rel_x = 0 end
         local clicked_col: u32 = tab.scroll_col + (math.divide_unsigned_64(rel_x as u64, st.cell_w_px as u64) as u32)
         local ls: u32 = tab.line_starts[target_ln]
@@ -6216,6 +6689,46 @@ region text
         end
     end
 
+    function minimap_window_lines(st: *const State, out_start: *u32, out_end: *u32)
+        if st.tab_count == 0 then
+            out_start[0] = 0
+            out_end[0] = 0
+            return
+        end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        local total: u32 = tab.line_count
+        if total <= 160 then
+            out_start[0] = 0
+            out_end[0] = total
+            return
+        end
+        local pos_q8: i32 = st.editor_scroller.pos_q8
+        if pos_q8 < 0 then pos_q8 = 0 end
+        local base_ln: u32 = (pos_q8 >> 8) as u32
+        local s: u32 = 0
+        if base_ln > 64 then s = base_ln - 64 end
+        if s + 160 > total then s = total - 160 end
+        out_start[0] = s
+        out_end[0] = s + 160
+    end
+
+    function minimap_scroll_to(st: *State, ly: i32, ed_top: i32, ed_bot: i32)
+        if st.tab_count == 0 or ed_bot <= ed_top then return end
+        local mm_s: u32 = 0
+        local mm_e: u32 = 0
+        minimap_window_lines(st, &mm_s, &mm_e)
+        if mm_e <= mm_s then return end
+        local rel: i32 = ly - ed_top - 4
+        if rel < 0 then rel = 0 end
+        local row_h_pt: i32 = 3
+        local target: u32 = mm_s + (math.divide_unsigned_64(rel as u64, row_h_pt as u64) as u32)
+        if target >= mm_e then target = mm_e - 1 end
+        local half: u32 = st.visible_lines >> 1
+        if target > half then target -= half else target = 0 end
+        jump_editor_scroll(st, target)
+        st.dirty_body = 1
+    end
+
     export function on_pointer(st: *State, ev: *const proto.PointerEvent, now_ns: u64, out: *Outcome)
         local kind: u32 = ev.kind
         local button: u32 = ev.button
@@ -6224,12 +6737,17 @@ region text
         local lx: i32 = ev.x_q8 >> 8
         local ly: i32 = ev.y_q8 >> 8
         local sw: i32 = sidebar_cur_w_pt(st)
+        local sx_side: i32 = sidebar_x_pt(st)
+        local cl: i32 = content_left_pt(st)
+        local cr: i32 = content_right_pt(st)
         local pw: i32 = preview_cur_w_pt(st)
+        local mm_w: i32 = minimap_cur_w_pt(st)
         local ed_top: i32 = editor_top_pt(st)
-        local status_top: i32 = st.log_h - STATUS_HEIGHT_PT
+        local status_top: i32 = st.log_h - status_cur_h_pt(st)
         local bp_h: i32 = build_pane_h_pt(st)
         local ed_bot: i32 = status_top - bp_h
-        local ed_right: i32 = st.log_w - pw
+        local ed_right: i32 = cr - pw
+        local code_right: i32 = ed_right - mm_w
 
         if kind == (proto.POINTER_LEAVE as u32) then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
@@ -6296,7 +6814,7 @@ region text
             end
             if dy == 0 then return end
             // Scroll Build Output pane when pointer is inside it
-            if bp_h > 0 and lx >= sw and ly >= ed_bot + BUILD_HDR_H_PT and ly < status_top then
+            if bp_h > 0 and lx >= cl and lx < cr and ly >= ed_bot + BUILD_HDR_H_PT and ly < status_top then
                 local btot: u32 = 0
                 if st.build_line_count > st.build_line_first then
                     btot = st.build_line_count - st.build_line_first
@@ -6315,7 +6833,7 @@ region text
                 end
                 return
             end
-            if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT and ly < status_top then
+            if sw > 0 and lx >= sx_side and lx < sx_side + sw and ly >= HEADER_HEIGHT_PT and ly < status_top then
                 local max_tr: u32 = tree_max_scroll(st)
                 motion.scroller_set_bounds(&st.tree_scroller, 0, (max_tr as i32) * 256)
                 local delta_t: i32 = motion.wheel_delta_q8(dy, 2, 256)
@@ -6341,21 +6859,24 @@ region text
         end
 
         // Dynamic cursor shape
-        local on_side_split: bool = (sw > 0 and lx >= sw - 3 and lx <= sw + 3 and ly >= HEADER_HEIGHT_PT and ly < status_top)
+        local side_split_x: i32 = sw
+        if st.sidebar_right ~= 0 then side_split_x = sx_side end
+        local on_side_split: bool = (sw > 0 and lx >= side_split_x - 3 and lx <= side_split_x + 3 and ly >= HEADER_HEIGHT_PT and ly < status_top)
         local on_prev_split: bool = (pw > 0 and lx >= ed_right - 3 and lx <= ed_right + 3 and ly >= ed_top and ly < ed_bot)
+        local in_minimap: bool = (mm_w > 0 and lx >= code_right and lx < ed_right and ly >= ed_top and ly < ed_bot)
         local in_sb_zone: bool = false
         local on_vex_err_foot: bool = false
         if st.tab_count > 0 then
             local tab_c: *const TabDoc = &st.tabs[st.active_tab]
-            in_sb_zone = (tab_c.line_count > st.visible_lines and lx >= ed_right - 14 and lx < ed_right and ly >= ed_top and ly < ed_bot)
-            on_vex_err_foot = (pw > 0 and tab_c.vex_diag_err ~= 0 and tab_c.vex_diag_line > 0 and lx >= ed_right and lx < st.log_w and ly >= ed_bot - 28 and ly < ed_bot)
+            in_sb_zone = (mm_w == 0 and tab_c.line_count > st.visible_lines and lx >= ed_right - 14 and lx < ed_right and ly >= ed_top and ly < ed_bot)
+            on_vex_err_foot = (pw > 0 and tab_c.vex_diag_err ~= 0 and tab_c.vex_diag_line > 0 and lx >= ed_right and lx < cr and ly >= ed_bot - 28 and ly < ed_bot)
         end
         // Build Output pane hover hit-testing (close button & clickable diagnostics)
         local new_bclose: u8 = 0
         local new_bhover: i32 = -1
-        if bp_h > 0 and lx >= sw and lx < st.log_w and ly >= ed_bot and ly < status_top then
+        if bp_h > 0 and lx >= cl and lx < cr and ly >= ed_bot and ly < status_top then
             if ly < ed_bot + BUILD_HDR_H_PT then
-                if lx >= st.log_w - 28 and lx < st.log_w - 4 then
+                if lx >= cr - 28 and lx < cr - 4 then
                     new_bclose = 1
                 end
             elseif ly >= ed_bot + BUILD_HDR_H_PT + 4 then
@@ -6379,13 +6900,16 @@ region text
             end
         end
         local is_sb_drag: bool = ((st.sb_anim.flags & (motion.SB_FLAG_DRAGGING as u32)) ~= 0)
+        local win_edges: u32 = detect_resize_edge(st, lx, ly)
         if st.popover_mode ~= POP_NONE or is_sb_drag or in_sb_zone then
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
+        elseif win_edges ~= 0 then
+            st.desired_cursor = resize_cursor_for_edges(win_edges)
         elseif st.sidebar_drag ~= 0 or st.preview_drag ~= 0 or on_side_split or on_prev_split then
             st.desired_cursor = proto.CURSOR_EW_RESIZE as u32
-        elseif on_vex_err_foot or new_bclose ~= 0 or new_bhover >= 0 then
+        elseif on_vex_err_foot or new_bclose ~= 0 or new_bhover >= 0 or in_minimap or st.minimap_drag ~= 0 then
             st.desired_cursor = proto.CURSOR_POINTER as u32
-        elseif st.tab_count > 0 and ly >= ed_top and ly < ed_bot and math.scale_q16(lx, st.scale_q16) >= math.scale_q16(sw, st.scale_q16) + st.gutter_w_px and lx < ed_right then
+        elseif st.tab_count > 0 and ly >= ed_top and ly < ed_bot and math.scale_q16(lx, st.scale_q16) >= math.scale_q16(cl, st.scale_q16) + effective_gutter_w_px(st) and lx < code_right then
             st.desired_cursor = proto.CURSOR_TEXT as u32
         else
             st.desired_cursor = proto.CURSOR_DEFAULT as u32
@@ -6424,8 +6948,14 @@ region text
                 end
                 return
             end
+            if st.minimap_drag ~= 0 then
+                minimap_scroll_to(st, ly, ed_top, ed_bot)
+                out.action = ACTION_REPAINT
+                return
+            end
             if st.sidebar_drag ~= 0 then
                 local nw: i32 = lx
+                if st.sidebar_right ~= 0 then nw = st.log_w - lx end
                 if nw < SIDEBAR_MIN_PT then nw = SIDEBAR_MIN_PT end
                 if nw > SIDEBAR_MAX_PT then nw = SIDEBAR_MAX_PT end
                 if nw ~= st.sidebar_w_pt then
@@ -6436,7 +6966,7 @@ region text
                 return
             end
             if st.preview_drag ~= 0 then
-                local npw: i32 = st.log_w - lx
+                local npw: i32 = cr - lx
                 if npw < PREVIEW_MIN_PT then npw = PREVIEW_MIN_PT end
                 if npw > PREVIEW_MAX_PT then npw = PREVIEW_MAX_PT end
                 if npw ~= st.preview_w_pt then
@@ -6515,7 +7045,7 @@ region text
                 changed = true
             end
             local new_th: i32 = -1
-            if sw > 0 and lx < sw - 3 and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
+            if sw > 0 and lx >= sx_side and lx < sx_side + sw and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
                 local tpos_q8: i32 = st.tree_scroller.pos_q8
                 if tpos_q8 < 0 then tpos_q8 = 0 end
                 local base_tr: u32 = (tpos_q8 >> 8) as u32
@@ -6625,21 +7155,21 @@ region text
             end
 
             // Sidebar header Open Folder button click
-            if sw > 0 and lx >= sw - 28 and lx < sw - 4 and ly >= HEADER_HEIGHT_PT + 3 and ly < HEADER_HEIGHT_PT + 25 then
+            if sw > 0 and lx >= sx_side + sw - 28 and lx < sx_side + sw - 4 and ly >= HEADER_HEIGHT_PT + 3 and ly < HEADER_HEIGHT_PT + 25 then
                 open_path_bar(st, 3)
                 out.action = ACTION_REPAINT
                 return
             end
 
             // Sidebar empty-project "Open Folder" button click
-            if sw > 0 and st.has_project == 0 and st.tree_count == 0 and lx >= 12 and lx < sw - 12 and ly >= HEADER_HEIGHT_PT + 58 and ly < HEADER_HEIGHT_PT + 88 then
+            if sw > 0 and st.has_project == 0 and st.tree_count == 0 and lx >= sx_side + 12 and lx < sx_side + sw - 12 and ly >= HEADER_HEIGHT_PT + 58 and ly < HEADER_HEIGHT_PT + 88 then
                 open_path_bar(st, 3)
                 out.action = ACTION_REPAINT
                 return
             end
 
             // Sidebar file / directory click (files open tab; directories toggle expand/collapse!)
-            if sw > 0 and lx < sw and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
+            if sw > 0 and lx >= sx_side and lx < sx_side + sw and ly >= HEADER_HEIGHT_PT + 28 and ly < status_top then
                 local tpos_q8: i32 = st.tree_scroller.pos_q8
                 if tpos_q8 < 0 then tpos_q8 = 0 end
                 local base_tr: u32 = (tpos_q8 >> 8) as u32
@@ -6661,7 +7191,7 @@ region text
             end
 
             // Build Output pane click (header close '×' or clickable diagnostic line)
-            if bp_h > 0 and lx >= sw and lx < st.log_w and ly >= ed_bot and ly < status_top then
+            if bp_h > 0 and lx >= cl and lx < cr and ly >= ed_bot and ly < status_top then
                 if new_bclose ~= 0 then
                     st.build_pane_open = 0
                     st.build_close_hot = 0
@@ -6900,8 +7430,16 @@ region text
                 end
             end
 
+            // Minimap click-to-scroll & drag
+            if in_minimap then
+                st.minimap_drag = 1
+                minimap_scroll_to(st, ly, ed_top, ed_bot)
+                out.action = ACTION_REPAINT
+                return
+            end
+
             // Editor text viewport click-drag & double-click word select
-            if ly >= ed_top and ly < ed_bot and lx >= sw and lx < ed_right then
+            if ly >= ed_top and ly < ed_bot and lx >= cl and lx < code_right then
                 local pos: u32 = pointer_to_text_pos(st, lx, ly)
                 if st.body_click_ns ~= 0 and now_ns >= st.body_click_ns and (now_ns - st.body_click_ns) <= DOUBLE_CLICK_NS and pos == st.body_click_pos then
                     // Double-click word selection
@@ -6936,6 +7474,7 @@ region text
             st.mouse_selecting = 0
             st.sidebar_drag = 0
             st.preview_drag = 0
+            st.minimap_drag = 0
             if (st.sb_anim.flags & (motion.SB_FLAG_DRAGGING as u32)) ~= 0 then
                 st.sb_anim.flags = st.sb_anim.flags & ~(motion.SB_FLAG_DRAGGING as u32)
                 motion.scrollbar_wake(&st.sb_anim, now_ns, 900000000)
@@ -7664,21 +8203,27 @@ region text
         if sw_pt <= 0 then return end
         local sc: u32 = st.scale_q16
         local sw: i32 = math.scale_q16(sw_pt, sc)
+        local ox: i32 = math.scale_q16(sidebar_x_pt(st), sc)
         local by: i32 = st.header_h_px
         local bh: i32 = st.native_h - st.header_h_px - st.status_h_px
         if bh <= 0 then return end
         local sep_w: i32 = math.scale_q16_min1(1, sc)
 
-        blit.set_clip(surf_dst, 0, by, sw, by + bh)
-        blit.fill_rect(surf_dst, 0, by, sw - sep_w, bh, tc.side_bg)
-        blit.fill_rect(surf_dst, sw - sep_w, by, sep_w, bh, tc.side_sep)
+        blit.set_clip(surf_dst, ox, by, ox + sw, by + bh)
+        if st.sidebar_right ~= 0 then
+            blit.fill_rect(surf_dst, ox, by, sep_w, bh, tc.side_sep)
+            blit.fill_rect(surf_dst, ox + sep_w, by, sw - sep_w, bh, tc.side_bg)
+        else
+            blit.fill_rect(surf_dst, ox, by, sw - sep_w, bh, tc.side_bg)
+            blit.fill_rect(surf_dst, ox + sw - sep_w, by, sep_w, bh, tc.side_sep)
+        end
 
         // Header label: active project name or "NO FOLDER OPEN" + Open Folder button
         local hdr_h: i32 = math.scale_q16_min1(28, sc)
         local ls_h: LabelSpec
         ls_h.face = font.FACE_SANS_SEMIBOLD as u32
         ls_h.ppem_q6 = chrome_ppem(st, 11)
-        ls_h.x = math.scale_q16(12, sc)
+        ls_h.x = ox + math.scale_q16(12, sc)
         ls_h.y = by
         ls_h.w = sw - math.scale_q16(42, sc)
         ls_h.h = hdr_h
@@ -7690,9 +8235,9 @@ region text
             draw_label(surf_dst, res, &ls_h, "NO FOLDER OPEN", 14)
         end
 
-        // Header Open Folder icon button (sw - 28 .. sw - 4)
+        // Header Open Folder icon button (ox + sw - 28 .. ox + sw - 4)
         local ob_sz: i32 = math.scale_q16_min1(22, sc)
-        local ob_x: i32 = sw - math.scale_q16(26, sc)
+        local ob_x: i32 = ox + sw - math.scale_q16(26, sc)
         local ob_y: i32 = by + ((hdr_h - ob_sz) >> 1)
         local oib: IconBox
         local oico: i32 = math.scale_q16_min1(14, sc)
@@ -7712,7 +8257,7 @@ region text
         if st.has_project == 0 and st.tree_count == 0 then
             local accent500_e: u32 = resolve_accent(st, color.SHADE_500 as u32)
             local accent700_e: u32 = resolve_accent(st, color.SHADE_700 as u32)
-            local bx_e: i32 = math.scale_q16(12, sc)
+            local bx_e: i32 = ox + math.scale_q16(12, sc)
             local bw_e: i32 = sw - sep_w - math.scale_q16(24, sc)
             local by_e: i32 = by + math.scale_q16(58, sc)
             local bh_e: i32 = math.scale_q16_min1(28, sc)
@@ -7750,7 +8295,10 @@ region text
         local idx: u32 = (tpos_q8 >> 8) as u32
         local tfrac_px: i32 = ((tpos_q8 & 255) * row_h) >> 8
         local ry: i32 = by + hdr_h - tfrac_px
-        blit.set_clip(surf_dst, 0, by + hdr_h, sw - sep_w, by + bh)
+        local clip_l: i32 = ox
+        local clip_r: i32 = ox + sw - sep_w
+        if st.sidebar_right ~= 0 then clip_l = ox + sep_w; clip_r = ox + sw end
+        blit.set_clip(surf_dst, clip_l, by + hdr_h, clip_r, by + bh)
         while idx < st.tree_count and ry < by + bh do
             local it: *const TreeItem = &st.tree[idx]
             local is_open: bool = false
@@ -7762,7 +8310,7 @@ region text
 
             if is_open then
                 local sbox: surf.RoundedBoxSpec = {
-                    x = pill_pad, y = ry + math.scale_q16_min1(1, sc),
+                    x = ox + pill_pad, y = ry + math.scale_q16_min1(1, sc),
                     width = sw - sep_w - (pill_pad * 2), height = row_h - math.scale_q16_min1(2, sc),
                     radius_px = pill_rad,
                     ..0,
@@ -7778,7 +8326,7 @@ region text
                 surf.draw_bordered_box(surf_dst, &sbox)
             elseif is_hov then
                 local hbox: surf.RoundedBoxSpec = {
-                    x = pill_pad, y = ry + math.scale_q16_min1(1, sc),
+                    x = ox + pill_pad, y = ry + math.scale_q16_min1(1, sc),
                     width = sw - sep_w - (pill_pad * 2), height = row_h - math.scale_q16_min1(2, sc),
                     radius_px = pill_rad,
                     fill_top = tc.side_hov, fill_bottom = tc.side_hov,
@@ -7787,7 +8335,7 @@ region text
                 surf.draw_rounded_box(surf_dst, &hbox)
             end
 
-            local ind_px: i32 = math.scale_q16(12 + ((it.indent as i32) * 14), sc)
+            local ind_px: i32 = ox + math.scale_q16(12 + ((it.indent as i32) * 14), sc)
             local ico_sz: i32 = math.scale_q16_min1(16, sc)
             local row_fg: u32 = tc.side_fg
             if is_open then
@@ -7824,7 +8372,7 @@ region text
             ls_it.ppem_q6 = ppem
             ls_it.x = txt_x
             ls_it.y = ry
-            ls_it.w = sw - txt_x - math.scale_q16(8, sc)
+            ls_it.w = (ox + sw) - txt_x - math.scale_q16(8, sc)
             ls_it.h = row_h
             ls_it.fg = row_fg
             ls_it.align = 0
@@ -7839,21 +8387,21 @@ region text
     function paint_tab_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         if st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
-        local sw_pt: i32 = sidebar_cur_w_pt(st)
         local x0_pt: i32 = 0
         local tw_pt: i32 = 0
         tab_bar_geom(st, &x0_pt, &tw_pt)
-        local sx: i32 = math.scale_q16(sw_pt, sc)
+        local sx: i32 = math.scale_q16(content_left_pt(st), sc)
+        local cr_px: i32 = math.scale_q16(content_right_pt(st), sc)
         local ty: i32 = st.header_h_px
         local th: i32 = st.tabbar_h_px
         local sep: i32 = math.scale_q16_min1(1, sc)
         local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
         local lead_w: i32 = math.scale_q16_min1(30, sc)
-        local trail_x: i32 = st.native_w - lead_w
+        local trail_x: i32 = cr_px - lead_w
 
         // Recessed TabBar well + bottom hairline (Pantheon 12-bit linear-light)
-        blit.fill_rect(surf_dst, sx, ty, st.native_w - sx, th, tc.tab_bar_bg)
-        fill_linear_rect(surf_dst, sx, ty + th - sep, st.native_w - sx, sep, tc.hb_border)
+        blit.fill_rect(surf_dst, sx, ty, cr_px - sx, th, tc.tab_bar_bg)
+        fill_linear_rect(surf_dst, sx, ty + th - sep, cr_px - sx, sep, tc.hb_border)
 
         // Leading '+' button (`list-add-symbolic`, 30x32 pt)
         if st.tab_hover == 20 then
@@ -8555,13 +9103,14 @@ region text
 
     function paint_welcome(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local sc: u32 = st.scale_q16
-        local sw: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
+        local sw: i32 = math.scale_q16(content_left_pt(st), sc)
+        local cr_px: i32 = math.scale_q16(content_right_pt(st), sc)
         local top_px: i32 = math.scale_q16(editor_top_pt(st), sc)
         local bh: i32 = st.native_h - top_px - st.status_h_px - build_pane_h_px(st)
-        local cw: i32 = st.native_w - sw
+        local cw: i32 = cr_px - sw
         if bh <= 0 or cw <= 0 then return end
 
-        blit.set_clip(surf_dst, sw, top_px, st.native_w, top_px + bh)
+        blit.set_clip(surf_dst, sw, top_px, cr_px, top_px + bh)
         blit.fill_rect(surf_dst, sw, top_px, cw, bh, tc.content_bg)
 
         local tx_pt: i32 = 0
@@ -8656,15 +9205,17 @@ region text
         local pw_pt: i32 = preview_cur_w_pt(st)
         if pw_pt <= 0 or st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
+        local cr_pt: i32 = content_right_pt(st)
+        local cr_px: i32 = math.scale_q16(cr_pt, sc)
         local pw: i32 = math.scale_q16(pw_pt, sc)
-        local px: i32 = st.native_w - pw
+        local px: i32 = cr_px - pw
         local py: i32 = math.scale_q16(editor_top_pt(st), sc)
         local ph: i32 = st.native_h - py - st.status_h_px - build_pane_h_px(st)
         if ph <= 40 then return end
         local sep: i32 = math.scale_q16_min1(1, sc)
         local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
 
-        blit.set_clip(surf_dst, px, py, st.native_w, py + ph)
+        blit.set_clip(surf_dst, px, py, cr_px, py + ph)
         blit.fill_rect(surf_dst, px, py, sep, ph, tc.gutter_sep)
         blit.fill_rect(surf_dst, px + sep, py, pw - sep, ph, tc.side_bg)
 
@@ -10069,31 +10620,40 @@ region text
         paint_vex_preview(st, surf_dst, res, tc)
 
         local sc: u32 = st.scale_q16
-        local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
+        local sx: i32 = math.scale_q16(content_left_pt(st), sc)
+        local cr_px: i32 = math.scale_q16(content_right_pt(st), sc)
         local pw: i32 = math.scale_q16(preview_cur_w_pt(st), sc)
+        local mm_w: i32 = math.scale_q16(minimap_cur_w_pt(st), sc)
         local body_y: i32 = math.scale_q16(editor_top_pt(st), sc)
         local body_h: i32 = st.native_h - body_y - st.status_h_px - build_pane_h_px(st)
-        local ed_r: i32 = st.native_w - pw
-        if body_h <= 0 or ed_r <= sx then
+        local ed_r: i32 = cr_px - pw
+        local code_r: i32 = ed_r - mm_w
+        if body_h <= 0 or code_r <= sx then
             paint_build_pane(st, surf_dst, res, tc)
             return
         end
 
-        local gw: i32 = st.gutter_w_px
+        local gw: i32 = effective_gutter_w_px(st)
         local sep_w: i32 = math.scale_q16_min1(1, sc)
-        local text_ox: i32 = sx + gw + st.pad_x_px
+        local gut_sep: i32 = sep_w
+        if gw == 0 then gut_sep = 0 end
+        local text_ox: i32 = sx + gw + gut_sep + st.pad_x_px
         local tab: *const TabDoc = &st.tabs[st.active_tab]
         local scroll_col: u32 = tab.scroll_col
 
-        blit.set_clip(surf_dst, sx, body_y, ed_r, body_y + body_h)
-        blit.fill_rect(surf_dst, sx, body_y, gw, body_h, tc.gutter_bg)
-        blit.fill_rect(surf_dst, sx + gw, body_y, sep_w, body_h, tc.gutter_sep)
-        blit.fill_rect(surf_dst, sx + gw + sep_w, body_y, ed_r - (sx + gw + sep_w), body_h, tc.canvas_bg)
+        blit.set_clip(surf_dst, sx, body_y, code_r, body_y + body_h)
+        if gw > 0 then
+            blit.fill_rect(surf_dst, sx, body_y, gw, body_h, tc.gutter_bg)
+            blit.fill_rect(surf_dst, sx + gw, body_y, sep_w, body_h, tc.gutter_sep)
+        end
+        blit.fill_rect(surf_dst, sx + gw + gut_sep, body_y, code_r - (sx + gw + gut_sep), body_h, tc.canvas_bg)
 
-        // Optional column-80 right-margin guide hairline
-        if st.show_margin_80 ~= 0 and 80 >= scroll_col then
-            local mx: i32 = text_ox + (((80 - scroll_col) as i32) * st.cell_w_px)
-            if mx > sx + gw + sep_w and mx < ed_r then
+        // Optional right-margin column guide hairline (0=Off, 80, 100, 120)
+        local mcol: u32 = st.margin_column as u32
+        if mcol == 0 and st.show_margin_80 ~= 0 then mcol = 80 end
+        if mcol > 0 and mcol >= scroll_col then
+            local mx: i32 = text_ox + (((mcol - scroll_col) as i32) * st.cell_w_px)
+            if mx > sx + gw + gut_sep and mx < code_r then
                 blit.fill_rect(surf_dst, mx, body_y, sep_w, body_h, tc.margin_line)
             end
         end
@@ -10121,6 +10681,10 @@ region text
         if base_line > 0 and frac_px < st.pad_y_px then
             row = -1
         end
+        local ws_col: u32 = color.scale_alpha(tc.gutter_fg, 115)
+        local ws_dot_sz: i32 = math.scale_q16_min1(2, sc)
+        local ind_w: u32 = tab.indent_width as u32
+        if ind_w < 2 then ind_w = 4 end
         while row <= (st.visible_lines as i32) + 1 do
             local ln: u32 = ((base_line as i32) + row) as u32
             if ln >= tab.line_count then break end
@@ -10131,18 +10695,27 @@ region text
                 continue
             end
 
-            if ln == tab.cursor_line and not has_sel then
-                blit.fill_rect(surf_dst, sx + gw + sep_w, ry, ed_r - (sx + gw + sep_w), st.cell_h_px, tc.cur_line_bg)
+            // Active line highlight (0=Off, 1=Line, 2=Gutter+Line)
+            if ln == tab.cursor_line and not has_sel and st.highlight_active_line ~= 0 then
+                if st.highlight_active_line == 2 and gw > 0 then
+                    blit.fill_rect(surf_dst, sx, ry, gw, st.cell_h_px, tc.cur_line_bg)
+                end
+                blit.fill_rect(surf_dst, sx + gw + gut_sep, ry, code_r - (sx + gw + gut_sep), st.cell_h_px, tc.cur_line_bg)
             end
 
-            // Gutter line number
-            if (res.fonts as u64) ~= 0 then
-                local nlen: u32 = append_u32(&lnum_buf[0], 0, 15, ln + 1)
+            // Gutter line number (0=On, 1=Relative, 2=Off)
+            if st.line_numbers_mode ~= 2 and gw > 0 and (res.fonts as u64) ~= 0 then
+                local disp_num: u32 = ln + 1
+                if st.line_numbers_mode == 1 and ln ~= tab.cursor_line then
+                    if ln > tab.cursor_line then disp_num = ln - tab.cursor_line
+                    else disp_num = tab.cursor_line - ln end
+                end
+                local nlen: u32 = append_u32(&lnum_buf[0], 0, 15, disp_num)
                 local dp_g: font.DrawParams
                 dp_g.face = font.FACE_MONO_REGULAR as u32
                 dp_g.ppem_q6 = st.mono_ppem_q6
                 dp_g.base_y = ry + st.cell_ascent_px
-                if ln == tab.cursor_line then dp_g.fg_argb = tc.gutter_act else dp_g.fg_argb = tc.gutter_fg end
+                if ln == tab.cursor_line and st.highlight_active_line ~= 0 then dp_g.fg_argb = tc.gutter_act else dp_g.fg_argb = tc.gutter_fg end
                 dp_g.flags = (font.FLAG_LCD_RGB as u32) | (font.FLAG_MONO_GRID as u32)
                 dp_g.cell_w = st.cell_w_px
                 dp_g._pad = 0
@@ -10153,50 +10726,81 @@ region text
                 font.draw_text(res.fonts, surf_dst, &dp_g, &lnum_buf[0], nlen as u64)
             end
 
-            // Spec 13 VEX or Linter gutter diagnostic dot on error/warning line
-            local line_diag_sev: u8 = 0
-            if (ln as i32) == vex_err_ln then
-                line_diag_sev = intel.DIAG_ERROR
-            elseif st.intel_diag_cnt > 0 and (st.intel_diags as u64) ~= 0 then
-                local di: u32 = 0
-                while di < st.intel_diag_cnt do
-                    if st.intel_diags[di].line == ln + 1 then
-                        local ds: u8 = st.intel_diags[di].severity
-                        if line_diag_sev == 0 or ds < line_diag_sev then line_diag_sev = ds end
+            // Spec 13 VEX or Linter gutter diagnostic dot on error/warning line (gated by show_diag_gutter)
+            if st.show_diag_gutter ~= 0 and gw > 0 then
+                local line_diag_sev: u8 = 0
+                if (ln as i32) == vex_err_ln then
+                    line_diag_sev = intel.DIAG_ERROR
+                elseif st.intel_diag_cnt > 0 and (st.intel_diags as u64) ~= 0 then
+                    local di: u32 = 0
+                    while di < st.intel_diag_cnt do
+                        if st.intel_diags[di].line == ln + 1 then
+                            local ds: u8 = st.intel_diags[di].severity
+                            if line_diag_sev == 0 or ds < line_diag_sev then line_diag_sev = ds end
+                        end
+                        di += 1
                     end
-                    di += 1
+                end
+                if line_diag_sev ~= 0 and line_diag_sev <= intel.DIAG_WARN then
+                    local dsz: i32 = math.scale_q16_min1(6, sc)
+                    local dcol: u32 = tc.tok_error
+                    if line_diag_sev == intel.DIAG_WARN then dcol = 0xFFD48E15 end
+                    local edot: surf.RoundedBoxSpec
+                    edot.x = sx + math.scale_q16(4, sc)
+                    edot.y = ry + ((st.cell_h_px - dsz) >> 1)
+                    edot.width = dsz; edot.height = dsz; edot.radius_px = dsz >> 1; edot._pad = 0
+                    edot.fill_top = dcol; edot.fill_bottom = dcol
+                    edot.border_color = 0; edot.highlight_color = 0
+                    surf.draw_rounded_box(surf_dst, &edot)
                 end
             end
-            if line_diag_sev ~= 0 and line_diag_sev <= intel.DIAG_WARN then
-                local dsz: i32 = math.scale_q16_min1(6, sc)
-                local dcol: u32 = tc.tok_error
-                if line_diag_sev == intel.DIAG_WARN then dcol = 0xFFD48E15 end
-                local edot: surf.RoundedBoxSpec
-                edot.x = sx + math.scale_q16(4, sc)
-                edot.y = ry + ((st.cell_h_px - dsz) >> 1)
-                edot.width = dsz; edot.height = dsz; edot.radius_px = dsz >> 1; edot._pad = 0
-                edot.fill_top = dcol; edot.fill_bottom = dcol
-                edot.border_color = 0; edot.highlight_color = 0
-                surf.draw_rounded_box(surf_dst, &edot)
-            end
 
-            blit.set_clip(surf_dst, sx + gw + sep_w, body_y, ed_r, body_y + body_h)
+            blit.set_clip(surf_dst, sx + gw + gut_sep, body_y, code_r, body_y + body_h)
 
             local ls: u32 = tab.line_starts[ln]
             local le: u32 = line_end_pos(tab, ln)
+
+            // Viewport-bounded vertical indent guides (1px hairlines at indent_width steps)
+            if st.show_indent_guides ~= 0 and le > ls then
+                local lead_cols: u32 = 0
+                local ip: u32 = ls
+                while ip < le and lead_cols < 96 do
+                    local ich: u8 = tab.text_buf[ip]
+                    if ich == (' ' as u8) then
+                        lead_cols += 1
+                    elseif ich == 9 then
+                        local q_ind: u32 = math.divide_unsigned_64(lead_cols as u64, ind_w as u64) as u32
+                        lead_cols = (q_ind + 1) * ind_w
+                    else
+                        break
+                    end
+                    ip += 1
+                end
+                local gcol: u32 = ind_w
+                while gcol < lead_cols do
+                    if gcol >= scroll_col then
+                        local gx_i: i32 = text_ox + (((gcol - scroll_col) as i32) * st.cell_w_px)
+                        if gx_i >= code_r then break end
+                        if gx_i > sx + gw + gut_sep then
+                            blit.fill_rect(surf_dst, gx_i, ry, sep_w, st.cell_h_px, tc.margin_line)
+                        end
+                    end
+                    gcol += ind_w
+                end
+            end
 
             // Find match highlights on this line
             if st.find_mode ~= 0 and st.find_len > 0 and le >= ls + st.find_len then
                 local fp: u32 = ls
                 while fp + st.find_len <= le do
-                    if match_find_at(tab, fp, &st.find_buf[0], st.find_len) then
+                    if match_find_at(st, tab, fp, &st.find_buf[0], st.find_len) then
                         local fc0: u32 = fp - ls
                         local fc1: u32 = fc0 + st.find_len
                         if fc1 > scroll_col then
                             if fc0 < scroll_col then fc0 = scroll_col end
                             local fx: i32 = text_ox + (((fc0 - scroll_col) as i32) * st.cell_w_px)
                             local fw: i32 = ((fc1 - fc0) as i32) * st.cell_w_px
-                            if fx < ed_r and fw > 0 then
+                            if fx < code_r and fw > 0 then
                                 if has_sel and fp == s_start and fp + st.find_len == s_end then
                                     blit.fill_rect(surf_dst, fx, ry, fw, st.cell_h_px, tc.search_act_bg)
                                 else
@@ -10211,12 +10815,12 @@ region text
                 end
             end
 
-            // Live Matching Bracket highlights (behind code glyphs)
-            if st.bracket_pos_a >= (ls as i32) and st.bracket_pos_a < (le as i32) then
+            // Live Matching Bracket highlights (behind code glyphs, gated by bracket_matching)
+            if st.bracket_matching ~= 0 and st.bracket_pos_a >= (ls as i32) and st.bracket_pos_a < (le as i32) then
                 local bc: u32 = (st.bracket_pos_a as u32) - ls
                 if bc >= scroll_col then
                     local bx: i32 = text_ox + (((bc - scroll_col) as i32) * st.cell_w_px)
-                    if bx < ed_r then
+                    if bx < code_r then
                         local bpill: surf.RoundedBoxSpec
                         bpill.x = bx; bpill.y = ry + 1; bpill.width = st.cell_w_px; bpill.height = st.cell_h_px - 2
                         bpill.radius_px = math.scale_q16_min1(2, sc); bpill._pad = 0
@@ -10227,11 +10831,11 @@ region text
                     end
                 end
             end
-            if st.bracket_pos_b >= (ls as i32) and st.bracket_pos_b < (le as i32) then
+            if st.bracket_matching ~= 0 and st.bracket_pos_b >= (ls as i32) and st.bracket_pos_b < (le as i32) then
                 local bc2: u32 = (st.bracket_pos_b as u32) - ls
                 if bc2 >= scroll_col then
                     local bx2: i32 = text_ox + (((bc2 - scroll_col) as i32) * st.cell_w_px)
-                    if bx2 < ed_r then
+                    if bx2 < code_r then
                         local bpill2: surf.RoundedBoxSpec
                         bpill2.x = bx2; bpill2.y = ry + 1; bpill2.width = st.cell_w_px; bpill2.height = st.cell_h_px - 2
                         bpill2.radius_px = math.scale_q16_min1(2, sc); bpill2._pad = 0
@@ -10255,7 +10859,7 @@ region text
                     local sel_x: i32 = text_ox + (((c0 - scroll_col) as i32) * st.cell_w_px)
                     local sel_w: i32 = ((c1 - c0) as i32) * st.cell_w_px
                     if extra_nl then sel_w += st.cell_w_px end
-                    if sel_x < ed_r and sel_w > 0 then
+                    if sel_x < code_r and sel_w > 0 then
                         fill_linear_rect(surf_dst, sel_x, ry, sel_w, st.cell_h_px, sel_tint)
                     end
                 end
@@ -10264,11 +10868,41 @@ region text
             local lg: LineGeom
             lg.row_y = ry
             lg.text_ox = text_ox
-            lg.max_x = ed_r
+            lg.max_x = code_r
             paint_code_line(st, surf_dst, res, tc, ln, &lg)
 
-            // Spec 13 VEX 2 px red underline across non-whitespace span of error line
-            if (ln as i32) == vex_err_ln and le > ls then
+            // Viewport-bounded whitespace markers (1=Trailing, 2=All)
+            if st.render_whitespace ~= 0 and le > ls then
+                local ws_start: u32 = ls
+                if st.render_whitespace == 1 then
+                    ws_start = le
+                    while ws_start > ls and (tab.text_buf[ws_start - 1] == (' ' as u8) or tab.text_buf[ws_start - 1] == 9) do
+                        ws_start -= 1
+                    end
+                end
+                local wp: u32 = ws_start
+                while wp < le do
+                    local wch: u8 = tab.text_buf[wp]
+                    if wch == (' ' as u8) or wch == 9 then
+                        local wc: u32 = wp - ls
+                        if wc >= scroll_col then
+                            local wx: i32 = text_ox + (((wc - scroll_col) as i32) * st.cell_w_px)
+                            if wx >= code_r then break end
+                            if wch == (' ' as u8) then
+                                fill_linear_rect(surf_dst, wx + ((st.cell_w_px - ws_dot_sz) >> 1), ry + ((st.cell_h_px - ws_dot_sz) >> 1), ws_dot_sz, ws_dot_sz, ws_col)
+                            else
+                                local tw_px: i32 = st.cell_w_px - 2
+                                if tw_px < 2 then tw_px = 2 end
+                                fill_linear_rect(surf_dst, wx + 1, ry + (st.cell_h_px >> 1), tw_px, sep_w, ws_col)
+                            end
+                        end
+                    end
+                    wp += 1
+                end
+            end
+
+            // Spec 13 VEX 2 px red underline across non-whitespace span of error line (gated by show_diagnostics)
+            if st.show_diagnostics ~= 0 and (ln as i32) == vex_err_ln and le > ls then
                 local u0: u32 = ls
                 while u0 < le and (tab.text_buf[u0] == (' ' as u8) or tab.text_buf[u0] == 9) do u0 += 1 end
                 local u1: u32 = le
@@ -10280,7 +10914,7 @@ region text
                         if uc0 < scroll_col then uc0 = scroll_col end
                         local ux: i32 = text_ox + (((uc0 - scroll_col) as i32) * st.cell_w_px)
                         local uw: i32 = ((uc1 - uc0) as i32) * st.cell_w_px
-                        if ux < ed_r and uw > 0 then
+                        if ux < code_r and uw > 0 then
                             local uh: i32 = math.scale_q16_min1(2, sc)
                             blit.fill_rect(surf_dst, ux, ry + st.cell_h_px - uh - 1, uw, uh, tc.tok_error)
                         end
@@ -10288,8 +10922,8 @@ region text
                 end
             end
 
-            // Inline Linter diagnostic underlines on this line
-            if st.intel_diag_cnt > 0 and (st.intel_diags as u64) ~= 0 then
+            // Inline Linter diagnostic underlines on this line (gated by show_diagnostics)
+            if st.show_diagnostics ~= 0 and st.intel_diag_cnt > 0 and (st.intel_diags as u64) ~= 0 then
                 local di: u32 = 0
                 while di < st.intel_diag_cnt do
                     local dg: *const intel.Diagnostic = &st.intel_diags[di]
@@ -10303,7 +10937,7 @@ region text
                             if dc0 < scroll_col then dc0 = scroll_col end
                             local ux: i32 = text_ox + (((dc0 - scroll_col) as i32) * st.cell_w_px)
                             local uw: i32 = ((dc1 - dc0) as i32) * st.cell_w_px
-                            if ux < ed_r and uw > 0 then
+                            if ux < code_r and uw > 0 then
                                 local uh: i32 = math.scale_q16_min1(2, sc)
                                 local ucol: u32 = tc.tok_error
                                 if dg.severity == intel.DIAG_WARN then ucol = 0xFFD48E15 end
@@ -10315,23 +10949,84 @@ region text
                 end
             end
 
-            // Crisp caret bar
+            // Crisp caret (0=Line, 1=Block, 2=Underline)
             if ln == tab.cursor_line and tab.cursor_col >= scroll_col then
                 local cx: i32 = text_ox + (((tab.cursor_col - scroll_col) as i32) * st.cell_w_px)
-                if cx < ed_r then
-                    local caret_w: i32 = math.scale_q16_min1(2, sc)
+                if cx < code_r then
                     local caret_col: u32 = tc.tab_fg_dim
                     if st.focused ~= 0 then caret_col = tc.caret_fg end
-                    blit.fill_rect(surf_dst, cx, ry + 1, caret_w, st.cell_h_px - 2, caret_col)
+                    if st.cursor_style == 1 then
+                        fill_linear_rect(surf_dst, cx, ry + 1, st.cell_w_px, st.cell_h_px - 2, color.scale_alpha(caret_col, 115))
+                    elseif st.cursor_style == 2 then
+                        local uh_c: i32 = math.scale_q16_min1(2, sc)
+                        blit.fill_rect(surf_dst, cx, ry + st.cell_h_px - uh_c - 1, st.cell_w_px, uh_c, caret_col)
+                    else
+                        local caret_w: i32 = math.scale_q16_min1(2, sc)
+                        blit.fill_rect(surf_dst, cx, ry + 1, caret_w, st.cell_h_px - 2, caret_col)
+                    end
                 end
             end
 
-            blit.set_clip(surf_dst, sx, body_y, ed_r, body_y + body_h)
+            blit.set_clip(surf_dst, sx, body_y, code_r, body_y + body_h)
             row += 1
         end
 
-        // Right-edge overlay vertical scrollbar inside editor viewport
-        paint_editor_scrollbar(st, surf_dst, tc, ed_r)
+        // Right-edge Overview Minimap (when enabled) OR overlay vertical scrollbar
+        if mm_w > 0 then
+            blit.set_clip(surf_dst, code_r, body_y, ed_r, body_y + body_h)
+            blit.fill_rect(surf_dst, code_r, body_y, sep_w, body_h, tc.gutter_sep)
+            blit.fill_rect(surf_dst, code_r + sep_w, body_y, mm_w - sep_w, body_h, tc.gutter_bg)
+            local mm_s: u32 = 0
+            local mm_e: u32 = 0
+            minimap_window_lines(st, &mm_s, &mm_e)
+            local mrow_px: i32 = math.scale_q16_min1(3, sc)
+            local mbar_h: i32 = math.scale_q16_min1(2, sc)
+            local my0: i32 = body_y + math.scale_q16(4, sc)
+            // Viewport highlight band
+            local vp_s: u32 = base_line
+            if vp_s < mm_s then vp_s = mm_s end
+            local vp_e: u32 = base_line + st.visible_lines
+            if vp_e > mm_e then vp_e = mm_e end
+            if vp_e > vp_s then
+                local vy: i32 = my0 + (((vp_s - mm_s) as i32) * mrow_px)
+                local vh: i32 = ((vp_e - vp_s) as i32) * mrow_px
+                local vcol: u32 = color.scale_alpha(resolve_accent(st, color.SHADE_500 as u32), 42)
+                fill_linear_rect(surf_dst, code_r + sep_w, vy, mm_w - sep_w, vh, vcol)
+            end
+            // Density bars for lines in [mm_s .. mm_e]
+            local mm_bar_col: u32 = color.scale_alpha(tc.canvas_fg, 96)
+            local mm_cur_col: u32 = color.scale_alpha(resolve_accent(st, color.SHADE_500 as u32), 180)
+            local mm_pad: i32 = math.scale_q16(5, sc)
+            local mm_max_w: i32 = mm_w - (mm_pad * 2)
+            local mln: u32 = mm_s
+            while mln < mm_e do
+                local my: i32 = my0 + (((mln - mm_s) as i32) * mrow_px)
+                if my >= body_y + body_h then break end
+                local mls: u32 = tab.line_starts[mln]
+                local mle: u32 = line_end_pos(tab, mln)
+                if mle > mls then
+                    local mp0: u32 = mls
+                    while mp0 < mle and (tab.text_buf[mp0] == (' ' as u8) or tab.text_buf[mp0] == 9) do mp0 += 1 end
+                    if mp0 < mle then
+                        local ind_c: i32 = ((mp0 - mls) as i32) >> 1
+                        local len_c: i32 = ((mle - mp0) as i32) >> 1
+                        local bx: i32 = code_r + mm_pad + math.scale_q16(ind_c, sc)
+                        local bw: i32 = math.scale_q16_min1(len_c, sc)
+                        if bx < code_r + mm_pad + mm_max_w then
+                            if bx + bw > code_r + mm_pad + mm_max_w then bw = (code_r + mm_pad + mm_max_w) - bx end
+                            if bw > 0 then
+                                local mc_bar: u32 = mm_bar_col
+                                if mln == tab.cursor_line then mc_bar = mm_cur_col end
+                                fill_linear_rect(surf_dst, bx, my, bw, mbar_h, mc_bar)
+                            end
+                        end
+                    end
+                end
+                mln += 1
+            end
+        else
+            paint_editor_scrollbar(st, surf_dst, tc, ed_r)
+        end
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
 
         // Collapsible bottom Build Output pane (when open)
@@ -10342,16 +11037,17 @@ region text
         local bp_pt: i32 = build_pane_h_pt(st)
         if bp_pt <= 0 then return end
         local sc: u32 = st.scale_q16
-        local sx: i32 = math.scale_q16(sidebar_cur_w_pt(st), sc)
+        local sx: i32 = math.scale_q16(content_left_pt(st), sc)
+        local cr_px: i32 = math.scale_q16(content_right_pt(st), sc)
         local bp_h: i32 = build_pane_h_px(st)
         local bp_y: i32 = st.native_h - st.status_h_px - bp_h
-        local bp_w: i32 = st.native_w - sx
+        local bp_w: i32 = cr_px - sx
         if bp_w <= 20 or bp_h <= 20 then return end
         local sep: i32 = math.scale_q16_min1(1, sc)
         local hdr_h: i32 = math.scale_q16_min1(BUILD_HDR_H_PT, sc)
         local row_h: i32 = math.scale_q16_min1(BUILD_ROW_H_PT, sc)
 
-        blit.set_clip(surf_dst, sx, bp_y, st.native_w, bp_y + bp_h)
+        blit.set_clip(surf_dst, sx, bp_y, cr_px, bp_y + bp_h)
         // Top border + header strip + output canvas
         blit.fill_rect(surf_dst, sx, bp_y, bp_w, sep, tc.side_sep)
         blit.fill_rect(surf_dst, sx, bp_y + sep, bp_w, hdr_h - sep, tc.tab_bar_bg)
@@ -10539,6 +11235,7 @@ region text
     end
 
     function paint_status(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
+        if st.show_status_bar == 0 or st.status_h_px <= 0 then return end
         local sc: u32 = st.scale_q16
         local sh: i32 = st.status_h_px
         local sy: i32 = st.native_h - sh
@@ -10746,15 +11443,17 @@ region text
             end
         end
         if st.dirty_status ~= 0 then
-            paint_status(st, surf_dst, res, &tc)
             st.dirty_status = 0
-            local sy: i32 = st.native_h - st.status_h_px
-            if sy >= st.header_h_px then
-                out_damage[dmg_cnt].x = 0
-                out_damage[dmg_cnt].y = sy as u32
-                out_damage[dmg_cnt].width = st.native_w as u32
-                out_damage[dmg_cnt].height = st.status_h_px as u32
-                dmg_cnt += 1
+            if st.show_status_bar ~= 0 and st.status_h_px > 0 then
+                paint_status(st, surf_dst, res, &tc)
+                local sy: i32 = st.native_h - st.status_h_px
+                if sy >= st.header_h_px then
+                    out_damage[dmg_cnt].x = 0
+                    out_damage[dmg_cnt].y = sy as u32
+                    out_damage[dmg_cnt].width = st.native_w as u32
+                    out_damage[dmg_cnt].height = st.status_h_px as u32
+                    dmg_cnt += 1
+                end
             end
         end
 
@@ -10950,29 +11649,83 @@ region text
     end
 
     // ========================================================================
-    // Genuine Second OS Preferences Window ("Code Preferences", 500x440 pt)
+    // Theme-Following, Searchable, Resizable "Code Preferences" Window (760x560 pt)
     // ========================================================================
 
-    const PREFS_W_PT: i32        = 500
-    const PREFS_H_PT: i32        = 440
-    const PREFS_HDR_PT: i32      = 44
-    const PREFS_ID_NONE: u8      = 0
-    const PREFS_ID_CLOSE: u8     = 1
-    const PREFS_ID_MIN: u8       = 2
-    const PREFS_ID_MAX: u8       = 3
-    const PREFS_ID_FOLLOW: u8    = 10
-    const PREFS_ID_TH_PREV: u8   = 11
-    const PREFS_ID_TH_NEXT: u8   = 12
-    const PREFS_ID_FS_MINUS: u8  = 13
-    const PREFS_ID_FS_PLUS: u8   = 14
-    const PREFS_ID_FS_RESET: u8  = 22
-    const PREFS_ID_MARGIN80: u8  = 15
-    const PREFS_ID_SMARTCUT: u8  = 16
-    const PREFS_ID_SPACES: u8    = 17
-    const PREFS_ID_TABS: u8      = 18
-    const PREFS_ID_TW2: u8       = 19
-    const PREFS_ID_TW4: u8       = 20
-    const PREFS_ID_TW8: u8       = 21
+    export const PREFS_W_PT: i32      = 760
+    export const PREFS_H_PT: i32      = 560
+    export const PREFS_MIN_W_PT: i32  = 640
+    export const PREFS_MIN_H_PT: i32  = 460
+    const PREFS_SIDE_W_PT: i32        = 192
+    const PREFS_HDR_H_PT: i32         = 44
+    const PREFS_ROW_H_PT: i32         = 52
+
+    // Packed u32 hit IDs: (kind << 16) | (item << 8) | sub
+    const PK_NONE: u32      = 0
+    const PK_HDR: u32       = 1   // item: 1=Close, 2=Min, 3=Max, 4=Reset Defaults
+    const PK_SEARCH: u32    = 2   // item: 0=input, 1=clear
+    const PK_CAT: u32       = 3   // item: 0..5
+    const PK_THEME: u32     = 4   // item: 0..theme_count-1
+    const PK_SET: u32       = 5   // item: PS_*, sub: 0..3
+    const PK_SCROLLBAR: u32 = 6
+
+    // Setting row IDs (31 rows + 18-theme visual swatch grid = 32 live settings)
+    const PS_FOLLOW: u32        = 0
+    const PS_FONT_SIZE: u32     = 1
+    const PS_LINE_HEIGHT: u32   = 2
+    const PS_LINE_NUMS: u32     = 3
+    const PS_ACTIVE_LINE: u32   = 4
+    const PS_MARGIN_COL: u32    = 5
+    const PS_WHITESPACE: u32    = 6
+    const PS_INDENT_GUIDES: u32 = 7
+    const PS_BRACKET_MATCH: u32 = 8
+    const PS_AUTO_CLOSE: u32    = 9
+    const PS_CURSOR_STYLE: u32  = 10
+    const PS_MINIMAP: u32       = 11
+    const PS_INDENT_MODE: u32   = 12
+    const PS_TAB_WIDTH: u32     = 13
+    const PS_AUTO_INDENT: u32   = 14
+    const PS_TRIM_WS: u32       = 15
+    const PS_FINAL_NL: u32      = 16
+    const PS_FORMAT_SAVE: u32   = 17
+    const PS_DEFAULT_EOL: u32   = 18
+    const PS_SMART_CUT: u32     = 19
+    const PS_FIND_CASE: u32     = 20
+    const PS_FIND_WRAP: u32     = 21
+    const PS_SCROLL_LAST: u32   = 22
+    const PS_SIDEBAR_SIDE: u32  = 23
+    const PS_STATUS_BAR: u32    = 24
+    const PS_PREV_BG: u32       = 25
+    const PS_CONFIRM_CLOSE: u32 = 26
+    const PS_SHOW_DIAGS: u32    = 27
+    const PS_DIAG_GUTTER: u32   = 28
+    const PS_AUTO_SAVE_BLUR: u32 = 29
+    const PS_SAVE_BUILD: u32    = 30
+
+    function pack_hit(kind: u32, item: u32, sub: u32): u32
+        return (kind << 16) | ((item & 0xFF) << 8) | (sub & 0xFF)
+    end
+
+    function resize_cursor_for_edges(edges: u32): u32
+        local has_l: bool = (edges & (proto.EDGE_LEFT as u32)) ~= 0
+        local has_r: bool = (edges & (proto.EDGE_RIGHT as u32)) ~= 0
+        local has_t: bool = (edges & (proto.EDGE_TOP as u32)) ~= 0
+        local has_b: bool = (edges & (proto.EDGE_BOTTOM as u32)) ~= 0
+        if (has_t and has_l) or (has_b and has_r) then return proto.CURSOR_NWSE_RESIZE as u32 end
+        if (has_t and has_r) or (has_b and has_l) then return proto.CURSOR_NESW_RESIZE as u32 end
+        if has_l or has_r then return proto.CURSOR_EW_RESIZE as u32 end
+        if has_t or has_b then return proto.CURSOR_NS_RESIZE as u32 end
+        return proto.CURSOR_DEFAULT as u32
+    end
+
+    function prefs_clamp_scroll(ps: *PrefsState)
+        local pane_h: i32 = ps.log_h - PREFS_HDR_H_PT
+        if pane_h < 1 then pane_h = 1 end
+        local max_s: i32 = ps.content_h - pane_h
+        if max_s < 0 then max_s = 0 end
+        if ps.scroll_y < 0 then ps.scroll_y = 0 end
+        if ps.scroll_y > max_s then ps.scroll_y = max_s end
+    end
 
     export function prefs_init(ps: *PrefsState, st: *const State)
         ps.log_w = PREFS_W_PT
@@ -10982,12 +11735,22 @@ region text
         ps.native_w = math.scale_q16_min1(PREFS_W_PT, ps.scale_q16)
         ps.native_h = math.scale_q16_min1(PREFS_H_PT, ps.scale_q16)
         ps.focused = 1
+        ps.maximized = 0
         ps.dirty = 1
         ps.desired_cursor = proto.CURSOR_DEFAULT as u32
-        ps.hover_id = PREFS_ID_NONE
-        ps.press_id = PREFS_ID_NONE
+        ps.hover_hit = PK_NONE
+        ps.press_hit = PK_NONE
+        ps.scroll_y = 0
+        ps.content_h = 0
+        ps.sb_drag_off = 0
+        ps.active_cat = 0
+        ps.search_focused = 0
+        ps.search_len = 0
         ps.press_inside = 0
         ps.cluster_hover = 0
+        ps.sb_drag = 0
+        ps._pad_p0 = 0
+        ps.search_buf[0] = 0
     end
 
     export function prefs_configure(ps: *PrefsState, st: *const State, ev: *const proto.ConfigureEvent)
@@ -10999,25 +11762,28 @@ region text
         if ev.native_width > 0 then ps.native_w = ev.native_width as i32 else ps.native_w = math.scale_q16_min1(ps.log_w, sc) end
         if ev.native_height > 0 then ps.native_h = ev.native_height as i32 else ps.native_h = math.scale_q16_min1(ps.log_h, sc) end
         if (ev.states & (proto.STATE_FOCUSED as u32)) ~= 0 then ps.focused = 1 else ps.focused = 0 end
+        if (ev.states & (proto.STATE_MAXIMIZED as u32)) ~= 0 then ps.maximized = 1 else ps.maximized = 0 end
+        prefs_clamp_scroll(ps)
         ps.dirty = 1
     end
 
     export function prefs_set_focus(ps: *PrefsState, focused: u32)
         if ps.focused ~= focused then
             ps.focused = focused
+            if focused == 0 then ps.search_focused = 0 end
             ps.dirty = 1
         end
     end
 
-    function prefs_traffic_slot_id(order: u8, slot: i32): u8
-        local c0: u8 = PREFS_ID_CLOSE
-        local c1: u8 = PREFS_ID_MIN
-        local c2: u8 = PREFS_ID_MAX
-        if order == 1 then c0 = PREFS_ID_CLOSE; c1 = PREFS_ID_MAX; c2 = PREFS_ID_MIN
-        elseif order == 2 then c0 = PREFS_ID_MIN; c1 = PREFS_ID_MAX; c2 = PREFS_ID_CLOSE
-        elseif order == 3 then c0 = PREFS_ID_MIN; c1 = PREFS_ID_CLOSE; c2 = PREFS_ID_MAX
-        elseif order == 4 then c0 = PREFS_ID_MAX; c1 = PREFS_ID_MIN; c2 = PREFS_ID_CLOSE
-        elseif order == 5 then c0 = PREFS_ID_MAX; c1 = PREFS_ID_CLOSE; c2 = PREFS_ID_MIN end
+    function prefs_traffic_slot_id(order: u8, slot: i32): u32
+        local c0: u32 = 1
+        local c1: u32 = 2
+        local c2: u32 = 3
+        if order == 1 then c0 = 1; c1 = 3; c2 = 2
+        elseif order == 2 then c0 = 2; c1 = 3; c2 = 1
+        elseif order == 3 then c0 = 2; c1 = 1; c2 = 3
+        elseif order == 4 then c0 = 3; c1 = 2; c2 = 1
+        elseif order == 5 then c0 = 3; c1 = 1; c2 = 2 end
         if slot == 0 then return c0 end
         if slot == 1 then return c1 end
         return c2
@@ -11031,66 +11797,247 @@ region text
         return base_x + (slot * 20)
     end
 
-    function prefs_hit_test(ps: *const PrefsState, st: *const State, lx: i32, ly: i32): u8
-        // Traffic lights in 44pt HeaderBar
-        if ly >= 0 and ly < PREFS_HDR_PT then
-            local slot: i32 = 0
-            while slot < 3 do
-                local dx: i32 = prefs_traffic_x_pt(ps, st, slot)
-                if lx >= dx - 3 and lx < dx + 15 and ly >= 12 and ly < 32 then
-                    return prefs_traffic_slot_id(st.win_ctrl_order, slot)
-                end
-                slot += 1
-            end
-            return PREFS_ID_NONE
-        end
+    function prefs_reset_btn_x_pt(ps: *const PrefsState, st: *const State): i32
+        if st.win_ctrl_side ~= 0 then return 14 end
+        return ps.log_w - 118
+    end
 
-        // Card 1: Appearance (x=20..480, y=78..222)
-        if lx >= 20 and lx < ps.log_w - 20 then
-            local rx: i32 = ps.log_w - 34
-            // Row 1: Follow System Style (y=78..126)
-            if ly >= 78 and ly < 126 then
-                return PREFS_ID_FOLLOW
-            end
-            // Row 2: Color Theme [ < | name | > ] (y=126..174, selector x=rx-248..rx)
-            if ly >= 126 and ly < 174 then
-                local sx: i32 = rx - 248
-                if lx >= sx and lx < sx + 30 then return PREFS_ID_TH_PREV end
-                if lx >= rx - 30 and lx < rx then return PREFS_ID_TH_NEXT end
-                if lx >= sx + 30 and lx < rx - 30 then return PREFS_ID_TH_NEXT end
-                return PREFS_ID_NONE
-            end
-            // Row 3: Editor Font Size [ - | NN pt | + ] (y=174..222, capsule x=rx-136..rx)
-            if ly >= 174 and ly < 222 then
-                local fx: i32 = rx - 136
-                if lx >= fx and lx < fx + 36 then return PREFS_ID_FS_MINUS end
-                if lx >= fx + 36 and lx < rx - 36 then return PREFS_ID_FS_RESET end
-                if lx >= rx - 36 and lx < rx then return PREFS_ID_FS_PLUS end
-                return PREFS_ID_NONE
-            end
+    function prefs_match_one(ps: *const PrefsState, s: *const u8, slen: u32): bool
+        if ps.search_len == 0 then return true end
+        if slen == 0 then return false end
+        return ui.contains_ci(s, slen, &ps.search_buf[0], ps.search_len as u32)
+    end
 
-            // Card 2: Editor (x=20..480, y=258..424)
-            // Row 4: 80-Column Margin Guide (y=258..299)
-            if ly >= 258 and ly < 299 then return PREFS_ID_MARGIN80 end
-            // Row 5: Smart Cut / Copy Lines (y=299..340)
-            if ly >= 299 and ly < 340 then return PREFS_ID_SMARTCUT end
-            // Row 6: Indentation Mode [ Spaces | Tabs ] (y=340..381, x=rx-152..rx)
-            if ly >= 340 and ly < 381 then
-                local ix: i32 = rx - 152
-                if lx >= ix and lx < ix + 76 then return PREFS_ID_SPACES end
-                if lx >= ix + 76 and lx < rx then return PREFS_ID_TABS end
-                return PREFS_ID_NONE
-            end
-            // Row 7: Tab Width [ 2 | 4 | 8 ] (y=381..424, x=rx-132..rx)
-            if ly >= 381 and ly < 424 then
-                local tx: i32 = rx - 132
-                if lx >= tx and lx < tx + 44 then return PREFS_ID_TW2 end
-                if lx >= tx + 44 and lx < tx + 88 then return PREFS_ID_TW4 end
-                if lx >= tx + 88 and lx < rx then return PREFS_ID_TW8 end
-                return PREFS_ID_NONE
-            end
+    function prefs_setting_info(sid: u32, m: *PrefsSettingMeta)
+        // kind: 0=switch, 1=stepper(font size), 2=seg2, 3=seg3, 4=seg4
+        m._pad = 0
+        if sid == PS_FOLLOW then
+            m.cat = 0; m.kind = 0; m.cnt = 1
+            m.title = "Follow System Style"; m.tlen = 19
+            m.desc = "Match desktop Light / Dark appearance automatically"; m.dlen = 51
+        elseif sid == PS_FONT_SIZE then
+            m.cat = 0; m.kind = 1; m.cnt = 3
+            m.title = "Editor Font Size"; m.tlen = 16
+            m.desc = "Monospace code font size in points (8 to 24 pt)"; m.dlen = 47
+        elseif sid == PS_LINE_HEIGHT then
+            m.cat = 0; m.kind = 3; m.cnt = 3
+            m.title = "Line Height"; m.tlen = 11
+            m.desc = "Extra vertical breathing room between code lines"; m.dlen = 48
+        elseif sid == PS_LINE_NUMS then
+            m.cat = 1; m.kind = 3; m.cnt = 3
+            m.title = "Line Numbers"; m.tlen = 12
+            m.desc = "Show absolute, relative, or hidden gutter numbers"; m.dlen = 49
+        elseif sid == PS_ACTIVE_LINE then
+            m.cat = 1; m.kind = 3; m.cnt = 3
+            m.title = "Highlight Active Line"; m.tlen = 21
+            m.desc = "Subtle highlight on the caret line and gutter"; m.dlen = 45
+        elseif sid == PS_MARGIN_COL then
+            m.cat = 1; m.kind = 4; m.cnt = 4
+            m.title = "Right Margin Guide"; m.tlen = 18
+            m.desc = "Vertical ruler column at 80, 100, or 120 chars"; m.dlen = 46
+        elseif sid == PS_WHITESPACE then
+            m.cat = 1; m.kind = 3; m.cnt = 3
+            m.title = "Render Whitespace"; m.tlen = 17
+            m.desc = "Show subtle dots and dashes for spaces and tabs"; m.dlen = 47
+        elseif sid == PS_INDENT_GUIDES then
+            m.cat = 1; m.kind = 0; m.cnt = 1
+            m.title = "Indent Guides"; m.tlen = 13
+            m.desc = "Draw 1px vertical hairlines at indentation levels"; m.dlen = 49
+        elseif sid == PS_BRACKET_MATCH then
+            m.cat = 1; m.kind = 0; m.cnt = 1
+            m.title = "Bracket Matching"; m.tlen = 16
+            m.desc = "Highlight matching (), [], {}, and <> pairs"; m.dlen = 43
+        elseif sid == PS_AUTO_CLOSE then
+            m.cat = 1; m.kind = 0; m.cnt = 1
+            m.title = "Auto-Close Pairs"; m.tlen = 16
+            m.desc = "Automatically pair brackets and quotes while typing"; m.dlen = 51
+        elseif sid == PS_CURSOR_STYLE then
+            m.cat = 1; m.kind = 3; m.cnt = 3
+            m.title = "Cursor Style"; m.tlen = 12
+            m.desc = "Caret shape inside the active editor viewport"; m.dlen = 45
+        elseif sid == PS_MINIMAP then
+            m.cat = 1; m.kind = 0; m.cnt = 1
+            m.title = "Overview Minimap"; m.tlen = 16
+            m.desc = "Click-to-scroll code overview strip on right edge"; m.dlen = 49
+        elseif sid == PS_INDENT_MODE then
+            m.cat = 2; m.kind = 2; m.cnt = 2
+            m.title = "Indentation Mode"; m.tlen = 16
+            m.desc = "Insert spaces or hard tab characters on Tab key"; m.dlen = 47
+        elseif sid == PS_TAB_WIDTH then
+            m.cat = 2; m.kind = 3; m.cnt = 3
+            m.title = "Tab Width"; m.tlen = 9
+            m.desc = "Number of spaces per indentation level"; m.dlen = 38
+        elseif sid == PS_AUTO_INDENT then
+            m.cat = 2; m.kind = 0; m.cnt = 1
+            m.title = "Auto Indent"; m.tlen = 11
+            m.desc = "Preserve current line indentation on Enter"; m.dlen = 42
+        elseif sid == PS_TRIM_WS then
+            m.cat = 2; m.kind = 0; m.cnt = 1
+            m.title = "Trim Trailing Whitespace"; m.tlen = 24
+            m.desc = "Remove trailing spaces and tabs before saving"; m.dlen = 45
+        elseif sid == PS_FINAL_NL then
+            m.cat = 2; m.kind = 0; m.cnt = 1
+            m.title = "Insert Final Newline"; m.tlen = 20
+            m.desc = "Ensure non-empty files end with a newline on save"; m.dlen = 49
+        elseif sid == PS_FORMAT_SAVE then
+            m.cat = 2; m.kind = 0; m.cnt = 1
+            m.title = "Format on Save"; m.tlen = 14
+            m.desc = "Run active code formatter automatically on save"; m.dlen = 47
+        elseif sid == PS_DEFAULT_EOL then
+            m.cat = 2; m.kind = 2; m.cnt = 2
+            m.title = "Default Line Endings"; m.tlen = 20
+            m.desc = "Line ending style for newly created tabs"; m.dlen = 40
+        elseif sid == PS_SMART_CUT then
+            m.cat = 3; m.kind = 0; m.cnt = 1
+            m.title = "Smart Cut / Copy Lines"; m.tlen = 22
+            m.desc = "Cut or copy entire line when selection is empty"; m.dlen = 47
+        elseif sid == PS_FIND_CASE then
+            m.cat = 3; m.kind = 3; m.cnt = 3
+            m.title = "Find Case Matching"; m.tlen = 18
+            m.desc = "Smart Case matches case when query has uppercase"; m.dlen = 48
+        elseif sid == PS_FIND_WRAP then
+            m.cat = 3; m.kind = 0; m.cnt = 1
+            m.title = "Wrap Around Search"; m.tlen = 18
+            m.desc = "Continue Find from start or end of file seamlessly"; m.dlen = 50
+        elseif sid == PS_SCROLL_LAST then
+            m.cat = 3; m.kind = 0; m.cnt = 1
+            m.title = "Scroll Beyond Last Line"; m.tlen = 23
+            m.desc = "Allow half-viewport overscroll past the last line"; m.dlen = 49
+        elseif sid == PS_SIDEBAR_SIDE then
+            m.cat = 4; m.kind = 2; m.cnt = 2
+            m.title = "Sidebar Position"; m.tlen = 16
+            m.desc = "Dock the project explorer on the left or right"; m.dlen = 46
+        elseif sid == PS_STATUS_BAR then
+            m.cat = 4; m.kind = 0; m.cnt = 1
+            m.title = "Show Status Bar"; m.tlen = 15
+            m.desc = "Display bottom line/col, indent, and language bar"; m.dlen = 49
+        elseif sid == PS_PREV_BG then
+            m.cat = 4; m.kind = 3; m.cnt = 3
+            m.title = "VEX Preview Backdrop"; m.tlen = 20
+            m.desc = "Canvas backdrop behind live VEX vector previews"; m.dlen = 47
+        elseif sid == PS_CONFIRM_CLOSE then
+            m.cat = 4; m.kind = 0; m.cnt = 1
+            m.title = "Confirm Unsaved Close"; m.tlen = 21
+            m.desc = "Prompt before closing tabs or windows with edits"; m.dlen = 48
+        elseif sid == PS_SHOW_DIAGS then
+            m.cat = 5; m.kind = 0; m.cnt = 1
+            m.title = "Inline Diagnostics"; m.tlen = 18
+            m.desc = "Underline errors and warnings directly in code"; m.dlen = 46
+        elseif sid == PS_DIAG_GUTTER then
+            m.cat = 5; m.kind = 0; m.cnt = 1
+            m.title = "Gutter Diagnostic Dots"; m.tlen = 22
+            m.desc = "Show red and amber severity dots in the gutter"; m.dlen = 46
+        elseif sid == PS_AUTO_SAVE_BLUR then
+            m.cat = 5; m.kind = 0; m.cnt = 1
+            m.title = "Auto-Save on Focus Loss"; m.tlen = 23
+            m.desc = "Save modified named tabs when window loses focus"; m.dlen = 48
+        else
+            m.cat = 5; m.kind = 0; m.cnt = 1
+            m.title = "Save Before Build"; m.tlen = 17
+            m.desc = "Automatically save active tab before compiling"; m.dlen = 46
         end
-        return PREFS_ID_NONE
+    end
+
+    function prefs_setting_value(st: *const State, sid: u32): u32
+        if sid == PS_FOLLOW then return st.follow_system_style as u32
+        elseif sid == PS_FONT_SIZE then return st.mono_pt as u32
+        elseif sid == PS_LINE_HEIGHT then return st.line_height_mode as u32
+        elseif sid == PS_LINE_NUMS then return st.line_numbers_mode as u32
+        elseif sid == PS_ACTIVE_LINE then return st.highlight_active_line as u32
+        elseif sid == PS_MARGIN_COL then
+            if st.margin_column == 80 then return 1
+            elseif st.margin_column == 100 then return 2
+            elseif st.margin_column == 120 then return 3 end
+            return 0
+        elseif sid == PS_WHITESPACE then return st.render_whitespace as u32
+        elseif sid == PS_INDENT_GUIDES then return st.show_indent_guides as u32
+        elseif sid == PS_BRACKET_MATCH then return st.bracket_matching as u32
+        elseif sid == PS_AUTO_CLOSE then return st.auto_close_pairs as u32
+        elseif sid == PS_CURSOR_STYLE then return st.cursor_style as u32
+        elseif sid == PS_MINIMAP then return st.show_minimap as u32
+        elseif sid == PS_INDENT_MODE then
+            if st.default_indent_spaces ~= 0 then return 0 else return 1 end
+        elseif sid == PS_TAB_WIDTH then
+            if st.default_indent_width == 2 then return 0
+            elseif st.default_indent_width == 8 then return 2 end
+            return 1
+        elseif sid == PS_AUTO_INDENT then return st.auto_indent as u32
+        elseif sid == PS_TRIM_WS then return st.trim_trailing_ws as u32
+        elseif sid == PS_FINAL_NL then return st.insert_final_newline as u32
+        elseif sid == PS_FORMAT_SAVE then return st.format_on_save as u32
+        elseif sid == PS_DEFAULT_EOL then return st.default_crlf as u32
+        elseif sid == PS_SMART_CUT then return st.smart_cut_copy as u32
+        elseif sid == PS_FIND_CASE then return st.find_case_mode as u32
+        elseif sid == PS_FIND_WRAP then return st.find_wrap_around as u32
+        elseif sid == PS_SCROLL_LAST then return st.scroll_beyond_last as u32
+        elseif sid == PS_SIDEBAR_SIDE then return st.sidebar_right as u32
+        elseif sid == PS_STATUS_BAR then return st.show_status_bar as u32
+        elseif sid == PS_PREV_BG then return st.preview_backdrop as u32
+        elseif sid == PS_CONFIRM_CLOSE then return st.confirm_unsaved_close as u32
+        elseif sid == PS_SHOW_DIAGS then return st.show_diagnostics as u32
+        elseif sid == PS_DIAG_GUTTER then return st.show_diag_gutter as u32
+        elseif sid == PS_AUTO_SAVE_BLUR then return st.auto_save_on_blur as u32
+        else return st.save_before_build as u32 end
+    end
+
+    function prefs_seg_label(sid: u32, sub: u32, out_len: *u32): *const u8
+        if sid == PS_LINE_HEIGHT then
+            if sub == 0 then out_len[0] = 7; return "Compact"
+            elseif sub == 1 then out_len[0] = 6; return "Normal"
+            else out_len[0] = 7; return "Relaxed" end
+        elseif sid == PS_LINE_NUMS then
+            if sub == 0 then out_len[0] = 2; return "On"
+            elseif sub == 1 then out_len[0] = 3; return "Rel"
+            else out_len[0] = 3; return "Off" end
+        elseif sid == PS_ACTIVE_LINE then
+            if sub == 0 then out_len[0] = 3; return "Off"
+            elseif sub == 1 then out_len[0] = 4; return "Line"
+            else out_len[0] = 4; return "Both" end
+        elseif sid == PS_MARGIN_COL then
+            if sub == 0 then out_len[0] = 3; return "Off"
+            elseif sub == 1 then out_len[0] = 2; return "80"
+            elseif sub == 2 then out_len[0] = 3; return "100"
+            else out_len[0] = 3; return "120" end
+        elseif sid == PS_WHITESPACE then
+            if sub == 0 then out_len[0] = 4; return "None"
+            elseif sub == 1 then out_len[0] = 5; return "Trail"
+            else out_len[0] = 3; return "All" end
+        elseif sid == PS_CURSOR_STYLE then
+            if sub == 0 then out_len[0] = 4; return "Line"
+            elseif sub == 1 then out_len[0] = 5; return "Block"
+            else out_len[0] = 5; return "Under" end
+        elseif sid == PS_INDENT_MODE then
+            if sub == 0 then out_len[0] = 6; return "Spaces"
+            else out_len[0] = 4; return "Tabs" end
+        elseif sid == PS_TAB_WIDTH then
+            if sub == 0 then out_len[0] = 1; return "2"
+            elseif sub == 1 then out_len[0] = 1; return "4"
+            else out_len[0] = 1; return "8" end
+        elseif sid == PS_DEFAULT_EOL then
+            if sub == 0 then out_len[0] = 2; return "LF"
+            else out_len[0] = 4; return "CRLF" end
+        elseif sid == PS_FIND_CASE then
+            if sub == 0 then out_len[0] = 5; return "Smart"
+            elseif sub == 1 then out_len[0] = 6; return "Insens"
+            else out_len[0] = 4; return "Sens" end
+        elseif sid == PS_SIDEBAR_SIDE then
+            if sub == 0 then out_len[0] = 4; return "Left"
+            else out_len[0] = 5; return "Right" end
+        else
+            // PS_PREV_BG
+            if sub == 0 then out_len[0] = 5; return "Check"
+            elseif sub == 1 then out_len[0] = 4; return "Dark"
+            else out_len[0] = 5; return "Light" end
+        end
+    end
+
+    function prefs_cat_name(cat: u32, out_len: *u32): *const u8
+        if cat == 0 then out_len[0] = 10; return "Appearance"
+        elseif cat == 1 then out_len[0] = 6; return "Editor"
+        elseif cat == 2 then out_len[0] = 18; return "Formatting & Files"
+        elseif cat == 3 then out_len[0] = 12; return "Search & Nav"
+        elseif cat == 4 then out_len[0] = 9; return "Workspace"
+        else out_len[0] = 13; return "Intel & Build" end
     end
 
     function prefs_apply_indent_to_tabs(st: *State)
@@ -11104,6 +12051,595 @@ region text
         st.dirty_full = 1
     end
 
+    function prefs_apply_setting(st: *State, sid: u32, sub: u32)
+        if sid == PS_FOLLOW then
+            if st.follow_system_style ~= 0 then st.follow_system_style = 0 else st.follow_system_style = 1 end
+        elseif sid == PS_FONT_SIZE then
+            if sub == 0 then
+                if st.mono_pt > 8 then apply_zoom(st, -1, false) end
+            elseif sub == 1 then
+                apply_zoom(st, 0, true)
+            else
+                if st.mono_pt < 24 then apply_zoom(st, 1, false) end
+            end
+        elseif sid == PS_LINE_HEIGHT then
+            st.line_height_mode = sub as u8
+            st.font_metrics_dirty = 1
+        elseif sid == PS_LINE_NUMS then
+            st.line_numbers_mode = sub as u8
+        elseif sid == PS_ACTIVE_LINE then
+            st.highlight_active_line = sub as u8
+        elseif sid == PS_MARGIN_COL then
+            if sub == 0 then st.margin_column = 0; st.show_margin_80 = 0
+            elseif sub == 1 then st.margin_column = 80; st.show_margin_80 = 1
+            elseif sub == 2 then st.margin_column = 100; st.show_margin_80 = 1
+            else st.margin_column = 120; st.show_margin_80 = 1 end
+        elseif sid == PS_WHITESPACE then
+            st.render_whitespace = sub as u8
+        elseif sid == PS_INDENT_GUIDES then
+            if st.show_indent_guides ~= 0 then st.show_indent_guides = 0 else st.show_indent_guides = 1 end
+        elseif sid == PS_BRACKET_MATCH then
+            if st.bracket_matching ~= 0 then st.bracket_matching = 0 else st.bracket_matching = 1 end
+            update_bracket_match(st)
+        elseif sid == PS_AUTO_CLOSE then
+            if st.auto_close_pairs ~= 0 then st.auto_close_pairs = 0 else st.auto_close_pairs = 1 end
+        elseif sid == PS_CURSOR_STYLE then
+            st.cursor_style = sub as u8
+        elseif sid == PS_MINIMAP then
+            if st.show_minimap ~= 0 then st.show_minimap = 0 else st.show_minimap = 1 end
+        elseif sid == PS_INDENT_MODE then
+            if sub == 0 then st.default_indent_spaces = 1 else st.default_indent_spaces = 0 end
+            prefs_apply_indent_to_tabs(st)
+        elseif sid == PS_TAB_WIDTH then
+            if sub == 0 then st.default_indent_width = 2
+            elseif sub == 1 then st.default_indent_width = 4
+            else st.default_indent_width = 8 end
+            prefs_apply_indent_to_tabs(st)
+        elseif sid == PS_AUTO_INDENT then
+            if st.auto_indent ~= 0 then st.auto_indent = 0 else st.auto_indent = 1 end
+        elseif sid == PS_TRIM_WS then
+            if st.trim_trailing_ws ~= 0 then st.trim_trailing_ws = 0 else st.trim_trailing_ws = 1 end
+        elseif sid == PS_FINAL_NL then
+            if st.insert_final_newline ~= 0 then st.insert_final_newline = 0 else st.insert_final_newline = 1 end
+        elseif sid == PS_FORMAT_SAVE then
+            if st.format_on_save ~= 0 then st.format_on_save = 0 else st.format_on_save = 1 end
+        elseif sid == PS_DEFAULT_EOL then
+            st.default_crlf = sub as u8
+        elseif sid == PS_SMART_CUT then
+            if st.smart_cut_copy ~= 0 then st.smart_cut_copy = 0 else st.smart_cut_copy = 1 end
+        elseif sid == PS_FIND_CASE then
+            st.find_case_mode = sub as u8
+            if st.find_mode ~= 0 and st.tab_count > 0 then count_find_matches(st) end
+        elseif sid == PS_FIND_WRAP then
+            if st.find_wrap_around ~= 0 then st.find_wrap_around = 0 else st.find_wrap_around = 1 end
+        elseif sid == PS_SCROLL_LAST then
+            if st.scroll_beyond_last ~= 0 then st.scroll_beyond_last = 0 else st.scroll_beyond_last = 1 end
+            sync_editor_scroller_bounds(st)
+        elseif sid == PS_SIDEBAR_SIDE then
+            st.sidebar_right = sub as u8
+        elseif sid == PS_STATUS_BAR then
+            if st.show_status_bar ~= 0 then st.show_status_bar = 0 else st.show_status_bar = 1 end
+            sync_status_h_px(st)
+            recompute_visible_lines(st)
+        elseif sid == PS_PREV_BG then
+            st.preview_backdrop = sub as u8
+        elseif sid == PS_CONFIRM_CLOSE then
+            if st.confirm_unsaved_close ~= 0 then st.confirm_unsaved_close = 0 else st.confirm_unsaved_close = 1 end
+        elseif sid == PS_SHOW_DIAGS then
+            if st.show_diagnostics ~= 0 then st.show_diagnostics = 0 else st.show_diagnostics = 1 end
+        elseif sid == PS_DIAG_GUTTER then
+            if st.show_diag_gutter ~= 0 then st.show_diag_gutter = 0 else st.show_diag_gutter = 1 end
+        elseif sid == PS_AUTO_SAVE_BLUR then
+            if st.auto_save_on_blur ~= 0 then st.auto_save_on_blur = 0 else st.auto_save_on_blur = 1 end
+        elseif sid == PS_SAVE_BUILD then
+            if st.save_before_build ~= 0 then st.save_before_build = 0 else st.save_before_build = 1 end
+        end
+        st.dirty_full = 1
+    end
+
+    function prefs_paint_themed_switch(surf_dst: *blit.BlitSurface, pal: *const ui.ThemeSurfacePalette, x: i32, y: i32, sc: u32, is_on: bool)
+        local sw_w: i32 = math.scale_q16_min1(34, sc)
+        local sw_h: i32 = math.scale_q16_min1(18, sc)
+        local rad: i32 = sw_h >> 1
+        local track: surf.RoundedBoxSpec = {
+            x = x, y = y, width = sw_w, height = sw_h, radius_px = rad,
+            ..0,
+        }
+        if is_on then
+            track.fill_top = pal.accent
+            track.fill_bottom = pal.accent_bot
+            track.border_color = pal.accent_bot
+        else
+            track.fill_top = pal.seg_bg
+            track.fill_bottom = pal.seg_bg
+            track.border_color = pal.card_border
+        end
+        surf.draw_bordered_box(surf_dst, &track)
+        local pad: i32 = math.scale_q16_min1(2, sc)
+        local ksz: i32 = sw_h - (pad * 2)
+        if ksz < 4 then ksz = 4 end
+        local kx: i32 = x + pad
+        if is_on then kx = x + sw_w - pad - ksz end
+        local knob: surf.RoundedBoxSpec = {
+            x = kx, y = y + pad, width = ksz, height = ksz, radius_px = ksz >> 1,
+            fill_top = 0xFFFFFFFF, fill_bottom = 0xFFF2F2F5, border_color = 0x30000000,
+            ..0,
+        }
+        surf.draw_bordered_box(surf_dst, &knob)
+    end
+
+    function prefs_paint_seg_themed(surf_dst: *blit.BlitSurface, pal: *const ui.ThemeSurfacePalette, sb: *const PrefsSegBox)
+        local active: bool = (sb.flags & 1) ~= 0
+        local hovered: bool = (sb.flags & 2) ~= 0
+        local draw_left: bool = (sb.flags & 4) ~= 0
+        local sides: u32 = (surf.BORDER_SIDE_TOP | surf.BORDER_SIDE_RIGHT | surf.BORDER_SIDE_BOTTOM) as u32
+        if draw_left then sides = surf.BORDER_SIDE_ALL as u32 end
+        local b: surf.CornerBoxSpec = {
+            x = sb.x, y = sb.y, width = sb.w, height = sb.h,
+            radius_tl = sb.rad_l, radius_bl = sb.rad_l,
+            radius_tr = sb.rad_r, radius_br = sb.rad_r,
+            border_width_px = 1,
+            border_sides_mask = sides,
+            ..0,
+        }
+        if active then
+            b.fill_top_argb = pal.accent
+            b.fill_bottom_argb = pal.accent_bot
+            b.border_argb = pal.accent_bot
+            b.inner_highlight_argb = pal.card_hi
+        elseif hovered then
+            b.fill_top_argb = pal.hover_bg
+            b.fill_bottom_argb = pal.hover_bg
+            b.border_argb = pal.card_border
+            b.inner_highlight_argb = pal.card_hi
+        else
+            b.fill_top_argb = pal.seg_bg
+            b.fill_bottom_argb = pal.seg_bg
+            b.border_argb = pal.card_border
+            b.inner_highlight_argb = 0
+        end
+        surf.draw_bordered_box_ex(surf_dst, &b)
+    end
+
+    function prefs_seg_f(active: bool, hovered: bool, draw_left: bool): u32
+        local f: u32 = 0
+        if active then f |= 1 end
+        if hovered then f |= 2 end
+        if draw_left then f |= 4 end
+        return f
+    end
+
+    // Single layout pass for right scrollable pane (paint when surf_dst != 0, hit-test when surf_dst == 0).
+    // Guarantees paint & hit-test NEVER drift by even 1 pixel!
+    function prefs_run_pane(ps: *PrefsState, st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, pal: *const ui.ThemeSurfacePalette, hctx: *PrefsHitCtx)
+        local do_paint: bool = ((surf_dst as u64) ~= 0)
+        local hit_lx: i32 = hctx.lx
+        local hit_ly: i32 = hctx.ly
+        local sc: u32 = ps.scale_q16
+        local pane_x: i32 = PREFS_SIDE_W_PT
+        local pane_y: i32 = PREFS_HDR_H_PT
+        local pane_w: i32 = ps.log_w - PREFS_SIDE_W_PT
+        local pane_h: i32 = ps.log_h - PREFS_HDR_H_PT
+        local card_x_pt: i32 = pane_x + 20
+        local card_w_pt: i32 = pane_w - 48
+        if card_w_pt < 260 then card_w_pt = 260 end
+        local cur_y: i32 = pane_y + 16 - ps.scroll_y
+        local searching: bool = (ps.search_len > 0)
+        local any_shown: bool = false
+
+        local sep_h: i32 = math.scale_q16_min1(1, sc)
+        local rad8: i32 = math.scale_q16_min1(8, sc)
+        local rad6: i32 = math.scale_q16_min1(6, sc)
+        local rad5: i32 = math.scale_q16_min1(5, sc)
+        local ppem_sec: u32 = math.scale_q16_min1(10 * 64, sc) as u32
+        local ppem_title: u32 = math.scale_q16_min1(12 * 64, sc) as u32
+        local ppem_desc: u32 = math.scale_q16_min1(10 * 64, sc) as u32
+        local ppem_ctl: u32 = math.scale_q16_min1(11 * 64, sc) as u32
+        local active_ti: u32 = resolve_active_theme_idx(st)
+
+        if do_paint then
+            blit.set_clip(surf_dst, math.scale_q16(pane_x, sc), math.scale_q16(pane_y, sc), ps.native_w, ps.native_h)
+        end
+
+        // Walk categories 0..5 (only active_cat when not searching; all matching when searching)
+        local cat: u32 = 0
+        while cat < 6 do
+            if not searching and cat ~= (ps.active_cat as u32) then
+                cat += 1
+                continue
+            end
+            local cname_len: u32 = 0
+            local cname_ptr: *const u8 = prefs_cat_name(cat, &cname_len)
+
+            // 1. Visual 3-Column Theme Swatch Grid in Appearance (or when searching "theme" / theme name)
+            local show_themes: bool = false
+            local match_all_themes: bool = false
+            if cat == 0 and (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then
+                if not searching then
+                    show_themes = true
+                    match_all_themes = true
+                elseif prefs_match_one(ps, "Color Theme Swatch", 18) or prefs_match_one(ps, cname_ptr, cname_len) then
+                    show_themes = true
+                    match_all_themes = true
+                else
+                    local ti_c: u32 = 0
+                    while ti_c < st.theme_reg.count do
+                        local td_c: *const themes.ThemeDef = &st.theme_reg.items[ti_c]
+                        if prefs_match_one(ps, &td_c.name[0], td_c.name_len as u32) or prefs_match_one(ps, &td_c.id[0], td_c.id_len as u32) then
+                            show_themes = true
+                            break
+                        end
+                        ti_c += 1
+                    end
+                end
+            end
+
+            // 2. Collect matching settings for this category
+            local matched_ids: [16]u32
+            local matched_cnt: u32 = 0
+            local sm: PrefsSettingMeta
+            local sid: u32 = 0
+            while sid <= PS_SAVE_BUILD do
+                prefs_setting_info(sid, &sm)
+                if (sm.cat as u32) == cat then
+                    if prefs_match_one(ps, sm.title, sm.tlen) or prefs_match_one(ps, sm.desc, sm.dlen) or prefs_match_one(ps, cname_ptr, cname_len) then
+                        if matched_cnt < 16 then
+                            matched_ids[matched_cnt] = sid
+                            matched_cnt += 1
+                        end
+                    end
+                end
+                sid += 1
+            end
+
+            if matched_cnt == 0 and not show_themes then
+                cat += 1
+                continue
+            end
+            any_shown = true
+
+            // Section header label
+            if do_paint and cur_y + 22 > pane_y and cur_y < ps.log_h then
+                local ls_s: LabelSpec = {
+                    face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_sec,
+                    x = math.scale_q16(card_x_pt + 4, sc), y = math.scale_q16(cur_y, sc),
+                    w = math.scale_q16(card_w_pt, sc), h = math.scale_q16_min1(18, sc),
+                    fg = pal.fg_dim, align = 0,
+                }
+                draw_label(surf_dst, res, &ls_s, cname_ptr, cname_len as u64)
+            end
+            cur_y += 22
+
+            // Grouped 8pt card for this category's settings
+            if matched_cnt > 0 then
+                local card_h_pt: i32 = (matched_cnt as i32) * PREFS_ROW_H_PT
+                if do_paint and cur_y + card_h_pt > pane_y and cur_y < ps.log_h then
+                    local cbox: surf.RoundedBoxSpec = {
+                        x = math.scale_q16(card_x_pt, sc), y = math.scale_q16(cur_y, sc),
+                        width = math.scale_q16_min1(card_w_pt, sc), height = math.scale_q16_min1(card_h_pt, sc),
+                        radius_px = rad8, fill_top = pal.card_bg_top, fill_bottom = pal.card_bg_bot,
+                        border_color = pal.card_border, highlight_color = pal.card_hi, ..0,
+                    }
+                    surf.draw_bordered_box(surf_dst, &cbox)
+                end
+
+                local ri: u32 = 0
+                while ri < matched_cnt do
+                    local rsid: u32 = matched_ids[ri]
+                    local ry_pt: i32 = cur_y + ((ri as i32) * PREFS_ROW_H_PT)
+                    local rm: PrefsSettingMeta
+                    prefs_setting_info(rsid, &rm)
+                    local cur_val: u32 = prefs_setting_value(st, rsid)
+                    local rx_pt: i32 = card_x_pt + card_w_pt - 14
+
+                    // Compute control geometry in pt
+                    local ctl_w_pt: i32 = 34
+                    if rm.kind == 1 then ctl_w_pt = 124
+                    elseif rm.kind == 2 then ctl_w_pt = 136
+                    elseif rm.kind == 3 then ctl_w_pt = 174
+                    elseif rm.kind == 4 then ctl_w_pt = 184 end
+                    local ctl_x_pt: i32 = rx_pt - ctl_w_pt
+                    local ctl_y_pt: i32 = ry_pt + 13
+                    local ctl_h_pt: i32 = 26
+
+                    if not do_paint then
+                        if hit_ly >= pane_y and hit_ly >= ry_pt and hit_ly < ry_pt + PREFS_ROW_H_PT and hit_lx >= card_x_pt and hit_lx < card_x_pt + card_w_pt then
+                            if rm.kind == 0 then
+                                hctx.out_hit = pack_hit(PK_SET, rsid, 0)
+                            elseif rm.kind == 1 then
+                                if hit_lx >= ctl_x_pt and hit_lx < ctl_x_pt + 34 then hctx.out_hit = pack_hit(PK_SET, rsid, 0)
+                                elseif hit_lx >= ctl_x_pt + 34 and hit_lx < rx_pt - 34 then hctx.out_hit = pack_hit(PK_SET, rsid, 1)
+                                elseif hit_lx >= rx_pt - 34 and hit_lx < rx_pt then hctx.out_hit = pack_hit(PK_SET, rsid, 2) end
+                            else
+                                if hit_lx >= ctl_x_pt and hit_lx < rx_pt then
+                                    local seg_n: u32 = rm.cnt as u32
+                                    local sw_each: i32 = math.divide_unsigned_64(ctl_w_pt as u64, seg_n as u64) as i32
+                                    local sub_i: u32 = math.divide_unsigned_64((hit_lx - ctl_x_pt) as u64, sw_each as u64) as u32
+                                    if sub_i >= seg_n then sub_i = seg_n - 1 end
+                                    hctx.out_hit = pack_hit(PK_SET, rsid, sub_i)
+                                end
+                            end
+                        end
+                    elseif ry_pt + PREFS_ROW_H_PT > pane_y and ry_pt < ps.log_h then
+                        if ri > 0 then
+                            fill_linear_rect(surf_dst, math.scale_q16(card_x_pt + 14, sc), math.scale_q16(ry_pt, sc), math.scale_q16_min1(card_w_pt - 28, sc), sep_h, pal.divider)
+                        end
+                        if rm.kind == 0 and ps.hover_hit == pack_hit(PK_SET, rsid, 0) then
+                            fill_linear_rect(surf_dst, math.scale_q16(card_x_pt + 2, sc), math.scale_q16(ry_pt + 1, sc), math.scale_q16_min1(card_w_pt - 4, sc), math.scale_q16_min1(PREFS_ROW_H_PT - 2, sc), pal.hover_bg)
+                        end
+                        local txt_w: i32 = math.scale_q16_min1((ctl_x_pt - card_x_pt) - 22, sc)
+                        if txt_w < 40 then txt_w = 40 end
+                        local ls_t: LabelSpec = {
+                            face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_title,
+                            x = math.scale_q16(card_x_pt + 14, sc), y = math.scale_q16(ry_pt + 8, sc),
+                            w = txt_w, h = math.scale_q16_min1(18, sc), fg = pal.fg_primary, align = 0,
+                        }
+                        draw_label(surf_dst, res, &ls_t, rm.title, rm.tlen as u64)
+                        ls_t.face = font.FACE_SANS_REGULAR as u32
+                        ls_t.ppem_q6 = ppem_desc
+                        ls_t.y = math.scale_q16(ry_pt + 27, sc)
+                        ls_t.h = math.scale_q16_min1(16, sc)
+                        ls_t.fg = pal.fg_secondary
+                        draw_label(surf_dst, res, &ls_t, rm.desc, rm.dlen as u64)
+
+                        local cx_px: i32 = math.scale_q16(ctl_x_pt, sc)
+                        local cy_px: i32 = math.scale_q16(ctl_y_pt, sc)
+                        local cw_px: i32 = math.scale_q16_min1(ctl_w_pt, sc)
+                        local ch_px: i32 = math.scale_q16_min1(ctl_h_pt, sc)
+                        local sbx: PrefsSegBox
+                        sbx.y = cy_px; sbx.h = ch_px
+                        if rm.kind == 0 then
+                            prefs_paint_themed_switch(surf_dst, pal, cx_px, math.scale_q16(ry_pt + 17, sc), sc, cur_val ~= 0)
+                        elseif rm.kind == 1 then
+                            local bw_px: i32 = math.scale_q16_min1(34, sc)
+                            local mw_px: i32 = cw_px - (bw_px * 2)
+                            sbx.x = cx_px; sbx.w = bw_px; sbx.rad_l = rad5; sbx.rad_r = 0
+                            sbx.flags = prefs_seg_f(false, ps.hover_hit == pack_hit(PK_SET, rsid, 0), true)
+                            prefs_paint_seg_themed(surf_dst, pal, &sbx)
+                            sbx.x = cx_px + bw_px; sbx.w = mw_px; sbx.rad_l = 0; sbx.rad_r = 0
+                            sbx.flags = prefs_seg_f(false, ps.hover_hit == pack_hit(PK_SET, rsid, 1), false)
+                            prefs_paint_seg_themed(surf_dst, pal, &sbx)
+                            sbx.x = cx_px + bw_px + mw_px; sbx.w = bw_px; sbx.rad_l = 0; sbx.rad_r = rad5
+                            sbx.flags = prefs_seg_f(false, ps.hover_hit == pack_hit(PK_SET, rsid, 2), false)
+                            prefs_paint_seg_themed(surf_dst, pal, &sbx)
+                            local fbuf: [12]u8
+                            local fp: u32 = append_u32(&fbuf[0], 0, 11, st.mono_pt as u32)
+                            fp = append_str(&fbuf[0], fp, 11, " pt", 3)
+                            local ls_c: LabelSpec = { face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_ctl, x = cx_px, y = cy_px, w = bw_px, h = ch_px, fg = pal.fg_primary, align = 1 }
+                            draw_label(surf_dst, res, &ls_c, "-", 1)
+                            ls_c.x = cx_px + bw_px; ls_c.w = mw_px
+                            draw_label(surf_dst, res, &ls_c, &fbuf[0], fp as u64)
+                            ls_c.x = cx_px + bw_px + mw_px; ls_c.w = bw_px
+                            draw_label(surf_dst, res, &ls_c, "+", 1)
+                        else
+                            local seg_n: u32 = rm.cnt as u32
+                            local sw_px: i32 = math.divide_unsigned_64(cw_px as u64, seg_n as u64) as i32
+                            local si: u32 = 0
+                            while si < seg_n do
+                                local sx_i: i32 = cx_px + ((si as i32) * sw_px)
+                                local sw_i: i32 = sw_px
+                                if si + 1 == seg_n then sw_i = (cx_px + cw_px) - sx_i end
+                                local rl: i32 = 0
+                                local rr: i32 = 0
+                                if si == 0 then rl = rad5 end
+                                if si + 1 == seg_n then rr = rad5 end
+                                local is_act: bool = (cur_val == si)
+                                local is_hov: bool = (ps.hover_hit == pack_hit(PK_SET, rsid, si))
+                                sbx.x = sx_i; sbx.w = sw_i; sbx.rad_l = rl; sbx.rad_r = rr
+                                sbx.flags = prefs_seg_f(is_act, is_hov, si == 0)
+                                prefs_paint_seg_themed(surf_dst, pal, &sbx)
+                                local slen: u32 = 0
+                                local sptr: *const u8 = prefs_seg_label(rsid, si, &slen)
+                                local ls_sg: LabelSpec = { face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_ctl, x = sx_i, y = cy_px, w = sw_i, h = ch_px, fg = pal.fg_primary, align = 1 }
+                                if is_act then ls_sg.fg = pal.accent_ink end
+                                draw_label(surf_dst, res, &ls_sg, sptr, slen as u64)
+                                si += 1
+                            end
+                        end
+                    end
+                    ri += 1
+                end
+                cur_y += card_h_pt + 18
+            end
+
+            // Visual 3-Column Theme Swatch Grid (all 18 loaded themes!)
+            if show_themes then
+                if do_paint and cur_y + 20 > pane_y and cur_y < ps.log_h then
+                    local ls_tg: LabelSpec = {
+                        face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_sec,
+                        x = math.scale_q16(card_x_pt + 4, sc), y = math.scale_q16(cur_y, sc),
+                        w = math.scale_q16(card_w_pt, sc), h = math.scale_q16_min1(18, sc),
+                        fg = pal.fg_dim, align = 0,
+                    }
+                    draw_label(surf_dst, res, &ls_tg, "COLOR THEMES", 12)
+                end
+                cur_y += 22
+
+                local gap_pt: i32 = 10
+                local tile_w_pt: i32 = math.divide_unsigned_64((card_w_pt - (gap_pt * 2)) as u64, 3) as i32
+                local tile_h_pt: i32 = 76
+                local col_i: i32 = 0
+                local ti: u32 = 0
+                while ti < st.theme_reg.count do
+                    local td: *const themes.ThemeDef = &st.theme_reg.items[ti]
+                    if match_all_themes or prefs_match_one(ps, &td.name[0], td.name_len as u32) or prefs_match_one(ps, &td.id[0], td.id_len as u32) then
+                        local tx_pt: i32 = card_x_pt + (col_i * (tile_w_pt + gap_pt))
+                        local ty_pt: i32 = cur_y
+                        if not do_paint then
+                            if hit_ly >= pane_y and hit_lx >= tx_pt and hit_lx < tx_pt + tile_w_pt and hit_ly >= ty_pt and hit_ly < ty_pt + tile_h_pt then
+                                hctx.out_hit = pack_hit(PK_THEME, ti, 0)
+                            end
+                        elseif ty_pt + tile_h_pt > pane_y and ty_pt < ps.log_h then
+                            local tci: themes.ThemeColors
+                            themes.resolve_colors(st.theme_reg, ti, 1, pal.accent, pal.accent, &tci)
+                            local tx_px: i32 = math.scale_q16(tx_pt, sc)
+                            local ty_px: i32 = math.scale_q16(ty_pt, sc)
+                            local tw_px: i32 = math.scale_q16_min1(tile_w_pt, sc)
+                            local th_px: i32 = math.scale_q16_min1(tile_h_pt, sc)
+                            local is_sel: bool = (ti == active_ti and st.follow_system_style == 0)
+                            local is_hov: bool = (ps.hover_hit == pack_hit(PK_THEME, ti, 0))
+
+                            local sbox: surf.RoundedBoxSpec = {
+                                x = tx_px, y = ty_px, width = tw_px, height = th_px, radius_px = rad6,
+                                fill_top = tci.canvas_bg, fill_bottom = tci.canvas_bg,
+                                border_color = pal.card_border, highlight_color = 0, ..0,
+                            }
+                            if is_hov and not is_sel then sbox.border_color = pal.accent end
+                            surf.draw_bordered_box(surf_dst, &sbox)
+
+                            local mh_px: i32 = math.scale_q16_min1(12, sc)
+                            local ms_px: i32 = math.divide_unsigned_64((tw_px as u64) * 22, 100) as i32
+                            local foot_px: i32 = math.scale_q16_min1(22, sc)
+                            local ed_h_px: i32 = th_px - mh_px - foot_px - (sep_h * 2)
+                            if ed_h_px > 6 then
+                                blit.fill_rect(surf_dst, tx_px + sep_h, ty_px + sep_h, tw_px - (sep_h * 2), mh_px, tci.hb_top)
+                                local md: i32 = math.scale_q16_min1(3, sc)
+                                local mdy: i32 = ty_px + sep_h + ((mh_px - md) >> 1)
+                                blit.fill_rect(surf_dst, tx_px + math.scale_q16(5, sc), mdy, md, md, 0xFFFF5F57)
+                                blit.fill_rect(surf_dst, tx_px + math.scale_q16(10, sc), mdy, md, md, 0xFFFEBC2E)
+                                blit.fill_rect(surf_dst, tx_px + math.scale_q16(15, sc), mdy, md, md, 0xFF28C840)
+                                blit.fill_rect(surf_dst, tx_px + sep_h, ty_px + sep_h + mh_px, ms_px, ed_h_px, tci.side_bg)
+                                local bar_x: i32 = tx_px + sep_h + ms_px + math.scale_q16(8, sc)
+                                local bar_h: i32 = math.scale_q16_min1(3, sc)
+                                local bar_y0: i32 = ty_px + sep_h + mh_px + math.scale_q16(7, sc)
+                                local bar_gap: i32 = math.scale_q16_min1(8, sc)
+                                local bw_max: i32 = (tx_px + tw_px) - bar_x - math.scale_q16(8, sc)
+                                if bw_max > 16 then
+                                    blit.fill_rect(surf_dst, bar_x, bar_y0, (bw_max * 5) >> 3, bar_h, tci.tok_keyword)
+                                    blit.fill_rect(surf_dst, bar_x + math.scale_q16(8, sc), bar_y0 + bar_gap, (bw_max * 6) >> 3, bar_h, tci.tok_string)
+                                    blit.fill_rect(surf_dst, bar_x + math.scale_q16(4, sc), bar_y0 + (bar_gap * 2), (bw_max * 4) >> 3, bar_h, tci.tok_ident)
+                                end
+                            end
+                            local fy_px: i32 = ty_px + th_px - foot_px
+                            blit.fill_rect(surf_dst, tx_px + sep_h, fy_px, tw_px - (sep_h * 2), sep_h, pal.divider)
+                            blit.fill_rect(surf_dst, tx_px + sep_h, fy_px + sep_h, tw_px - (sep_h * 2), foot_px - (sep_h * 2), pal.card_bg_top)
+                            local ls_tn: LabelSpec = {
+                                face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_desc,
+                                x = tx_px + math.scale_q16(8, sc), y = fy_px,
+                                w = tw_px - math.scale_q16(16, sc), h = foot_px,
+                                fg = pal.fg_primary, align = 0,
+                            }
+                            if is_sel then ls_tn.fg = pal.accent_text end
+                            draw_label(surf_dst, res, &ls_tn, &td.name[0], td.name_len as u64)
+
+                            if is_sel then
+                                local ring_w: i32 = math.scale_q16_min1(2, sc)
+                                local rbox: surf.CornerBoxSpec = {
+                                    x = tx_px, y = ty_px, width = tw_px, height = th_px,
+                                    radius_tl = rad6, radius_tr = rad6, radius_bl = rad6, radius_br = rad6,
+                                    border_width_px = ring_w as u32, border_sides_mask = surf.BORDER_SIDE_ALL as u32,
+                                    fill_top_argb = 0, fill_bottom_argb = 0, border_argb = pal.accent, ..0,
+                                }
+                                surf.draw_bordered_box_ex(surf_dst, &rbox)
+                            end
+                        end
+                        col_i += 1
+                        if col_i >= 3 then
+                            col_i = 0
+                            cur_y += tile_h_pt + gap_pt
+                        end
+                    end
+                    ti += 1
+                end
+                if col_i > 0 then
+                    cur_y += tile_h_pt + gap_pt
+                end
+                cur_y += 10
+            end
+
+            cat += 1
+        end
+
+        if not any_shown and do_paint then
+            local ls_em: LabelSpec = {
+                face = font.FACE_SANS_REGULAR as u32, ppem_q6 = ppem_title,
+                x = math.scale_q16(card_x_pt, sc), y = math.scale_q16(pane_y + 60, sc),
+                w = math.scale_q16_min1(card_w_pt, sc), h = math.scale_q16_min1(24, sc),
+                fg = pal.fg_dim, align = 1,
+            }
+            draw_label(surf_dst, res, &ls_em, "No matching settings", 20)
+        end
+
+        ps.content_h = (cur_y + ps.scroll_y) - pane_y + 16
+        if ps.content_h < pane_h then ps.content_h = pane_h end
+
+        local max_s: i32 = ps.content_h - pane_h
+        if max_s > 0 then
+            local track_y: i32 = pane_y + 6
+            local track_h: i32 = pane_h - 12
+            if track_h > 24 then
+                local thumb_h: i32 = math.divide_unsigned_64((track_h as u64) * (pane_h as u64), ps.content_h as u64) as i32
+                if thumb_h < 28 then thumb_h = 28 end
+                if thumb_h > track_h then thumb_h = track_h end
+                local thumb_y: i32 = track_y + (math.divide_unsigned_64(((track_h - thumb_h) as u64) * (ps.scroll_y as u64), max_s as u64) as i32)
+                if not do_paint then
+                    if hit_lx >= ps.log_w - 14 and hit_lx < ps.log_w and hit_ly >= pane_y and hit_ly < ps.log_h then
+                        hctx.out_hit = pack_hit(PK_SCROLLBAR, 0, 0)
+                    end
+                else
+                    local sb_col: u32 = color.scale_alpha(pal.fg_dim, 90)
+                    if ps.sb_drag ~= 0 or ps.hover_hit == pack_hit(PK_SCROLLBAR, 0, 0) then
+                        sb_col = color.scale_alpha(pal.fg_dim, 165)
+                    end
+                    local sbb: surf.RoundedBoxSpec = {
+                        x = math.scale_q16(ps.log_w - 9, sc), y = math.scale_q16(thumb_y, sc),
+                        width = math.scale_q16_min1(5, sc), height = math.scale_q16_min1(thumb_h, sc),
+                        radius_px = math.scale_q16_min1(3, sc),
+                        fill_top = sb_col, fill_bottom = sb_col, ..0,
+                    }
+                    surf.draw_rounded_box(surf_dst, &sbb)
+                end
+            end
+        end
+
+        if do_paint then
+            blit.set_clip(surf_dst, 0, 0, ps.native_w, ps.native_h)
+        end
+    end
+
+    function prefs_hit_test(ps: *PrefsState, st: *const State, lx: i32, ly: i32): u32
+        // 1. HeaderBar (44pt): Traffic lights + Reset Defaults pill
+        if ly >= 0 and ly < PREFS_HDR_H_PT then
+            local slot: i32 = 0
+            while slot < 3 do
+                local dx: i32 = prefs_traffic_x_pt(ps, st, slot)
+                if lx >= dx - 3 and lx < dx + 15 and ly >= 12 and ly < 32 then
+                    return pack_hit(PK_HDR, prefs_traffic_slot_id(st.win_ctrl_order, slot), 0)
+                end
+                slot += 1
+            end
+            local rx: i32 = prefs_reset_btn_x_pt(ps, st)
+            if lx >= rx and lx < rx + 104 and ly >= 9 and ly < 35 then
+                return pack_hit(PK_HDR, 4, 0)
+            end
+            return PK_NONE
+        end
+
+        // 2. Left 192pt Sidebar: Search input + 6 Category pills
+        if lx >= 0 and lx < PREFS_SIDE_W_PT then
+            if lx >= 12 and lx < 180 and ly >= PREFS_HDR_H_PT + 12 and ly < PREFS_HDR_H_PT + 40 then
+                if ps.search_len > 0 and lx >= 158 then
+                    return pack_hit(PK_SEARCH, 1, 0)
+                end
+                return pack_hit(PK_SEARCH, 0, 0)
+            end
+            local cy0: i32 = PREFS_HDR_H_PT + 52
+            if lx >= 10 and lx < 182 and ly >= cy0 then
+                local ci: i32 = math.divide_unsigned_64((ly - cy0) as u64, 34) as i32
+                if ci >= 0 and ci < 6 and ((ly - cy0) - (ci * 34)) < 30 then
+                    return pack_hit(PK_CAT, ci as u32, 0)
+                end
+            end
+            return PK_NONE
+        end
+
+        // 3. Right scrollable pane (single layout pass!)
+        local hctx: PrefsHitCtx = { lx = lx, ly = ly, out_hit = PK_NONE }
+        local dummy_pal: ui.ThemeSurfacePalette
+        prefs_run_pane(ps, st, 0 as *blit.BlitSurface, 0 as *const RenderResources, &dummy_pal, &hctx)
+        return hctx.out_hit
+    end
+
     export function prefs_on_pointer(ps: *PrefsState, st: *State, ev: *const proto.PointerEvent, out: *Outcome)
         out.action = ACTION_NONE
         out.aux = 0
@@ -11112,8 +12648,8 @@ region text
         local kind: u32 = ev.kind
 
         if kind == (proto.POINTER_LEAVE as u32) then
-            if ps.hover_id ~= PREFS_ID_NONE or ps.cluster_hover ~= 0 then
-                ps.hover_id = PREFS_ID_NONE
+            if ps.hover_hit ~= PK_NONE or ps.cluster_hover ~= 0 then
+                ps.hover_hit = PK_NONE
                 ps.cluster_hover = 0
                 ps.dirty = 1
             end
@@ -11121,27 +12657,61 @@ region text
             return
         end
 
-        local hit: u8 = prefs_hit_test(ps, st, lx, ly)
+        if kind == (proto.POINTER_SCROLL as u32) then
+            if ev.scroll_y ~= 0 and lx >= PREFS_SIDE_W_PT and ly >= PREFS_HDR_H_PT then
+                local old_s: i32 = ps.scroll_y
+                if ev.scroll_y > 0 then ps.scroll_y += 36 else ps.scroll_y -= 36 end
+                prefs_clamp_scroll(ps)
+                if ps.scroll_y ~= old_s then ps.dirty = 1 end
+            end
+            return
+        end
+
+        local edges: u32 = detect_resize_edge_rect(ps.log_w, ps.log_h, ps.maximized, lx, ly)
+        local hit: u32 = prefs_hit_test(ps, st, lx, ly)
         local cl_x0: i32 = prefs_traffic_x_pt(ps, st, 0) - 4
         local cl_x1: i32 = prefs_traffic_x_pt(ps, st, 2) + 16
         local cl_hov: u8 = 0
         if ly >= 10 and ly < 34 and lx >= cl_x0 and lx < cl_x1 then cl_hov = 1 end
 
         if kind == (proto.POINTER_MOVE as u32) or kind == (proto.POINTER_ENTER as u32) then
-            if ps.hover_id ~= hit or ps.cluster_hover ~= cl_hov then
-                ps.hover_id = hit
+            if ps.sb_drag ~= 0 then
+                local pane_h: i32 = ps.log_h - PREFS_HDR_H_PT
+                local max_s: i32 = ps.content_h - pane_h
+                local track_h: i32 = pane_h - 12
+                if max_s > 0 and track_h > 24 then
+                    local thumb_h: i32 = math.divide_unsigned_64((track_h as u64) * (pane_h as u64), ps.content_h as u64) as i32
+                    if thumb_h < 28 then thumb_h = 28 end
+                    local avail: i32 = track_h - thumb_h
+                    if avail > 0 then
+                        local ty: i32 = ly - (PREFS_HDR_H_PT + 6) - ps.sb_drag_off
+                        if ty < 0 then ty = 0 end
+                        if ty > avail then ty = avail end
+                        ps.scroll_y = math.divide_unsigned_64((ty as u64) * (max_s as u64), avail as u64) as i32
+                        prefs_clamp_scroll(ps)
+                        ps.dirty = 1
+                    end
+                end
+                return
+            end
+            if ps.hover_hit ~= hit or ps.cluster_hover ~= cl_hov then
+                ps.hover_hit = hit
                 ps.cluster_hover = cl_hov
                 ps.dirty = 1
             end
-            if ps.press_id ~= PREFS_ID_NONE then
+            if ps.press_hit ~= PK_NONE then
                 local ins: u8 = 0
-                if hit == ps.press_id then ins = 1 end
+                if hit == ps.press_hit then ins = 1 end
                 if ps.press_inside ~= ins then
                     ps.press_inside = ins
                     ps.dirty = 1
                 end
             end
-            if hit ~= PREFS_ID_NONE and hit ~= PREFS_ID_MAX then
+            if edges ~= 0 then
+                ps.desired_cursor = resize_cursor_for_edges(edges)
+            elseif hit == pack_hit(PK_SEARCH, 0, 0) then
+                ps.desired_cursor = proto.CURSOR_TEXT as u32
+            elseif hit ~= PK_NONE then
                 ps.desired_cursor = proto.CURSOR_POINTER as u32
             else
                 ps.desired_cursor = proto.CURSOR_DEFAULT as u32
@@ -11150,106 +12720,107 @@ region text
         end
 
         if kind == (proto.POINTER_DOWN as u32) and ev.button == 1 then
-            if ly < PREFS_HDR_PT and hit == PREFS_ID_NONE then
+            if edges ~= 0 then
+                out.action = ACTION_BEGIN_RESIZE
+                out.aux = edges
+                return
+            end
+            if hit == pack_hit(PK_SEARCH, 0, 0) then
+                ps.search_focused = 1
+                ps.dirty = 1
+                return
+            end
+            if ps.search_focused ~= 0 and hit ~= pack_hit(PK_SEARCH, 1, 0) then
+                ps.search_focused = 0
+                ps.dirty = 1
+            end
+            if hit == pack_hit(PK_SCROLLBAR, 0, 0) then
+                local pane_h: i32 = ps.log_h - PREFS_HDR_H_PT
+                local max_s: i32 = ps.content_h - pane_h
+                local track_h: i32 = pane_h - 12
+                if max_s > 0 and track_h > 24 then
+                    local thumb_h: i32 = math.divide_unsigned_64((track_h as u64) * (pane_h as u64), ps.content_h as u64) as i32
+                    if thumb_h < 28 then thumb_h = 28 end
+                    local thumb_y: i32 = PREFS_HDR_H_PT + 6 + (math.divide_unsigned_64(((track_h - thumb_h) as u64) * (ps.scroll_y as u64), max_s as u64) as i32)
+                    if ly >= thumb_y and ly < thumb_y + thumb_h then
+                        ps.sb_drag_off = ly - thumb_y
+                    else
+                        ps.sb_drag_off = thumb_h >> 1
+                        local avail: i32 = track_h - thumb_h
+                        if avail > 0 then
+                            local ty: i32 = ly - (PREFS_HDR_H_PT + 6) - ps.sb_drag_off
+                            if ty < 0 then ty = 0 end
+                            if ty > avail then ty = avail end
+                            ps.scroll_y = math.divide_unsigned_64((ty as u64) * (max_s as u64), avail as u64) as i32
+                            prefs_clamp_scroll(ps)
+                        end
+                    end
+                    ps.sb_drag = 1
+                    ps.dirty = 1
+                end
+                return
+            end
+            if ly < PREFS_HDR_H_PT and hit == PK_NONE then
                 out.action = ACTION_BEGIN_MOVE
                 return
             end
-            ps.press_id = hit
-            if hit ~= PREFS_ID_NONE then ps.press_inside = 1 else ps.press_inside = 0 end
+            ps.press_hit = hit
+            if hit ~= PK_NONE then ps.press_inside = 1 else ps.press_inside = 0 end
             ps.dirty = 1
             return
         end
 
         if kind == (proto.POINTER_UP as u32) and ev.button == 1 then
-            local pid: u8 = ps.press_id
-            ps.press_id = PREFS_ID_NONE
+            ps.sb_drag = 0
+            local pid: u32 = ps.press_hit
+            ps.press_hit = PK_NONE
             ps.press_inside = 0
             ps.dirty = 1
-            if pid == PREFS_ID_NONE or pid ~= hit then return end
+            if pid == PK_NONE or pid ~= hit then return end
 
-            if pid == PREFS_ID_CLOSE then
-                out.action = ACTION_CLOSE
-                return
-            elseif pid == PREFS_ID_MIN then
-                out.action = ACTION_MINIMIZE
-                return
-            elseif pid == PREFS_ID_FOLLOW then
-                if st.follow_system_style ~= 0 then st.follow_system_style = 0 else st.follow_system_style = 1 end
-                st.dirty_full = 1
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_TH_PREV or pid == PREFS_ID_TH_NEXT then
-                if (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then
-                    local cur: u32 = resolve_active_theme_idx(st)
-                    local cnt: u32 = st.theme_reg.count
-                    if pid == PREFS_ID_TH_PREV then
-                        if cur == 0 then cur = cnt - 1 else cur = cur - 1 end
-                    else
-                        cur = cur + 1
-                        if cur >= cnt then cur = 0 end
-                    end
-                    st.follow_system_style = 0
-                    st.active_theme_idx = cur as u8
+            local pk: u32 = pid >> 16
+            local pi: u32 = (pid >> 8) & 0xFF
+            local psub: u32 = pid & 0xFF
+
+            if pk == PK_HDR then
+                if pi == 1 then out.action = ACTION_CLOSE
+                elseif pi == 2 then out.action = ACTION_MINIMIZE
+                elseif pi == 3 then out.action = ACTION_TOGGLE_MAX
+                elseif pi == 4 then
+                    reset_settings_to_defaults(st)
+                    sync_status_h_px(st)
+                    prefs_apply_indent_to_tabs(st)
+                    recompute_visible_lines(st)
                     st.dirty_full = 1
                     ps.dirty = 1
                     out.action = ACTION_SAVE_PREFS
                 end
                 return
-            elseif pid == PREFS_ID_FS_MINUS then
-                apply_zoom(st, -1, false)
+            elseif pk == PK_SEARCH and pi == 1 then
+                ps.search_len = 0
+                ps.search_buf[0] = 0
+                ps.scroll_y = 0
                 ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
                 return
-            elseif pid == PREFS_ID_FS_RESET then
-                apply_zoom(st, 0, true)
+            elseif pk == PK_CAT then
+                ps.active_cat = pi as u8
+                ps.search_len = 0
+                ps.search_buf[0] = 0
+                ps.search_focused = 0
+                ps.scroll_y = 0
                 ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
                 return
-            elseif pid == PREFS_ID_FS_PLUS then
-                apply_zoom(st, 1, false)
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
+            elseif pk == PK_THEME then
+                if (st.theme_reg as u64) ~= 0 and pi < st.theme_reg.count then
+                    st.follow_system_style = 0
+                    st.active_theme_idx = pi as u8
+                    st.dirty_full = 1
+                    ps.dirty = 1
+                    out.action = ACTION_SAVE_PREFS
+                end
                 return
-            elseif pid == PREFS_ID_MARGIN80 then
-                if st.show_margin_80 ~= 0 then st.show_margin_80 = 0 else st.show_margin_80 = 1 end
-                st.dirty_full = 1
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_SMARTCUT then
-                if st.smart_cut_copy ~= 0 then st.smart_cut_copy = 0 else st.smart_cut_copy = 1 end
-                st.dirty_full = 1
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_SPACES then
-                st.default_indent_spaces = 1
-                prefs_apply_indent_to_tabs(st)
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_TABS then
-                st.default_indent_spaces = 0
-                prefs_apply_indent_to_tabs(st)
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_TW2 then
-                st.default_indent_width = 2
-                prefs_apply_indent_to_tabs(st)
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_TW4 then
-                st.default_indent_width = 4
-                prefs_apply_indent_to_tabs(st)
-                ps.dirty = 1
-                out.action = ACTION_SAVE_PREFS
-                return
-            elseif pid == PREFS_ID_TW8 then
-                st.default_indent_width = 8
-                prefs_apply_indent_to_tabs(st)
+            elseif pk == PK_SET then
+                prefs_apply_setting(st, pi, psub)
                 ps.dirty = 1
                 out.action = ACTION_SAVE_PREFS
                 return
@@ -11263,121 +12834,95 @@ region text
         if (ev.key_flags & ((devt.KEY_DOWN as u32) | (devt.KEY_REPEAT as u32))) == 0 then return end
         local hid: u32 = ev.hid_code
         local has_ctrl: bool = (ev.modifiers & (devt.MOD_CTRL as u32)) ~= 0
-        if hid == HID_ESC or (has_ctrl and hid == HID_KEY_W) then
+        if has_ctrl and hid == HID_KEY_F then
+            ps.search_focused = 1
+            ps.dirty = 1
+            return
+        end
+        if hid == HID_ESC then
+            if ps.search_len > 0 or ps.search_focused ~= 0 then
+                ps.search_len = 0
+                ps.search_buf[0] = 0
+                ps.search_focused = 0
+                ps.scroll_y = 0
+                ps.dirty = 1
+                return
+            end
+            out.action = ACTION_CLOSE
+            return
+        end
+        if has_ctrl and hid == HID_KEY_W then
             out.action = ACTION_CLOSE
             return
         end
         if has_ctrl and hid == HID_KEY_Q then
             out.action = ACTION_CLOSE
-            out.aux = 1 // aux=1 => Quit entire app
+            out.aux = 1
             return
         end
-    end
-
-    function prefs_paint_seg_btn(surf_dst: *blit.BlitSurface, seg: *const PrefsSegSpec)
-        local dark: bool = (seg.flags & 1) ~= 0
-        local active: bool = (seg.flags & 2) ~= 0
-        local hovered: bool = (seg.flags & 4) ~= 0
-        local draw_left_bdr: bool = (seg.flags & 8) ~= 0
-        local bevel_mask: u32 = (math.scale_q16_min1(1, seg.sc) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
-        local sides: u32 = (surf.BORDER_SIDE_TOP | surf.BORDER_SIDE_RIGHT | surf.BORDER_SIDE_BOTTOM) as u32
-        if draw_left_bdr then sides = surf.BORDER_SIDE_ALL as u32 end
-        local b: surf.CornerBoxSpec = {
-            x = seg.x, y = seg.y, width = seg.w, height = seg.h,
-            radius_tl = seg.rad_l, radius_bl = seg.rad_l,
-            radius_tr = seg.rad_r, radius_br = seg.rad_r,
-            border_width_px = 1,
-            border_sides_mask = sides | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask,
-            ..0,
-        }
-        if active then
-            b.fill_top_argb = seg.a500
-            b.fill_bottom_argb = seg.a700
-            b.border_argb = seg.a700
-            if dark then b.inner_highlight_argb = 0x20FFFFFF else b.inner_highlight_argb = 0x40FFFFFF end
-        elseif not dark then
-            if hovered then
-                b.fill_top_argb = 0xFFF3F4F7; b.fill_bottom_argb = 0xFFE1E4EA; b.border_argb = 0x8E000000
-            else
-                b.fill_top_argb = 0xFFFFFFFF; b.fill_bottom_argb = 0xFFECEDF1; b.border_argb = 0x60000000
+        if ps.search_focused ~= 0 then
+            if hid == HID_BACKSPACE then
+                if ps.search_len > 0 then
+                    ps.search_len -= 1
+                    ps.search_buf[ps.search_len as u32] = 0
+                    ps.scroll_y = 0
+                    ps.dirty = 1
+                end
+                return
+            elseif ev.utf32 >= 0x20 and ev.utf32 < 0x7F and not has_ctrl then
+                if ps.search_len < 46 then
+                    ps.search_buf[ps.search_len as u32] = ev.utf32 as u8
+                    ps.search_len += 1
+                    ps.search_buf[ps.search_len as u32] = 0
+                    ps.scroll_y = 0
+                    ps.dirty = 1
+                end
+                return
             end
-            b.inner_highlight_argb = 0xCCFFFFFF
-        else
-            if hovered then
-                b.fill_top_argb = 0xFF525256; b.fill_bottom_argb = 0xFF454549; b.border_argb = 0xA8000000
-            else
-                b.fill_top_argb = 0xFF444448; b.fill_bottom_argb = 0xFF3A3A3E; b.border_argb = 0x80000000
-            end
-            b.inner_highlight_argb = 0x16B0B0B0
         end
-        surf.draw_bordered_box_ex(surf_dst, &b)
-    end
-
-    function prefs_seg_flags(dark: bool, active: bool, hovered: bool, draw_left: bool): u32
-        local f: u32 = 0
-        if dark then f |= 1 end
-        if active then f |= 2 end
-        if hovered then f |= 4 end
-        if draw_left then f |= 8 end
-        return f
     end
 
     export function prefs_render_frame(ps: *PrefsState, st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources)
         local sc: u32 = ps.scale_q16
         local nw: i32 = ps.native_w
         local nh: i32 = ps.native_h
-        local hh: i32 = math.scale_q16_min1(PREFS_HDR_PT, sc)
-        local tc: themes.ThemeColors
-        resolve_theme(st, &tc)
-        local dark: bool = (tc.dark ~= 0)
-        local a500: u32 = resolve_accent(st, color.SHADE_500 as u32)
-        local a700: u32 = resolve_accent(st, color.SHADE_700 as u32)
-        local a_ink: u32 = color.contrast_ink(a500)
+        local hh: i32 = math.scale_q16_min1(PREFS_HDR_H_PT, sc)
+        local side_w: i32 = math.scale_q16_min1(PREFS_SIDE_W_PT, sc)
         local sep_h: i32 = math.scale_q16_min1(1, sc)
-        local rad8: i32 = math.scale_q16_min1(8, sc)
-        local rad5: i32 = math.scale_q16_min1(5, sc)
+        local rad6: i32 = math.scale_q16_min1(6, sc)
 
-        // 1. Subtle macOS-style Window Body Gradient
-        local bg_top: u32 = 0xFFF5F5F7
-        local bg_bot: u32 = 0xFFECECF0
-        local card_top: u32 = 0xFFFFFFFF
-        local card_bot: u32 = 0xFFFAFAFC
-        local card_bdr: u32 = 0x26000000
-        local card_hi: u32 = 0xCCFFFFFF
-        local div_col: u32 = 0x1A000000
-        local fg_main: u32 = 0xFF1D1D1F
-        local fg_dim: u32 = 0xFF6E6E73
-        if dark then
-            bg_top = 0xFF252529
-            bg_bot = 0xFF1E1E22
-            card_top = 0xFF323237
-            card_bot = 0xFF2C2C30
-            card_bdr = 0x40000000
-            card_hi = 0x16FFFFFF
-            div_col = 0x1EFFFFFF
-            fg_main = 0xFFF2F2F7
-            fg_dim = 0xFF98989F
+        // Resolve active theme with ps.focused for genuine HeaderBar backdrop focus!
+        local tc: themes.ThemeColors
+        if (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then
+            local a500_t: u32 = resolve_accent(st, color.SHADE_500 as u32)
+            local a300_t: u32 = resolve_accent(st, color.SHADE_300 as u32)
+            themes.resolve_colors(st.theme_reg, resolve_active_theme_idx(st), ps.focused, a500_t, a300_t, &tc)
+        else
+            resolve_theme(st, &tc)
         end
+        local pal: ui.ThemeSurfacePalette
+        ui.derive_theme_palette(tc.canvas_bg, tc.canvas_fg, st.accent, &pal)
+        local dark: bool = (pal.is_light == 0)
+
+        // 1. Theme-following Window Body Gradient (right pane) + Sidebar surface
         local body_box: surf.RoundedBoxSpec = {
-            x = 0, y = hh, width = nw, height = nh - hh,
-            fill_top = bg_top, fill_bottom = bg_bot,
-            ..0,
+            x = side_w, y = hh, width = nw - side_w, height = nh - hh,
+            fill_top = pal.win_bg_top, fill_bottom = pal.win_bg_bot, ..0,
         }
         surf.draw_rounded_box(surf_dst, &body_box)
+        blit.fill_rect(surf_dst, 0, hh, side_w - sep_h, nh - hh, pal.side_bg)
+        blit.fill_rect(surf_dst, side_w - sep_h, hh, sep_h, nh - hh, pal.side_sep)
 
-        // 2. 44pt CSD HeaderBar with subtle gradient + traffic lights + truly centered title
+        // 2. 44pt CSD HeaderBar with traffic lights (Close + Min + Max ALL active!), centered title & Reset Defaults pill
         local hbox: surf.RoundedBoxSpec = {
             x = 0, y = 0, width = nw, height = hh,
-            fill_top = tc.hb_top, fill_bottom = tc.hb_bot,
-            highlight_color = tc.hb_hi,
-            ..0,
+            fill_top = tc.hb_top, fill_bottom = tc.hb_bot, highlight_color = tc.hb_hi, ..0,
         }
         surf.draw_bordered_box(surf_dst, &hbox)
         if hh > sep_h then
             fill_linear_rect(surf_dst, 0, hh - sep_h, nw, sep_h, tc.hb_border)
         end
 
-        // Traffic lights (Close + Minimize active; Maximize disabled since non-resizable)
         local dot_sz: i32 = math.scale_q16_min1(12, sc)
         local dot_y: i32 = (hh - dot_sz) >> 1
         local dot_rad: i32 = dot_sz >> 1
@@ -11385,237 +12930,148 @@ region text
         local show_gl: bool = (ps.cluster_hover ~= 0)
         local slot: i32 = 0
         while slot < 3 do
-            local cid: u8 = prefs_traffic_slot_id(st.win_ctrl_order, slot)
+            local cid: u32 = prefs_traffic_slot_id(st.win_ctrl_order, slot)
             local dot_x: i32 = math.scale_q16(prefs_traffic_x_pt(ps, st, slot), sc)
-            local is_pr: bool = (ps.press_id == cid and ps.press_inside ~= 0)
+            local is_pr: bool = (ps.press_hit == pack_hit(PK_HDR, cid, 0) and ps.press_inside ~= 0)
             local fill: u32 = 0xFFD4D4D6
             local rim: u32 = 0xFFBEBFC2
             if dark then fill = 0xFF484A50; rim = 0xFF383A40 end
-            if show_col and cid == PREFS_ID_CLOSE then
+            if show_col and cid == 1 then
                 if is_pr then fill = 0xFFBF4741; rim = 0xFF9E3631
                 else fill = 0xFFFF5F57; if dark then rim = 0xFFD1433C else rim = 0xFFE0443E end end
-            elseif show_col and cid == PREFS_ID_MIN then
+            elseif show_col and cid == 2 then
                 if is_pr then fill = 0xFFBF8D22; rim = 0xFF9E7219
                 else fill = 0xFFFEBC2E; if dark then rim = 0xFFC9901E else rim = 0xFFDEA123 end end
+            elseif show_col and cid == 3 then
+                if is_pr then fill = 0xFF1E9630; rim = 0xFF177A26
+                else fill = 0xFF28C840; if dark then rim = 0xFF1FA633 else rim = 0xFF1AAB29 end end
             end
             local dbox: surf.RoundedBoxSpec = {
                 x = dot_x, y = dot_y, width = dot_sz, height = dot_sz, radius_px = dot_rad,
                 fill_top = fill, fill_bottom = fill, border_color = rim, ..0,
             }
             surf.draw_bordered_box(surf_dst, &dbox)
-            if show_gl and cid ~= PREFS_ID_MAX then
-                local gk: u32 = surf.TRAFFIC_GLYPH_MINIMIZE
-                local gc: u32 = 0xDA5C3D00
-                if cid == PREFS_ID_CLOSE then gk = surf.TRAFFIC_GLYPH_CLOSE; gc = 0xDA4D0000 end
+            if show_gl then
+                local gk: u32 = surf.TRAFFIC_GLYPH_MAXIMIZE
+                local gc: u32 = 0xDA005600
+                if cid == 1 then gk = surf.TRAFFIC_GLYPH_CLOSE; gc = 0xDA4D0000
+                elseif cid == 2 then gk = surf.TRAFFIC_GLYPH_MINIMIZE; gc = 0xDA5C3D00 end
                 surf.draw_traffic_light_glyph(surf_dst, dot_x, dot_y, dot_sz, gk, gc)
             end
             slot += 1
         end
 
-        // Truly full-bar centered "Code Preferences" title
-        local tl_l: i32 = math.scale_q16(82, sc)
-        local tl_r: i32 = nw - math.scale_q16(82, sc)
+        // Centered "Code Preferences" title
+        local tl_l: i32 = math.scale_q16(126, sc)
+        local tl_r: i32 = nw - math.scale_q16(126, sc)
         local ls_hdr: LabelSpec = {
             face = font.FACE_SANS_BOLD as u32,
             ppem_q6 = math.scale_q16_min1(13 * 64, sc) as u32,
-            x = tl_l, y = 0, w = tl_r - tl_l, h = hh,
-            fg = tc.hb_fg, align = 0,
+            x = tl_l, y = 0, w = tl_r - tl_l, h = hh, fg = tc.hb_fg, align = 0,
         }
         draw_fullbar_centered_label(surf_dst, res, &ls_hdr, nw, "Code Preferences", 16)
 
-        local ppem_sec: u32 = math.scale_q16_min1(10 * 64, sc) as u32
-        local ppem_row: u32 = math.scale_q16_min1(12 * 64, sc) as u32
-        local ppem_ctl: u32 = math.scale_q16_min1(11 * 64, sc) as u32
-        local card_x: i32 = math.scale_q16(20, sc)
-        local card_w: i32 = nw - math.scale_q16(40, sc)
-        local lbl_x: i32 = math.scale_q16(34, sc)
-        local right_x: i32 = nw - math.scale_q16(34, sc)
-        local sw_x: i32 = right_x - math.scale_q16_min1(34, sc)
-        local seg: PrefsSegSpec = { sc = sc, a500 = a500, a700 = a700, ..0 }
-
-        // 3. Section 1: APPEARANCE
-        local ls_sec: LabelSpec = {
-            face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_sec,
-            x = math.scale_q16(26, sc), y = math.scale_q16(56, sc),
-            w = card_w, h = math.scale_q16_min1(18, sc), fg = fg_dim, align = 0,
+        // HeaderBar "Reset Defaults" pill button
+        local rbx: i32 = math.scale_q16(prefs_reset_btn_x_pt(ps, st), sc)
+        local rbw: i32 = math.scale_q16_min1(104, sc)
+        local rbh: i32 = math.scale_q16_min1(26, sc)
+        local rby: i32 = (hh - rbh) >> 1
+        local rb_hov: bool = (ps.hover_hit == pack_hit(PK_HDR, 4, 0))
+        local rbox_b: surf.RoundedBoxSpec = {
+            x = rbx, y = rby, width = rbw, height = rbh, radius_px = rad6,
+            fill_top = pal.seg_bg, fill_bottom = pal.seg_bg,
+            border_color = pal.card_border, highlight_color = pal.card_hi, ..0,
         }
-        draw_label(surf_dst, res, &ls_sec, "APPEARANCE", 10)
-
-        local c1: surf.RoundedBoxSpec = {
-            x = card_x, y = math.scale_q16(78, sc), width = card_w, height = math.scale_q16_min1(144, sc),
-            radius_px = rad8, fill_top = card_top, fill_bottom = card_bot,
-            border_color = card_bdr, highlight_color = card_hi, ..0,
+        if rb_hov then rbox_b.fill_top = pal.hover_bg; rbox_b.fill_bottom = pal.hover_bg end
+        surf.draw_bordered_box(surf_dst, &rbox_b)
+        local ls_rb: LabelSpec = {
+            face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = math.scale_q16_min1(11 * 64, sc) as u32,
+            x = rbx, y = rby, w = rbw, h = rbh, fg = pal.fg_primary, align = 1,
         }
-        surf.draw_bordered_box(surf_dst, &c1)
+        draw_label(surf_dst, res, &ls_rb, "Reset Defaults", 14)
 
-        local r1_h: i32 = math.scale_q16_min1(48, sc)
-        local ls_r: LabelSpec = {
-            face = font.FACE_SANS_REGULAR as u32, ppem_q6 = ppem_row,
-            x = lbl_x, y = math.scale_q16(78, sc), w = math.scale_q16(210, sc), h = r1_h,
-            fg = fg_main, align = 0,
+        // 3. Left 192pt Sidebar: Search input (168x28pt) + 6 Category pills
+        local sx_in: i32 = math.scale_q16(12, sc)
+        local sy_in: i32 = math.scale_q16(PREFS_HDR_H_PT + 12, sc)
+        local sw_in: i32 = math.scale_q16_min1(168, sc)
+        local sh_in: i32 = math.scale_q16_min1(28, sc)
+        local sbox_in: surf.RoundedBoxSpec = {
+            x = sx_in, y = sy_in, width = sw_in, height = sh_in, radius_px = rad6,
+            fill_top = pal.entry_bg, fill_bottom = pal.entry_bg,
+            border_color = pal.entry_border, highlight_color = 0, ..0,
         }
-        // Row 1: Follow System Style
-        draw_label(surf_dst, res, &ls_r, "Follow System Style", 19)
-        local sw_f: u32 = 255 << 8
-        if st.follow_system_style ~= 0 then sw_f |= 1 end
-        paint_switch_pill(st, surf_dst, &tc, sw_x, math.scale_q16(78 + 15, sc), sw_f)
-        fill_linear_rect(surf_dst, lbl_x, math.scale_q16(126, sc), card_w - math.scale_q16(28, sc), sep_h, div_col)
+        if ps.search_focused ~= 0 then sbox_in.border_color = pal.accent end
+        surf.draw_bordered_box(surf_dst, &sbox_in)
 
-        // Row 2: Color Theme [ < | swatch + Theme Name | > ]
-        ls_r.y = math.scale_q16(126, sc)
-        draw_label(surf_dst, res, &ls_r, "Color Theme", 11)
-        local ctl_h: i32 = math.scale_q16_min1(28, sc)
-        local th_y: i32 = math.scale_q16(126 + 10, sc)
-        local th_w: i32 = math.scale_q16_min1(248, sc)
-        local th_x: i32 = right_x - th_w
-        local th_bw: i32 = math.scale_q16_min1(30, sc)
-        local th_mw: i32 = th_w - (th_bw * 2)
-        seg.y = th_y; seg.h = ctl_h
-        seg.x = th_x; seg.w = th_bw; seg.rad_l = rad5; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, false, ps.hover_id == PREFS_ID_TH_PREV, true)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = th_x + th_bw; seg.w = th_mw; seg.rad_l = 0; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, false, false, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = th_x + th_bw + th_mw; seg.w = th_bw; seg.rad_l = 0; seg.rad_r = rad5; seg.flags = prefs_seg_flags(dark, false, ps.hover_id == PREFS_ID_TH_NEXT, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
-
-        local ls_c: LabelSpec = {
-            face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = ppem_ctl,
-            x = th_x, y = th_y, w = th_bw, h = ctl_h, fg = fg_main, align = 1,
+        local ls_sr: LabelSpec = {
+            face = font.FACE_SANS_REGULAR as u32, ppem_q6 = math.scale_q16_min1(11 * 64, sc) as u32,
+            x = sx_in + math.scale_q16(9, sc), y = sy_in,
+            w = sw_in - math.scale_q16(26, sc), h = sh_in, fg = pal.fg_dim, align = 0,
         }
-        draw_label(surf_dst, res, &ls_c, "<", 1)
-        ls_c.x = th_x + th_bw + th_mw
-        draw_label(surf_dst, res, &ls_c, ">", 1)
-
-        local swd: i32 = math.scale_q16_min1(11, sc)
-        local swdot: surf.RoundedBoxSpec = {
-            x = th_x + th_bw + math.scale_q16(8, sc), y = th_y + ((ctl_h - swd) >> 1),
-            width = swd, height = swd, radius_px = swd >> 1,
-            fill_top = tc.canvas_bg, fill_bottom = tc.canvas_bg, border_color = a500, ..0,
-        }
-        surf.draw_bordered_box(surf_dst, &swdot)
-        ls_c.face = font.FACE_SANS_REGULAR as u32
-        ls_c.x = th_x + th_bw + math.scale_q16(24, sc)
-        ls_c.w = th_mw - math.scale_q16(30, sc)
-        ls_c.align = 0
-        if (st.theme_reg as u64) ~= 0 and st.theme_reg.count > 0 then
-            local ti: u32 = resolve_active_theme_idx(st)
-            local td: *const themes.ThemeDef = &st.theme_reg.items[ti]
-            draw_label(surf_dst, res, &ls_c, &td.name[0], td.name_len as u64)
+        if ps.search_len > 0 then
+            ls_sr.fg = pal.fg_primary
+            draw_label(surf_dst, res, &ls_sr, &ps.search_buf[0], ps.search_len as u64)
+            // Clear 'x' button
+            local ls_x: LabelSpec = {
+                face = font.FACE_SANS_SEMIBOLD as u32, ppem_q6 = math.scale_q16_min1(11 * 64, sc) as u32,
+                x = sx_in + sw_in - math.scale_q16(20, sc), y = sy_in,
+                w = math.scale_q16_min1(18, sc), h = sh_in, fg = pal.fg_dim, align = 1,
+            }
+            if ps.hover_hit == pack_hit(PK_SEARCH, 1, 0) then ls_x.fg = pal.fg_primary end
+            draw_label(surf_dst, res, &ls_x, "x", 1)
         else
-            draw_label(surf_dst, res, &ls_c, "Default", 7)
+            draw_label(surf_dst, res, &ls_sr, "Search settings...", 18)
         end
-        fill_linear_rect(surf_dst, lbl_x, math.scale_q16(174, sc), card_w - math.scale_q16(28, sc), sep_h, div_col)
 
-        // Row 3: Editor Font Size [ - | NN pt | + ]
-        ls_r.y = math.scale_q16(174, sc)
-        draw_label(surf_dst, res, &ls_r, "Editor Font Size", 16)
-        local fs_y: i32 = math.scale_q16(174 + 10, sc)
-        local fs_w: i32 = math.scale_q16_min1(136, sc)
-        local fs_x: i32 = right_x - fs_w
-        local fs_bw: i32 = math.scale_q16_min1(36, sc)
-        local fs_mw: i32 = fs_w - (fs_bw * 2)
-        seg.y = fs_y; seg.h = ctl_h
-        seg.x = fs_x; seg.w = fs_bw; seg.rad_l = rad5; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, false, ps.hover_id == PREFS_ID_FS_MINUS, true)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = fs_x + fs_bw; seg.w = fs_mw; seg.rad_l = 0; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, false, ps.hover_id == PREFS_ID_FS_RESET, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = fs_x + fs_bw + fs_mw; seg.w = fs_bw; seg.rad_l = 0; seg.rad_r = rad5; seg.flags = prefs_seg_flags(dark, false, ps.hover_id == PREFS_ID_FS_PLUS, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
+        // 6 Category Pills
+        local ci: u32 = 0
+        while ci < 6 do
+            local py_pt: i32 = PREFS_HDR_H_PT + 52 + ((ci as i32) * 34)
+            local px_px: i32 = math.scale_q16(10, sc)
+            local py_px: i32 = math.scale_q16(py_pt, sc)
+            local pw_px: i32 = math.scale_q16_min1(172, sc)
+            local ph_px: i32 = math.scale_q16_min1(30, sc)
+            local is_act: bool = (ps.search_len == 0 and ci == (ps.active_cat as u32))
+            local is_hov: bool = (ps.hover_hit == pack_hit(PK_CAT, ci, 0))
+            if is_act then
+                local pbox: surf.RoundedBoxSpec = {
+                    x = px_px, y = py_px, width = pw_px, height = ph_px, radius_px = rad6,
+                    fill_top = pal.accent_soft, fill_bottom = pal.accent_soft, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &pbox)
+                // Crisp 3pt left accent bar
+                local bar: surf.RoundedBoxSpec = {
+                    x = px_px + math.scale_q16(3, sc), y = py_px + math.scale_q16(6, sc),
+                    width = math.scale_q16_min1(3, sc), height = ph_px - math.scale_q16(12, sc),
+                    radius_px = math.scale_q16_min1(2, sc),
+                    fill_top = pal.accent, fill_bottom = pal.accent, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &bar)
+            elseif is_hov then
+                local hbox_c: surf.RoundedBoxSpec = {
+                    x = px_px, y = py_px, width = pw_px, height = ph_px, radius_px = rad6,
+                    fill_top = pal.hover_bg, fill_bottom = pal.hover_bg, ..0,
+                }
+                surf.draw_rounded_box(surf_dst, &hbox_c)
+            end
+            local clen: u32 = 0
+            local cptr: *const u8 = prefs_cat_name(ci, &clen)
+            local ls_cat: LabelSpec = {
+                face = font.FACE_SANS_REGULAR as u32, ppem_q6 = math.scale_q16_min1(12 * 64, sc) as u32,
+                x = px_px + math.scale_q16(12, sc), y = py_px,
+                w = pw_px - math.scale_q16(18, sc), h = ph_px, fg = pal.fg_primary, align = 0,
+            }
+            if is_act then
+                ls_cat.face = font.FACE_SANS_SEMIBOLD as u32
+                ls_cat.fg = pal.accent_text
+            end
+            draw_label(surf_dst, res, &ls_cat, cptr, clen as u64)
+            ci += 1
+        end
 
-        local fbuf: [12]u8
-        local fp: u32 = append_u32(&fbuf[0], 0, 11, st.mono_pt as u32)
-        fp = append_str(&fbuf[0], fp, 11, " pt", 3)
-        ls_c.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_c.y = fs_y; ls_c.align = 1; ls_c.fg = fg_main
-        ls_c.x = fs_x; ls_c.w = fs_bw
-        draw_label(surf_dst, res, &ls_c, "-", 1)
-        ls_c.x = fs_x + fs_bw; ls_c.w = fs_mw
-        draw_label(surf_dst, res, &ls_c, &fbuf[0], fp as u64)
-        ls_c.x = fs_x + fs_bw + fs_mw; ls_c.w = fs_bw
-        draw_label(surf_dst, res, &ls_c, "+", 1)
-
-        // 4. Section 2: EDITOR
-        ls_sec.y = math.scale_q16(236, sc)
-        draw_label(surf_dst, res, &ls_sec, "EDITOR", 6)
-
-        local c2: surf.RoundedBoxSpec = {
-            x = card_x, y = math.scale_q16(258, sc), width = card_w, height = math.scale_q16_min1(166, sc),
-            radius_px = rad8, fill_top = card_top, fill_bottom = card_bot,
-            border_color = card_bdr, highlight_color = card_hi, ..0,
-        }
-        surf.draw_bordered_box(surf_dst, &c2)
-
-        local r2_h: i32 = math.scale_q16_min1(41, sc)
-        ls_r.h = r2_h
-
-        // Row 4: 80-Column Margin Guide
-        ls_r.y = math.scale_q16(258, sc)
-        draw_label(surf_dst, res, &ls_r, "80-Column Margin Guide", 22)
-        sw_f = 255 << 8
-        if st.show_margin_80 ~= 0 then sw_f |= 1 end
-        paint_switch_pill(st, surf_dst, &tc, sw_x, math.scale_q16(258 + 11, sc), sw_f)
-        fill_linear_rect(surf_dst, lbl_x, math.scale_q16(299, sc), card_w - math.scale_q16(28, sc), sep_h, div_col)
-
-        // Row 5: Smart Cut / Copy Lines
-        ls_r.y = math.scale_q16(299, sc)
-        draw_label(surf_dst, res, &ls_r, "Smart Cut / Copy Lines", 22)
-        sw_f = 255 << 8
-        if st.smart_cut_copy ~= 0 then sw_f |= 1 end
-        paint_switch_pill(st, surf_dst, &tc, sw_x, math.scale_q16(299 + 11, sc), sw_f)
-        fill_linear_rect(surf_dst, lbl_x, math.scale_q16(340, sc), card_w - math.scale_q16(28, sc), sep_h, div_col)
-
-        // Row 6: Indentation Mode [ Spaces | Tabs ]
-        ls_r.y = math.scale_q16(340, sc)
-        draw_label(surf_dst, res, &ls_r, "Indentation Mode", 16)
-        local in_y: i32 = math.scale_q16(340 + 7, sc)
-        local in_h: i32 = math.scale_q16_min1(27, sc)
-        local in_w: i32 = math.scale_q16_min1(152, sc)
-        local in_x: i32 = right_x - in_w
-        local in_hw: i32 = in_w >> 1
-        local sp_on: bool = (st.default_indent_spaces ~= 0)
-        seg.y = in_y; seg.h = in_h
-        seg.x = in_x; seg.w = in_hw; seg.rad_l = rad5; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, sp_on, ps.hover_id == PREFS_ID_SPACES, true)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = in_x + in_hw; seg.w = in_w - in_hw; seg.rad_l = 0; seg.rad_r = rad5; seg.flags = prefs_seg_flags(dark, not sp_on, ps.hover_id == PREFS_ID_TABS, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        ls_c.y = in_y; ls_c.h = in_h; ls_c.align = 1
-        ls_c.x = in_x; ls_c.w = in_hw
-        if sp_on then ls_c.fg = a_ink else ls_c.fg = fg_main end
-        draw_label(surf_dst, res, &ls_c, "Spaces", 6)
-        ls_c.x = in_x + in_hw; ls_c.w = in_w - in_hw
-        if not sp_on then ls_c.fg = a_ink else ls_c.fg = fg_main end
-        draw_label(surf_dst, res, &ls_c, "Tabs", 4)
-        fill_linear_rect(surf_dst, lbl_x, math.scale_q16(381, sc), card_w - math.scale_q16(28, sc), sep_h, div_col)
-
-        // Row 7: Tab Width [ 2 | 4 | 8 ]
-        ls_r.y = math.scale_q16(381, sc)
-        ls_r.h = math.scale_q16_min1(43, sc)
-        draw_label(surf_dst, res, &ls_r, "Tab Width", 9)
-        local tw_y: i32 = math.scale_q16(381 + 8, sc)
-        local tw_w: i32 = math.scale_q16_min1(132, sc)
-        local tw_x: i32 = right_x - tw_w
-        local tw_sw: i32 = math.scale_q16_min1(44, sc)
-        local tw_lw: i32 = tw_w - (tw_sw * 2)
-        local tw2_on: bool = (st.default_indent_width == 2)
-        local tw4_on: bool = (st.default_indent_width == 4)
-        local tw8_on: bool = (st.default_indent_width == 8)
-        seg.y = tw_y; seg.h = in_h
-        seg.x = tw_x; seg.w = tw_sw; seg.rad_l = rad5; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, tw2_on, ps.hover_id == PREFS_ID_TW2, true)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = tw_x + tw_sw; seg.w = tw_sw; seg.rad_l = 0; seg.rad_r = 0; seg.flags = prefs_seg_flags(dark, tw4_on, ps.hover_id == PREFS_ID_TW4, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        seg.x = tw_x + (tw_sw * 2); seg.w = tw_lw; seg.rad_l = 0; seg.rad_r = rad5; seg.flags = prefs_seg_flags(dark, tw8_on, ps.hover_id == PREFS_ID_TW8, false)
-        prefs_paint_seg_btn(surf_dst, &seg)
-        ls_c.y = tw_y; ls_c.h = in_h
-        ls_c.x = tw_x; ls_c.w = tw_sw
-        if tw2_on then ls_c.fg = a_ink else ls_c.fg = fg_main end
-        draw_label(surf_dst, res, &ls_c, "2", 1)
-        ls_c.x = tw_x + tw_sw; ls_c.w = tw_sw
-        if tw4_on then ls_c.fg = a_ink else ls_c.fg = fg_main end
-        draw_label(surf_dst, res, &ls_c, "4", 1)
-        ls_c.x = tw_x + (tw_sw * 2); ls_c.w = tw_lw
-        if tw8_on then ls_c.fg = a_ink else ls_c.fg = fg_main end
-        draw_label(surf_dst, res, &ls_c, "8", 1)
+        // 4. Right Scrollable Content Pane (single layout pass!)
+        local hctx: PrefsHitCtx = { lx = -1, ly = -1, out_hit = PK_NONE }
+        prefs_run_pane(ps, st, surf_dst, res, &pal, &hctx)
 
         ps.dirty = 0
     end
