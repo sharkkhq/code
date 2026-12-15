@@ -615,6 +615,17 @@ region text
                     ri += 1
                 end
             end
+        elseif ev_k == (mtypes.EVENT_CHANGE as u32) then
+            // <list-box> emits EVENT_CHANGE with node_id == clicked row_id
+            local ri: u32 = 0
+            while ri < ch.row_count do
+                if nid == ch.row_nodes[ri] then
+                    core.chrome_click_tree_row(st, ri, out)
+                    milotic.clear_focus(tree)
+                    return 1
+                end
+                ri += 1
+            end
         end
 
         if tree.dirty_count > 0 then
