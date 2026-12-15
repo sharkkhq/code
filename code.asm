@@ -39,11 +39,20 @@ import "user/lib/emerald/menu.asm" as gmenu
 import "user/lib/emerald/runtime.asm" as rt
 import "user/lib/emerald/file_picker.asm" as fpick
 import "kahlua/lib.asm" as klua
+import "user/lib/milotic/types.asm" as mtypes
+import "user/lib/milotic/render_sink.asm" as msink
+import "user/lib/milotic/uiml.asm" as muiml
+import "user/lib/milotic/css.asm" as mcss
+import "user/lib/milotic/layout.asm" as mlay
+import "user/lib/milotic/desktop_preview.asm" as mprev
+import "user/lib/milotic/render.asm" as mren
+import "user/lib/milotic/milotic.asm" as milotic
 import "user/apps/code/themes.asm" as themes
 import "user/apps/code/grammar.asm" as grammar
 import "user/apps/code/intel.asm" as intel
 import "user/apps/code/plugins.asm" as plugins
 import "user/apps/code/code_core.asm" as core
+import "user/apps/code/code_chrome.asm" as cchrome
 
 export _start
 
@@ -821,6 +830,16 @@ end
     str_home_root:      byte "/Home", 0
     str_untitled_name:  byte "untitled.txt", 0
 
+    sys_css_start:
+        incbin "user/lib/milotic/styles/system.css"
+    sys_css_end:
+    code_uiml_start:
+        incbin "user/apps/code/view.uiml"
+    code_uiml_end:
+    code_css_start:
+        incbin "user/apps/code/style.css"
+    code_css_end:
+
     emit unicode.rodata
     emit deflate.rodata
     emit codec.rodata
@@ -831,17 +850,34 @@ end
     emit ui.rodata
     emit fpick.rodata
     emit klua.rodata
+    emit mtypes.rodata
+    emit msink.rodata
+    emit muiml.rodata
+    emit mcss.rodata
+    emit mlay.rodata
+    emit mprev.rodata
+    emit mren.rodata
+    emit milotic.rodata
     emit themes.rodata
     emit grammar.rodata
     emit intel.rodata
     emit plugins.rodata
     emit core.rodata
+    emit cchrome.rodata
 end
 
 region bss, write, nobits, align=16
     rstate:          reserve u8[RuntimeState.SIZE]
     render_res:      reserve u8[core.RenderResources.SIZE]
     code_state:      reserve u8[core.State.SIZE]
+    code_chrome:     reserve u8[cchrome.CodeChrome.SIZE]
+    code_ui_tree:    reserve u8[mtypes.Tree.SIZE]
+    code_ui_sheet:   reserve u8[mtypes.Stylesheet.SIZE]
+    code_ui_nodes:   reserve u8[mtypes.Node.SIZE * cchrome.CODE_UI_NODES]
+    code_ui_strings: reserve u8[cchrome.CODE_UI_STRINGS]
+    code_ui_rules:   reserve u8[mtypes.CssRule.SIZE * cchrome.CODE_UI_RULES]
+    code_ui_decls:   reserve u8[mtypes.StyleDecl.SIZE * cchrome.CODE_UI_DECLS]
+    code_ui_tracks:  reserve u8[mtypes.GridTrack.SIZE * cchrome.CODE_UI_TRACKS]
     all_texts:       reserve u8[core.MAX_TABS * core.TEXT_CAP]
     all_lines:       reserve u32[core.MAX_TABS * core.MAX_LINES]
     all_line_states: reserve u8[core.MAX_TABS * core.MAX_LINES]
@@ -3389,6 +3425,13 @@ region text, exec, align=16
                     invoke window.set_title
                 end
 
+                // Sync Milotic UIML chrome (HeaderBar, .sidebar.glass, StatusBar) & viewport geometry
+                addr @a0, code_chrome
+                addr @a1, code_state
+                addr @t0, render_res
+                a2 = mem64[t0 + core.RenderResources.fonts]
+                invoke cchrome.sync
+
                 // Check if anything is dirty (or a newly swapped pool requires initial full paint)
                 addr @t0, rstate
                 t1:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.fresh_pool]
@@ -3399,10 +3442,14 @@ region text, exec, align=16
                     a0 = 1
                     mem32[t0] = a0:32
                 else
-                    addr @a0, code_state
-                    invoke core.has_dirty
+                    addr @a0, code_chrome
+                    invoke cchrome.needs_chrome_repaint
                     if r0 == 0 then
-                        goto .done
+                        addr @a0, code_state
+                        invoke core.has_dirty
+                        if r0 == 0 then
+                            goto .done
+                        end
                     end
                 end
 
@@ -3417,13 +3464,17 @@ region text, exec, align=16
                 end
 
                 // Acquire inactive back slot: full repaint skips memcpy; incremental repaint syncs front -> back
+                addr @a0, code_chrome
+                invoke cchrome.needs_chrome_repaint
+                dmg_cnt := r0
                 addr @a0, code_state
                 invoke core.needs_full_repaint
+                dmg_cnt |= r0
                 addr @t0, rstate
                 t1:32 = mem32[t0 + RuntimeState.pool + rt.SurfacePool.fresh_pool]
-                t1 |= r0
+                dmg_cnt |= t1
                 addr @a0, rstate
-                if t1 ~= 0 then
+                if dmg_cnt ~= 0 then
                     invoke rt.pool_acquire_back_slot
                 else
                     invoke rt.pool_sync_back_slot
@@ -3441,16 +3492,36 @@ region text, exec, align=16
                 addr_stack @a0, frame.surf
                 invoke blit.surface_init
 
-                addr @a0, code_state
-                addr_stack @a1, frame.surf
-                addr @a2, render_res
-                addr @a3, damage_rects
-                invoke core.render_frame
-                r0 = sext32(r0)
-                if r0 <s 0 then
-                    goto .done
+                if dmg_cnt ~= 0 then
+                    // Full Milotic chrome (.sidebar.glass, HeaderBar, StatusBar) + native editor viewport + overlays/premul
+                    addr @a0, code_chrome
+                    addr_stack @a1, frame.surf
+                    addr @a2, render_res
+                    invoke cchrome.paint_chrome
+
+                    addr @a0, code_state
+                    addr_stack @a1, frame.surf
+                    addr @a2, render_res
+                    invoke core.render_viewport_full
+
+                    addr @a0, code_chrome
+                    addr_stack @a1, frame.surf
+                    addr @a2, render_res
+                    invoke cchrome.paint_overlays_and_premul
+                    dmg_cnt = 0
+                else
+                    // Pure opaque editor body damage fast path (preserves frosted glass sidebar untouched)
+                    addr @a0, code_state
+                    addr_stack @a1, frame.surf
+                    addr @a2, render_res
+                    addr @a3, damage_rects
+                    invoke core.render_frame
+                    r0 = sext32(r0)
+                    if r0 <s 0 then
+                        goto .done
+                    end
+                    dmg_cnt := r0
                 end
-                dmg_cnt := r0
 
                 addr @a0, rstate
                 a3:32 = mem32[a0 + RuntimeState.config_serial]
@@ -5069,11 +5140,20 @@ region text, exec, align=16
                         goto .done
                     end
                     invoke usys.u_clock_monotonic
-                    a2 := r0
-                    addr @a0, code_state
-                    a1 := bufp
-                    addr_stack @a3, frame.out
-                    invoke core.on_pointer
+                    a3 := r0
+                    addr @a0, code_chrome
+                    addr @a1, code_state
+                    a2 := bufp
+                    addr_stack @a4, frame.out
+                    invoke cchrome.on_pointer
+                    if r0 == 0 then
+                        invoke usys.u_clock_monotonic
+                        a2 := r0
+                        addr @a0, code_state
+                        a1 := bufp
+                        addr_stack @a3, frame.out
+                        invoke core.on_pointer
+                    end
 
                     addr_stack @t0, frame.out
                     a0:32 = mem32[t0 + core.Outcome.action]
@@ -6898,6 +6978,48 @@ region text, exec, align=16
             a5 = 0
             invoke usys.u_syscall5
 
+            // Initialize Milotic UIML + CSS main-window chrome (HeaderBar, .sidebar.glass, StatusBar)
+            addr @a0, code_ui_tree
+            addr @a1, code_ui_nodes
+            movi @a2, cchrome.CODE_UI_NODES
+            addr @a3, code_ui_strings
+            movi @a4, cchrome.CODE_UI_STRINGS
+            invoke milotic.init_tree
+
+            addr @a0, code_ui_sheet
+            addr @a1, code_ui_rules
+            movi @a2, cchrome.CODE_UI_RULES
+            addr @a3, code_ui_decls
+            movi @a4, cchrome.CODE_UI_DECLS
+            invoke milotic.init_stylesheet
+
+            addr @a0, code_ui_sheet
+            addr @a1, code_ui_tracks
+            movi @a2, cchrome.CODE_UI_TRACKS
+            invoke milotic.set_stylesheet_tracks
+
+            addr @a3, open_req
+            addr @t0, code_uiml_start
+            addr @t1, code_uiml_end
+            t1 -= t0
+            mem64[a3 + cchrome.CodeChromeAssets.uiml_ptr] = t0
+            mem64[a3 + cchrome.CodeChromeAssets.uiml_len] = t1
+            addr @t0, sys_css_start
+            addr @t1, sys_css_end
+            t1 -= t0
+            mem64[a3 + cchrome.CodeChromeAssets.sys_css_ptr] = t0
+            mem64[a3 + cchrome.CodeChromeAssets.sys_css_len] = t1
+            addr @t0, code_css_start
+            addr @t1, code_css_end
+            t1 -= t0
+            mem64[a3 + cchrome.CodeChromeAssets.app_css_ptr] = t0
+            mem64[a3 + cchrome.CodeChromeAssets.app_css_len] = t1
+
+            addr @a0, code_chrome
+            addr @a1, code_ui_tree
+            addr @a2, code_ui_sheet
+            invoke cchrome.init
+
             // 3. Open pure-CSD toplevel Code window (850x550 logical, min 450x400)
             addr @a1, open_req
             a0 = 0
@@ -7176,9 +7298,6 @@ region text, exec, align=16
     emit json.text
     emit storage.text
     emit blit.text
-    emit deflate.text
-    emit codec.text
-    emit png.text
     emit math.text
     emit color.text
     emit motion.text
@@ -7186,15 +7305,28 @@ region text, exec, align=16
     emit effects.text
     emit font.text
     emit vector.text
-    emit ui.text
-    emit fpick.text
     emit window.text
     emit gmenu.text
     emit rt.text
     emit klua.text
+    emit mtypes.text
+    emit msink.text
+    emit muiml.text
+    emit mcss.text
+    emit mlay.text
+    emit mprev.text
+    emit mren.text
+    emit milotic.text
     emit themes.text
     emit grammar.text
     emit intel.text
     emit plugins.text
     emit core.text
+    emit cchrome.text
+    // Keep std/ui/fpick modules that use addr.near right next to SEG_RO for AArch64 +-1 MiB range
+    emit deflate.text
+    emit codec.text
+    emit png.text
+    emit ui.text
+    emit fpick.text
 end

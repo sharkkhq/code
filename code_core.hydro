@@ -7748,392 +7748,6 @@ region text
         surf.draw_rounded_box(surf_dst, &p)
     end
 
-    function paint_traffic_lights(st: *const State, surf_dst: *blit.BlitSurface, hl: *const HeaderLayout, dark: bool)
-        local sc: u32 = st.scale_q16
-        local hh: i32 = st.header_h_px
-        local dot_sz: i32 = math.scale_q16_min1(12, sc)
-        local dot_y: i32 = (hh - dot_sz) >> 1
-        local dot_rad: i32 = dot_sz >> 1
-        local show_color: bool = (st.focused ~= 0 or st.chrome_cluster_hover ~= 0)
-        local show_glyphs: bool = (st.chrome_cluster_hover ~= 0)
-
-        local slot: i32 = 0
-        while slot < 3 do
-            local cid: u8 = hl.slot_ctrl[slot]
-            local dot_x: i32 = math.scale_q16(hl.dot_x[slot], sc)
-            local is_pressed: bool = (st.ctrl_press == cid and st.ctrl_inside ~= 0)
-            local fill: u32 = 0xFFD4D4D6
-            local rim: u32 = 0xFFBEBFC2
-            if not show_color then
-                if dark then
-                    fill = 0xFF484A50
-                    rim = 0xFF383A40
-                end
-            elseif cid == CTRL_CLOSE then
-                if is_pressed then
-                    fill = 0xFFBF4741
-                    rim = 0xFF9E3631
-                else
-                    fill = 0xFFFF5F57
-                    if dark then rim = 0xFFD1433C else rim = 0xFFE0443E end
-                end
-            elseif cid == CTRL_MINIMIZE then
-                if is_pressed then
-                    fill = 0xFFBF8D22
-                    rim = 0xFF9E7219
-                else
-                    fill = 0xFFFEBC2E
-                    if dark then rim = 0xFFC9901E else rim = 0xFFDEA123 end
-                end
-            else
-                if is_pressed then
-                    fill = 0xFF1E9630
-                    rim = 0xFF157A23
-                else
-                    fill = 0xFF28C840
-                    if dark then rim = 0xFF189A26 else rim = 0xFF1AAB29 end
-                end
-            end
-
-            local dbox: surf.RoundedBoxSpec = {
-                x = dot_x, y = dot_y, width = dot_sz, height = dot_sz,
-                radius_px = dot_rad,
-                fill_top = fill, fill_bottom = fill,
-                border_color = rim,
-                highlight_color = 0,
-                ..0,
-            }
-            surf.draw_bordered_box(surf_dst, &dbox)
-
-            if show_glyphs then
-                local gkind: u32 = surf.TRAFFIC_GLYPH_MAXIMIZE
-                local gcol: u32 = 0xDA004D0D
-                if cid == CTRL_CLOSE then
-                    gkind = surf.TRAFFIC_GLYPH_CLOSE
-                    gcol = 0xDA4D0000
-                elseif cid == CTRL_MINIMIZE then
-                    gkind = surf.TRAFFIC_GLYPH_MINIMIZE
-                    gcol = 0xDA5C3D00
-                elseif st.maximized ~= 0 then
-                    gkind = surf.TRAFFIC_GLYPH_RESTORE
-                end
-                surf.draw_traffic_light_glyph(surf_dst, dot_x, dot_y, dot_sz, gkind, gcol)
-            end
-
-            slot += 1
-        end
-    end
-
-    function paint_header(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
-        local sc: u32 = st.scale_q16
-        local hh: i32 = st.header_h_px
-        local nw: i32 = st.native_w
-        local dark: bool = (tc.dark ~= 0)
-        local hl: HeaderLayout
-        compute_header_layout(st, &hl)
-
-        local box: surf.RoundedBoxSpec = {
-            width = nw, height = hh,
-            fill_top = tc.hb_top, fill_bottom = tc.hb_bot,
-            highlight_color = tc.hb_hi,
-            ..0,
-        }
-        surf.draw_bordered_box(surf_dst, &box)
-
-        local border_h: i32 = math.scale_q16_min1(1, sc)
-        if hh > border_h then
-            fill_linear_rect(surf_dst, 0, hh - border_h, nw, border_h, tc.hb_border)
-        end
-
-        // ---- Traffic-Light Window Control Cluster (Left or Right, ordered per win_ctrl_order) ----
-        paint_traffic_lights(st, surf_dst, &hl, dark)
-
-        local btn_sz: i32 = math.scale_q16_min1(28, sc)
-        local btn_y: i32 = (hh - btn_sz) >> 1
-        local icon_sz: i32 = math.scale_q16_min1(16, sc)
-        local rad4: i32 = math.scale_q16_min1(4, sc)
-        local a500: u32 = resolve_accent(st, color.SHADE_500 as u32)
-        local a700: u32 = resolve_accent(st, color.SHADE_700 as u32)
-        local a900: u32 = resolve_accent(st, color.SHADE_900 as u32)
-        local dim_fg: u32 = color.scale_alpha(tc.hb_fg, 96)
-        local ib: IconBox
-        ib.y = btn_y + ((btn_sz - icon_sz) >> 1)
-        ib.size = icon_sz
-        local fl: LabelSpec
-        fl.face = font.FACE_SANS_SEMIBOLD as u32
-        fl.ppem_q6 = chrome_ppem(st, 12)
-        fl.y = btn_y
-        fl.w = btn_sz
-        fl.h = btn_sz
-        fl.align = 1
-        local br: BoxRect
-        br.y = btn_y
-        br.w = btn_sz
-        br.h = btn_sz
-
-        // ---- Left Toolbar Group: [Sidebar][Open][New][Save][Build] ----
-        // 1. Sidebar Toggle
-        local x_sb: i32 = math.scale_q16(hl.sidebar_x, sc)
-        if st.sidebar_open ~= 0 or st.ctrl_hover == CTRL_SIDEBAR or (st.ctrl_press == CTRL_SIDEBAR and st.ctrl_inside ~= 0) then
-            br.x = x_sb; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.sidebar_open ~= 0 or (st.ctrl_press == CTRL_SIDEBAR and st.ctrl_inside ~= 0))
-        end
-        ib.x = x_sb + ((btn_sz - icon_sz) >> 1)
-        ib.tint = tc.hb_fg
-        local drew_sb: bool = false
-        if st.sidebar_open ~= 0 then
-            drew_sb = draw_icon(surf_dst, res, "pane-hide-symbolic", 18, &ib)
-        else
-            drew_sb = draw_icon(surf_dst, res, "pane-show-symbolic", 18, &ib)
-        end
-        if not drew_sb then
-            local gpx: i32 = x_sb + math.scale_q16(6, sc)
-            local gpy: i32 = btn_y + math.scale_q16(7, sc)
-            local gpw: i32 = math.scale_q16_min1(16, sc)
-            local gph: i32 = math.scale_q16_min1(14, sc)
-            local gbox: surf.RoundedBoxSpec
-            gbox.x = gpx; gbox.y = gpy; gbox.width = gpw; gbox.height = gph
-            gbox.radius_px = math.scale_q16_min1(2, sc); gbox._pad = 0
-            gbox.fill_top = 0; gbox.fill_bottom = 0; gbox.border_color = tc.hb_fg; gbox.highlight_color = 0
-            surf.draw_bordered_box(surf_dst, &gbox)
-            blit.fill_rect(surf_dst, gpx + math.scale_q16_min1(5, sc), gpy, math.scale_q16_min1(1, sc), gph, tc.hb_fg)
-        end
-
-        // 2. Open File
-        local x_open: i32 = math.scale_q16(hl.open_x, sc)
-        if st.path_bar_mode == 1 or st.ctrl_hover == CTRL_OPEN or (st.ctrl_press == CTRL_OPEN and st.ctrl_inside ~= 0) then
-            br.x = x_open; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.path_bar_mode == 1 or (st.ctrl_press == CTRL_OPEN and st.ctrl_inside ~= 0))
-        end
-        ib.x = x_open + ((btn_sz - icon_sz) >> 1)
-        ib.tint = tc.hb_fg
-        if not draw_icon(surf_dst, res, "document-open-symbolic", 22, &ib) then
-            fl.x = x_open; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "O", 1)
-        end
-
-        // 3. New Scratch File
-        local x_new: i32 = math.scale_q16(hl.new_x, sc)
-        if st.ctrl_hover == CTRL_NEW or (st.ctrl_press == CTRL_NEW and st.ctrl_inside ~= 0) then
-            br.x = x_new; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.ctrl_press == CTRL_NEW and st.ctrl_inside ~= 0)
-        end
-        ib.x = x_new + ((btn_sz - icon_sz) >> 1)
-        ib.tint = tc.hb_fg
-        if not draw_icon(surf_dst, res, "document-new-symbolic", 21, &ib) then
-            fl.x = x_new; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "+", 1)
-        end
-
-        // 4. Save File — Accent fill when modified, muted when clean/0-tabs/read-only
-        local x_save: i32 = math.scale_q16(hl.save_x, sc)
-        local can_save: bool = (st.tab_count > 0 and st.tabs[st.active_tab].read_only == 0)
-        local is_mod: bool = (can_save and st.tabs[st.active_tab].modified ~= 0)
-        local save_fg: u32 = dim_fg
-        if is_mod then
-            local theme: u32 = color.THEME_LIGHT as u32
-            local inset_hi: u32 = 0x38000000
-            if dark then
-                theme = color.THEME_DARK as u32
-                inset_hi = 0x78000000
-            end
-            local fill_hi: u32 = color.fill_highlight(theme)
-            local bevel_mask: u32 = (math.scale_q16_min1(1, sc) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
-            local sbox: surf.CornerBoxSpec = {
-                x = x_save, y = btn_y, width = btn_sz, height = btn_sz,
-                radius_tl = rad4, radius_tr = rad4, radius_br = rad4, radius_bl = rad4,
-                border_width_px = 1,
-                ..0,
-            }
-            if st.ctrl_press == CTRL_SAVE and st.ctrl_inside ~= 0 then
-                sbox.fill_top_argb = a700
-                sbox.fill_bottom_argb = a700
-                sbox.border_argb = a900
-                sbox.inner_highlight_argb = inset_hi
-                sbox.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_INSET_RIM as u32) | bevel_mask
-            elseif st.ctrl_hover == CTRL_SAVE then
-                sbox.fill_top_argb = a500
-                sbox.fill_bottom_argb = color.suggested_hover_bottom(a500, a700)
-                sbox.border_argb = a900
-                sbox.inner_highlight_argb = fill_hi
-                sbox.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask
-            else
-                sbox.fill_top_argb = a500
-                sbox.fill_bottom_argb = a700
-                sbox.border_argb = a700
-                sbox.inner_highlight_argb = fill_hi
-                sbox.border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask
-            end
-            surf.draw_bordered_box_ex(surf_dst, &sbox)
-            save_fg = color.contrast_ink(a500)
-        elseif can_save then
-            if st.ctrl_hover == CTRL_SAVE or (st.ctrl_press == CTRL_SAVE and st.ctrl_inside ~= 0) then
-                br.x = x_save; br.rad = rad4
-                paint_hb_pill(surf_dst, &br, dark, st.ctrl_press == CTRL_SAVE and st.ctrl_inside ~= 0)
-                save_fg = tc.hb_fg
-            end
-        end
-        ib.x = x_save + ((btn_sz - icon_sz) >> 1)
-        ib.tint = save_fg
-        if not draw_icon(surf_dst, res, "document-save-symbolic", 22, &ib) then
-            fl.x = x_save; fl.fg = save_fg; draw_label(surf_dst, res, &fl, "S", 1)
-        end
-
-        // 5. Build / Stop button
-        if st.tab_count > 0 or st.build_status == BUILD_RUNNING then
-            local x_bld: i32 = math.scale_q16(hl.build_x, sc)
-            local is_running: bool = (st.build_status == BUILD_RUNNING)
-            if is_running or st.ctrl_hover == CTRL_BUILD or (st.ctrl_press == CTRL_BUILD and st.ctrl_inside ~= 0) then
-                br.x = x_bld; br.rad = rad4
-                paint_hb_pill(surf_dst, &br, dark, is_running or (st.ctrl_press == CTRL_BUILD and st.ctrl_inside ~= 0))
-            end
-            ib.x = x_bld + ((btn_sz - icon_sz) >> 1)
-            if is_running then
-                ib.tint = tc.tok_error
-                if not draw_icon(surf_dst, res, "media-playback-stop-symbolic", 28, &ib) then
-                    local sq: surf.RoundedBoxSpec
-                    local ssz: i32 = math.scale_q16_min1(9, sc)
-                    sq.x = x_bld + ((btn_sz - ssz) >> 1)
-                    sq.y = btn_y + ((btn_sz - ssz) >> 1)
-                    sq.width = ssz; sq.height = ssz
-                    sq.radius_px = math.scale_q16_min1(2, sc); sq._pad = 0
-                    sq.fill_top = tc.tok_error; sq.fill_bottom = tc.tok_error
-                    sq.border_color = 0; sq.highlight_color = 0
-                    surf.draw_rounded_box(surf_dst, &sq)
-                end
-            else
-                ib.tint = tc.hb_fg
-                if not draw_icon(surf_dst, res, "media-playback-start-symbolic", 29, &ib) then
-                    fl.x = x_bld; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, ">", 1)
-                end
-            end
-        end
-
-        // ---- Right Toolbar Group: [Preview (.vex only)][Find][Settings] ----
-        // 6. Settings Menu gear
-        local x_menu: i32 = math.scale_q16(hl.menu_x, sc)
-        if st.popover_mode == POP_SETTINGS or st.ctrl_hover == CTRL_MENU or (st.ctrl_press == CTRL_MENU and st.ctrl_inside ~= 0) then
-            br.x = x_menu; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.popover_mode == POP_SETTINGS or (st.ctrl_press == CTRL_MENU and st.ctrl_inside ~= 0))
-        end
-        ib.x = x_menu + ((btn_sz - icon_sz) >> 1)
-        ib.tint = tc.hb_fg
-        if not draw_icon(surf_dst, res, "open-menu-symbolic", 18, &ib) then
-            fl.x = x_menu; fl.fg = tc.hb_fg; draw_label(surf_dst, res, &fl, "=", 1)
-        end
-
-        // 7. Find Toggle
-        local x_find: i32 = math.scale_q16(hl.find_x, sc)
-        if st.tab_count > 0 and (st.find_mode ~= 0 or st.ctrl_hover == CTRL_FIND or (st.ctrl_press == CTRL_FIND and st.ctrl_inside ~= 0)) then
-            br.x = x_find; br.rad = rad4
-            paint_hb_pill(surf_dst, &br, dark, st.find_mode ~= 0 or (st.ctrl_press == CTRL_FIND and st.ctrl_inside ~= 0))
-        end
-        ib.x = x_find + ((btn_sz - icon_sz) >> 1)
-        if st.tab_count > 0 then ib.tint = tc.hb_fg else ib.tint = dim_fg end
-        if not draw_icon(surf_dst, res, "edit-find-symbolic", 18, &ib) then
-            fl.x = x_find; fl.fg = ib.tint; draw_label(surf_dst, res, &fl, "F", 1)
-        end
-
-        // 8. Conditional Live VEX v1 Preview Pill (ONLY when active tab is .vex!)
-        local prev_w_pt: i32 = hl.preview_w
-        if prev_w_pt > 0 then
-            local prev_x_pt: i32 = hl.preview_x
-            local prev_x: i32 = math.scale_q16(prev_x_pt, sc)
-            local prev_w: i32 = math.scale_q16_min1(prev_w_pt, sc)
-            local pbox: surf.RoundedBoxSpec
-            pbox.x = prev_x; pbox.y = btn_y; pbox.width = prev_w; pbox.height = btn_sz
-            pbox.radius_px = rad4; pbox._pad = 0
-            if st.preview_open ~= 0 then
-                pbox.fill_top = a500; pbox.fill_bottom = a700; pbox.border_color = a900
-            else
-                if dark then
-                    pbox.fill_top = 0x14B0B0B0
-                    pbox.border_color = a500
-                else
-                    pbox.fill_top = 0x26000000
-                    pbox.border_color = a700
-                end
-                pbox.fill_bottom = pbox.fill_top
-            end
-            pbox.highlight_color = 0
-            surf.draw_bordered_box(surf_dst, &pbox)
-            local prev_fg: u32 = tc.hb_fg
-            if st.preview_open ~= 0 then prev_fg = color.contrast_ink(a500) end
-            if prev_w_pt >= 60 then
-                ib.x = prev_x + math.scale_q16(7, sc)
-                ib.tint = prev_fg
-                draw_icon(surf_dst, res, "view-dual-symbolic", 18, &ib)
-                local ls_pr: LabelSpec
-                ls_pr.face = font.FACE_SANS_SEMIBOLD as u32
-                ls_pr.ppem_q6 = chrome_ppem(st, 11)
-                ls_pr.x = prev_x + math.scale_q16(26, sc)
-                ls_pr.y = btn_y
-                ls_pr.w = prev_w - math.scale_q16(30, sc)
-                ls_pr.h = btn_sz
-                ls_pr.fg = prev_fg
-                ls_pr.align = 0
-                draw_label(surf_dst, res, &ls_pr, "Preview", 7)
-            else
-                ib.x = prev_x + ((prev_w - icon_sz) >> 1)
-                ib.tint = prev_fg
-                if not draw_icon(surf_dst, res, "view-dual-symbolic", 18, &ib) then
-                    fl.x = prev_x; fl.fg = prev_fg; draw_label(surf_dst, res, &fl, "P", 1)
-                end
-            end
-        end
-
-        // ---- Center: True Full-Bar Centered Title + Optional Folder Subtitle ----
-        // Centers each line independently across the full window width `nw` (`ideal_x = (nw - tw) >> 1`),
-        // smoothly clamped to `[title_l, title_r - tw]` while keeping `[hl.title_l_pt, hl.title_r_pt]`
-        // as the collision/clip/drag-move bounds.
-        local title_l: i32 = math.scale_q16(hl.title_l_pt, sc)
-        local title_r: i32 = math.scale_q16(hl.title_r_pt, sc)
-        if title_r > title_l + 24 then
-            blit.set_clip(surf_dst, title_l, 0, title_r, hh)
-            local ls_t: LabelSpec
-            ls_t.x = title_l
-            ls_t.w = title_r - title_l
-            ls_t.align = 0
-            if st.tab_count == 0 then
-                ls_t.face = font.FACE_SANS_BOLD as u32
-                ls_t.ppem_q6 = chrome_ppem(st, 13)
-                ls_t.y = 0
-                ls_t.h = hh
-                ls_t.fg = tc.hb_fg
-                draw_fullbar_centered_label(surf_dst, res, &ls_t, nw, "Code", 4)
-            else
-                local tab: *const TabDoc = &st.tabs[st.active_tab]
-                local tline: [44]u8
-                local tl: u32 = append_str(&tline[0], 0, 38, &tab.name[0], tab.name_len)
-                if tab.modified ~= 0 then
-                    tline[tl] = ' ' as u8
-                    tline[tl + 1] = 0xE2
-                    tline[tl + 2] = 0x80
-                    tline[tl + 3] = 0xA2
-                    tl += 4
-                end
-                ls_t.face = font.FACE_SANS_BOLD as u32
-                ls_t.ppem_q6 = chrome_ppem(st, 13)
-                ls_t.y = math.scale_q16(4, sc)
-                ls_t.h = math.scale_q16_min1(20, sc)
-                ls_t.fg = tc.hb_fg
-                draw_fullbar_centered_label(surf_dst, res, &ls_t, nw, &tline[0], tl as u64)
-
-                if st.subtitle_len > 0 then
-                    ls_t.face = font.FACE_SANS_REGULAR as u32
-                    ls_t.ppem_q6 = chrome_ppem(st, 11)
-                    ls_t.y = math.scale_q16(23, sc)
-                    ls_t.h = math.scale_q16_min1(16, sc)
-                    ls_t.fg = tc.hb_sub_fg
-                    draw_fullbar_centered_label(surf_dst, res, &ls_t, nw, &st.subtitle[0], st.subtitle_len as u64)
-                end
-            end
-            blit.set_clip(surf_dst, 0, 0, nw, st.native_h)
-        end
-    end
-
-    // ========================================================================
-    // Unified Data-Driven Syntax Renderer (Ruby Grammar Format + TextMate)
-    // ========================================================================
-
     function is_ident_char(ch: u8): bool
         if ch >= ('a' as u8) and ch <= ('z' as u8) then return true end
         if ch >= ('A' as u8) and ch <= ('Z' as u8) then return true end
@@ -8225,244 +7839,6 @@ region text
     // ========================================================================
 
     // Convert straight ARGB8888 pixels in [x..x+w) x [y..y+h) to premultiplied ARGB8888 for Porygon BLIT_FLAG_PREMUL.
-    function premul_rect(surf_dst: *blit.BlitSurface, rx: i32, ry: i32, rw: i32, rh: i32)
-        if rw <= 0 or rh <= 0 or (surf_dst.pixels as u64) == 0 then return end
-        local x0: i32 = rx
-        local y0: i32 = ry
-        local x1: i32 = rx + rw
-        local y1: i32 = ry + rh
-        if x0 < 0 then x0 = 0 end
-        if y0 < 0 then y0 = 0 end
-        if x1 > (surf_dst.width as i32) then x1 = surf_dst.width as i32 end
-        if y1 > (surf_dst.height as i32) then y1 = surf_dst.height as i32 end
-        if x0 >= x1 or y0 >= y1 then return end
-        local stride: u64 = surf_dst.stride_px as u64
-        local pixels: *u32 = surf_dst.pixels as *u32
-        local cy: i32 = y0
-        while cy < y1 do
-            local row: u64 = (cy as u64) * stride
-            local cx: i32 = x0
-            while cx < x1 do
-                local idx: u64 = row + (cx as u64)
-                local p: u32 = pixels[idx]
-                local a: u32 = (p >> 24) & 0xFF
-                if a == 0 then
-                    pixels[idx] = 0
-                elseif a < 255 then
-                    local r: u32 = (((p >> 16) & 0xFF) * a + 128)
-                    r = (r + (r >> 8)) >> 8
-                    local g: u32 = (((p >> 8) & 0xFF) * a + 128)
-                    g = (g + (g >> 8)) >> 8
-                    local b: u32 = ((p & 0xFF) * a + 128)
-                    b = (b + (b >> 8)) >> 8
-                    pixels[idx] = (a << 24) | (r << 16) | (g << 8) | b
-                end
-                cx += 1
-            end
-            cy += 1
-        end
-    end
-
-    function paint_sidebar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
-        local sw_pt: i32 = sidebar_cur_w_pt(st)
-        if sw_pt <= 0 then return end
-        local sc: u32 = st.scale_q16
-        local sw: i32 = math.scale_q16(sw_pt, sc)
-        local ox: i32 = math.scale_q16(sidebar_x_pt(st), sc)
-        local by: i32 = st.header_h_px
-        local bh: i32 = st.native_h - st.header_h_px - st.status_h_px
-        if bh <= 0 then return end
-        local sep_w: i32 = math.scale_q16_min1(1, sc)
-
-        // Canonical calm frosted mineral glass surface (@glass-bg) matching Wingull, Pelipper & Files
-        local glass_bg: u32 = 0x92E2E4EA
-        local glass_sep: u32 = 0x22000000
-        local glass_hov: u32 = 0x1C000000
-        local glass_fg: u32 = 0xFF1A1C20
-        local glass_dim: u32 = 0xFF3E4148
-        if tc.dark ~= 0 then
-            glass_bg = 0x8E1E2026
-            glass_sep = 0x16FFFFFF
-            glass_hov = 0x18FFFFFF
-            glass_fg = 0xFFF0F0F0
-            glass_dim = 0xFFB0B0B0
-        end
-
-        blit.set_clip(surf_dst, ox, by, ox + sw, by + bh)
-        if st.sidebar_right ~= 0 then
-            blit.fill_rect(surf_dst, ox, by, sw, bh, glass_bg)
-            fill_linear_rect(surf_dst, ox, by, sep_w, bh, glass_sep)
-        else
-            blit.fill_rect(surf_dst, ox, by, sw, bh, glass_bg)
-            fill_linear_rect(surf_dst, ox + sw - sep_w, by, sep_w, bh, glass_sep)
-        end
-
-        // Header label: active project name or "NO FOLDER OPEN" + Open Folder button
-        local hdr_h: i32 = math.scale_q16_min1(28, sc)
-        local ls_h: LabelSpec
-        ls_h.face = font.FACE_SANS_SEMIBOLD as u32
-        ls_h.ppem_q6 = chrome_ppem(st, 11)
-        ls_h.x = ox + math.scale_q16(12, sc)
-        ls_h.y = by
-        ls_h.w = sw - math.scale_q16(42, sc)
-        ls_h.h = hdr_h
-        ls_h.fg = glass_dim
-        ls_h.align = 0
-        if st.has_project ~= 0 and st.project_name_len > 0 then
-            draw_label(surf_dst, res, &ls_h, &st.project_name[0], st.project_name_len as u64)
-        else
-            draw_label(surf_dst, res, &ls_h, "NO FOLDER OPEN", 14)
-        end
-
-        // Header Open Folder icon button (ox + sw - 28 .. ox + sw - 4)
-        local ob_sz: i32 = math.scale_q16_min1(22, sc)
-        local ob_x: i32 = ox + sw - math.scale_q16(26, sc)
-        local ob_y: i32 = by + ((hdr_h - ob_sz) >> 1)
-        local oib: IconBox
-        local oico: i32 = math.scale_q16_min1(14, sc)
-        oib.x = ob_x + ((ob_sz - oico) >> 1)
-        oib.y = ob_y + ((ob_sz - oico) >> 1)
-        oib.size = oico
-        oib.tint = glass_dim
-        if not draw_icon(surf_dst, res, "folder-open-symbolic", 20, &oib) then
-            local ol: LabelSpec
-            ol.face = font.FACE_SANS_SEMIBOLD as u32; ol.ppem_q6 = chrome_ppem(st, 11)
-            ol.x = ob_x; ol.y = ob_y; ol.w = ob_sz; ol.h = ob_sz
-            ol.fg = glass_dim; ol.align = 1
-            draw_label(surf_dst, res, &ol, "+", 1)
-        end
-
-        // Empty-project CTA button when no folder is loaded
-        if st.has_project == 0 and st.tree_count == 0 then
-            local accent500_e: u32 = resolve_accent(st, color.SHADE_500 as u32)
-            local accent700_e: u32 = resolve_accent(st, color.SHADE_700 as u32)
-            local bx_e: i32 = ox + math.scale_q16(12, sc)
-            local bw_e: i32 = sw - sep_w - math.scale_q16(24, sc)
-            local by_e: i32 = by + math.scale_q16(58, sc)
-            local bh_e: i32 = math.scale_q16_min1(28, sc)
-            if bw_e > 40 then
-                local ebox: surf.RoundedBoxSpec = {
-                    x = bx_e, y = by_e, width = bw_e, height = bh_e,
-                    radius_px = math.scale_q16_min1(5, sc),
-                    fill_top = accent500_e, fill_bottom = accent700_e,
-                    border_color = 0,
-                    ..0,
-                }
-                surf.draw_bordered_box(surf_dst, &ebox)
-                local le: LabelSpec
-                le.face = font.FACE_SANS_SEMIBOLD as u32; le.ppem_q6 = chrome_ppem(st, 12)
-                le.x = bx_e; le.y = by_e; le.w = bw_e; le.h = bh_e
-                le.fg = color.contrast_ink(accent500_e); le.align = 1
-                draw_label(surf_dst, res, &le, "Open Folder", 11)
-            end
-            premul_rect(surf_dst, ox, by, sw, bh)
-            blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
-            return
-        end
-
-        local row_h: i32 = math.scale_q16_min1(TREE_ROW_H_PT, sc)
-        local accent100: u32 = resolve_accent(st, color.SHADE_100 as u32)
-        local accent300: u32 = resolve_accent(st, color.SHADE_300 as u32)
-        local accent500: u32 = resolve_accent(st, color.SHADE_500 as u32)
-        local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
-        local accent900: u32 = resolve_accent(st, color.SHADE_900 as u32)
-        local pill_pad: i32 = math.scale_q16(6, sc)
-        local pill_rad: i32 = math.scale_q16_min1(5, sc)
-        local ppem: u32 = chrome_ppem(st, 12)
-
-        local tpos_q8: i32 = st.tree_scroller.pos_q8
-        if tpos_q8 < 0 then tpos_q8 = 0 end
-        local idx: u32 = (tpos_q8 >> 8) as u32
-        local tfrac_px: i32 = ((tpos_q8 & 255) * row_h) >> 8
-        local ry: i32 = by + hdr_h - tfrac_px
-        local clip_l: i32 = ox
-        local clip_r: i32 = ox + sw - sep_w
-        if st.sidebar_right ~= 0 then clip_l = ox + sep_w; clip_r = ox + sw end
-        blit.set_clip(surf_dst, clip_l, by + hdr_h, clip_r, by + bh)
-        while idx < st.tree_count and ry < by + bh do
-            local it: *const TreeItem = &st.tree[idx]
-            local is_open: bool = false
-            if st.tab_count > 0 and it.is_dir == 0 then
-                local active_tab: *const TabDoc = &st.tabs[st.active_tab]
-                is_open = bytes_eq(&it.path[0], it.path_len as u32, &active_tab.path[0], active_tab.path_len)
-            end
-            local is_hov: bool = ((idx as i32) == st.tree_hover)
-
-            if is_open then
-                local sbox: surf.RoundedBoxSpec = {
-                    x = ox + pill_pad, y = ry + math.scale_q16_min1(1, sc),
-                    width = sw - sep_w - (pill_pad * 2), height = row_h - math.scale_q16_min1(2, sc),
-                    radius_px = pill_rad,
-                    ..0,
-                }
-                if tc.dark ~= 0 then
-                    sbox.fill_top = (accent300 & 0x00FFFFFF) | 0x38000000
-                else
-                    sbox.fill_top = (accent500 & 0x00FFFFFF) | 0x2A000000
-                end
-                sbox.fill_bottom = sbox.fill_top
-                surf.draw_rounded_box(surf_dst, &sbox)
-            elseif is_hov then
-                local hbox: surf.RoundedBoxSpec = {
-                    x = ox + pill_pad, y = ry + math.scale_q16_min1(1, sc),
-                    width = sw - sep_w - (pill_pad * 2), height = row_h - math.scale_q16_min1(2, sc),
-                    radius_px = pill_rad,
-                    fill_top = glass_hov, fill_bottom = glass_hov,
-                    ..0,
-                }
-                surf.draw_rounded_box(surf_dst, &hbox)
-            end
-
-            local ind_px: i32 = ox + math.scale_q16(12 + ((it.indent as i32) * 14), sc)
-            local ico_sz: i32 = math.scale_q16_min1(16, sc)
-            local row_fg: u32 = glass_fg
-            if is_open then
-                if tc.dark ~= 0 then
-                    row_fg = accent100
-                elseif st.accent == (color.ACCENT_YELLOW as u32) or st.accent == (color.ACCENT_GREEN as u32) then
-                    row_fg = accent900
-                else
-                    row_fg = accent700
-                end
-            elseif it.is_dir ~= 0 then
-                row_fg = glass_dim
-            end
-            local tib: IconBox
-            tib.x = ind_px
-            tib.y = ry + ((row_h - ico_sz) >> 1)
-            tib.size = ico_sz
-            tib.tint = row_fg
-            if it.is_dir ~= 0 then
-                if it.expanded ~= 0 then
-                    if not draw_icon(surf_dst, res, "folder-open-symbolic", 20, &tib) then
-                        draw_icon(surf_dst, res, "folder-symbolic", 15, &tib)
-                    end
-                else
-                    draw_icon(surf_dst, res, "folder-symbolic", 15, &tib)
-                end
-            else
-                draw_icon(surf_dst, res, "text-x-generic-symbolic", 23, &tib)
-            end
-
-            local txt_x: i32 = ind_px + ico_sz + math.scale_q16(6, sc)
-            local ls_it: LabelSpec
-            if it.is_dir ~= 0 then ls_it.face = font.FACE_SANS_SEMIBOLD as u32 else ls_it.face = font.FACE_SANS_REGULAR as u32 end
-            ls_it.ppem_q6 = ppem
-            ls_it.x = txt_x
-            ls_it.y = ry
-            ls_it.w = (ox + sw) - txt_x - math.scale_q16(8, sc)
-            ls_it.h = row_h
-            ls_it.fg = row_fg
-            ls_it.align = 0
-            draw_label(surf_dst, res, &ls_it, &it.name[0], it.name_len as u64)
-
-            ry += row_h
-            idx += 1
-        end
-        premul_rect(surf_dst, ox, by, sw, bh)
-        blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
-    end
-
     function paint_tab_bar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         if st.tab_count == 0 then return end
         local sc: u32 = st.scale_q16
@@ -10673,7 +10049,6 @@ region text
     end
 
     function paint_body(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
-        paint_sidebar(st, surf_dst, res, tc)
         if st.tab_count == 0 then
             if st.path_bar_mode ~= 0 then
                 paint_path_bar(st, surf_dst, res, tc)
@@ -11285,185 +10660,6 @@ region text
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
-    function paint_status_pill_bg(st: *const State, surf_dst: *blit.BlitSurface, tc: *const themes.ThemeColors, sy: i32, pill: u8, active: bool)
-        local sc: u32 = st.scale_q16
-        local sh: i32 = st.status_h_px
-        local px_pt: i32 = 0
-        local pw_pt: i32 = 0
-        status_pill_bounds(st, pill, &px_pt, &pw_pt)
-        local px: i32 = math.scale_q16(px_pt, sc)
-        local pw: i32 = math.scale_q16_min1(pw_pt, sc)
-        if active or st.status_hover == pill then
-            local pb: surf.RoundedBoxSpec
-            pb.x = px; pb.y = sy + math.scale_q16(3, sc)
-            pb.width = pw; pb.height = sh - math.scale_q16(6, sc)
-            pb.radius_px = math.scale_q16_min1(3, sc); pb._pad = 0
-            if active then
-                if tc.dark ~= 0 then pb.fill_top = 0x24B0B0B0 else pb.fill_top = 0x40000000 end
-            else
-                pb.fill_top = tc.side_hov
-            end
-            pb.fill_bottom = pb.fill_top; pb.border_color = 0; pb.highlight_color = 0
-            surf.draw_rounded_box(surf_dst, &pb)
-        end
-        // Half-height 1 px vertical hairline separator after pills 1..3
-        if pill < 5 then
-            local hx: i32 = px + pw + math.scale_q16(4, sc)
-            blit.fill_rect(surf_dst, hx, sy + (sh >> 2), math.scale_q16_min1(1, sc), sh >> 1, tc.status_sep)
-        end
-    end
-
-    function paint_status(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
-        if st.show_status_bar == 0 or st.status_h_px <= 0 then return end
-        local sc: u32 = st.scale_q16
-        local sh: i32 = st.status_h_px
-        local sy: i32 = st.native_h - sh
-        if sy < st.header_h_px then return end
-
-        blit.fill_rect(surf_dst, 0, sy, st.native_w, sh, tc.status_bg)
-        local sep_h: i32 = math.scale_q16_min1(1, sc)
-        blit.fill_rect(surf_dst, 0, sy, st.native_w, sep_h, tc.status_sep)
-
-        local ppem: u32 = chrome_ppem(st, 11)
-        local pad: i32 = math.scale_q16(10, sc)
-
-        if st.tab_count > 0 then
-            local tab: *const TabDoc = &st.tabs[st.active_tab]
-            local px_pt: i32 = 0
-            local pw_pt: i32 = 0
-            local ls: LabelSpec
-            ls.face = font.FACE_SANS_REGULAR as u32
-            ls.ppem_q6 = ppem
-            ls.y = sy; ls.h = sh; ls.fg = tc.status_fg; ls.align = 1
-
-            // Pill 1: Ln, Col (+ selection summary) -> clicks open Go To Line
-            paint_status_pill_bg(st, surf_dst, tc, sy, 1, st.popover_mode == POP_GOTO_LINE)
-            status_pill_bounds(st, 1, &px_pt, &pw_pt)
-            local b1: [48]u8
-            local p1: u32 = append_str(&b1[0], 0, 47, "Ln ", 3)
-            p1 = append_u32(&b1[0], p1, 47, tab.cursor_line + 1)
-            p1 = append_str(&b1[0], p1, 47, ", Col ", 6)
-            p1 = append_u32(&b1[0], p1, 47, tab.cursor_col + 1)
-            local ss: u32 = 0
-            local se: u32 = 0
-            if sel_bounds(tab, &ss, &se) then
-                p1 = append_str(&b1[0], p1, 47, " (", 2)
-                p1 = append_u32(&b1[0], p1, 47, se - ss)
-                p1 = append_str(&b1[0], p1, 47, " ch)", 4)
-            end
-            ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
-            draw_label(surf_dst, res, &ls, &b1[0], p1 as u64)
-
-            // Pill 2: Indentation ("4 Spaces" / "2 Spaces" / "4 Tabs")
-            paint_status_pill_bg(st, surf_dst, tc, sy, 2, st.popover_mode == POP_INDENT)
-            status_pill_bounds(st, 2, &px_pt, &pw_pt)
-            local b2: [24]u8
-            local p2: u32 = append_u32(&b2[0], 0, 23, tab.indent_width as u32)
-            if tab.indent_spaces ~= 0 then
-                p2 = append_str(&b2[0], p2, 23, " Spaces", 7)
-            else
-                p2 = append_str(&b2[0], p2, 23, " Tabs", 5)
-            end
-            ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
-            draw_label(surf_dst, res, &ls, &b2[0], p2 as u64)
-
-            // Pill 3: Dynamic Language Badge Picker
-            paint_status_pill_bg(st, surf_dst, tc, sy, 3, st.popover_mode == POP_LANG_PICKER)
-            status_pill_bounds(st, 3, &px_pt, &pw_pt)
-            ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
-            if (st.gram_reg as u64) ~= 0 and tab.lang < st.gram_reg.count then
-                local gd: *const grammar.GrammarDef = &st.gram_reg.grams[tab.lang]
-                draw_label(surf_dst, res, &ls, &gd.name[0], gd.name_len as u64)
-            else
-                draw_label(surf_dst, res, &ls, "Plain Text", 10)
-            end
-
-            // Pill 4: Encoding & EOL ("UTF-8 · LF" / "UTF-8 · CRLF")
-            paint_status_pill_bg(st, surf_dst, tc, sy, 4, false)
-            status_pill_bounds(st, 4, &px_pt, &pw_pt)
-            local b4: [24]u8
-            local p4: u32 = append_str(&b4[0], 0, 23, "UTF-8 ", 6)
-            b4[p4] = 0xC2; b4[p4 + 1] = 0xB7; b4[p4 + 2] = ' ' as u8; p4 += 3
-            if tab.eol_crlf ~= 0 then
-                p4 = append_str(&b4[0], p4, 23, "CRLF", 4)
-            else
-                p4 = append_str(&b4[0], p4, 23, "LF", 2)
-            end
-            ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
-            draw_label(surf_dst, res, &ls, &b4[0], p4 as u64)
-
-            // Pill 5: Live Linter Diagnostics Badge (click or F8 to inspect/jump!)
-            paint_status_pill_bg(st, surf_dst, tc, sy, 5, st.popover_mode == POP_INTEL_LIST and st.intel_loc_mode == INTEL_LIST_DIAGS)
-            status_pill_bounds(st, 5, &px_pt, &pw_pt)
-            local b5: [32]u8
-            local p5: u32 = 0
-            if st.intel_err_cnt == 0 and st.intel_warn_cnt == 0 then
-                p5 = append_str(&b5[0], 0, 31, "0 problems", 10)
-                ls.fg = tc.status_fg
-            else
-                p5 = append_u32(&b5[0], 0, 31, st.intel_err_cnt)
-                p5 = append_str(&b5[0], p5, 31, "E ", 2)
-                p5 = append_u32(&b5[0], p5, 31, st.intel_warn_cnt)
-                p5 = append_str(&b5[0], p5, 31, "W", 1)
-                if st.intel_err_cnt > 0 then ls.fg = tc.tok_error else ls.fg = 0xFFD48E15 end
-            end
-            ls.x = math.scale_q16(px_pt, sc); ls.w = math.scale_q16_min1(pw_pt, sc)
-            draw_label(surf_dst, res, &ls, &b5[0], p5 as u64)
-            ls.fg = tc.status_fg
-
-            // Right-aligned live VEX diagnostic LED or transient status
-            if is_vex_id(st, tab.lang) and st.preview_open ~= 0 then
-                local rmsg: [48]u8
-                local rlen: u32 = 0
-                local rcol: u32 = tc.status_fg
-                local led_c: u32 = 0xFF68B723
-                if tab.vex_diag_err == 0 then
-                    rlen = append_str(&rmsg[0], 0, 47, "Valid VEX", 9)
-                else
-                    led_c = tc.tok_error
-                    rcol = tc.tok_error
-                    rlen = append_str(&rmsg[0], 0, 47, "VEX Error", 9)
-                    if tab.vex_diag_line > 0 then
-                        rlen = append_str(&rmsg[0], rlen, 47, " Ln ", 4)
-                        rlen = append_u32(&rmsg[0], rlen, 47, tab.vex_diag_line)
-                        if tab.vex_diag_col > 0 then
-                            rlen = append_str(&rmsg[0], rlen, 47, ":", 1)
-                            rlen = append_u32(&rmsg[0], rlen, 47, tab.vex_diag_col)
-                        end
-                    end
-                end
-                local ls_r: LabelSpec
-                ls_r.face = font.FACE_SANS_REGULAR as u32; ls_r.ppem_q6 = ppem
-                ls_r.x = st.native_w >> 1; ls_r.y = sy
-                ls_r.w = (st.native_w >> 1) - pad - math.scale_q16(12, sc); ls_r.h = sh
-                ls_r.fg = rcol; ls_r.align = 2
-                draw_label(surf_dst, res, &ls_r, &rmsg[0], rlen as u64)
-
-                local dsz: i32 = math.scale_q16_min1(7, sc)
-                local led: surf.RoundedBoxSpec
-                led.x = st.native_w - pad - dsz
-                led.y = sy + ((sh - dsz) >> 1)
-                led.width = dsz; led.height = dsz; led.radius_px = dsz >> 1; led._pad = 0
-                led.fill_top = led_c; led.fill_bottom = led_c; led.border_color = 0; led.highlight_color = 0
-                surf.draw_rounded_box(surf_dst, &led)
-                return
-            end
-        end
-
-        if st.status_len > 0 then
-            local ls_r: LabelSpec
-            ls_r.face = font.FACE_SANS_REGULAR as u32
-            ls_r.ppem_q6 = ppem
-            ls_r.x = st.native_w >> 1
-            ls_r.y = sy
-            ls_r.w = (st.native_w >> 1) - pad
-            ls_r.h = sh
-            ls_r.fg = tc.status_fg
-            ls_r.align = 2
-            draw_label(surf_dst, res, &ls_r, &st.status_msg[0], st.status_len as u64)
-        end
-    end
-
     export function has_dirty(st: *const State): u32
         if st.dirty_full ~= 0 or st.dirty_header ~= 0 or st.dirty_body ~= 0 or st.dirty_status ~= 0 or st.font_metrics_dirty ~= 0 then
             return 1
@@ -11478,6 +10674,170 @@ region text
         return 0
     end
 
+    // ---- Milotic Chrome Bridge Exports ----
+
+    export function chrome_effective_dark(st: *const State): u32
+        local tc: themes.ThemeColors
+        resolve_theme(st, &tc)
+        if tc.dark ~= 0 then return 1 end
+        return 0
+    end
+
+    export function chrome_tree_item_info(st: *const State, idx: u32, out_buf: *u8, cap: u32, out_is_dir: *u32, out_expanded: *u32): u32
+        if idx >= st.tree_count or cap == 0 then
+            out_is_dir[0] = 0
+            out_expanded[0] = 0
+            return 0
+        end
+        local item: *const TreeItem = &st.tree[idx]
+        out_is_dir[0] = item.is_dir as u32
+        out_expanded[0] = item.expanded as u32
+        local pos: u32 = 0
+        local ind_sp: u32 = (item.indent as u32) * 2
+        if ind_sp > 16 then ind_sp = 16 end
+        while pos < ind_sp and pos < cap do
+            out_buf[pos] = 32
+            pos += 1
+        end
+        local i: u32 = 0
+        local nlen: u32 = item.name_len as u32
+        while i < nlen and pos < cap do
+            out_buf[pos] = item.name[i]
+            pos += 1
+            i += 1
+        end
+        return pos
+    end
+
+    export function chrome_tree_item_is_active(st: *const State, idx: u32): u32
+        if idx >= st.tree_count or st.tab_count == 0 then return 0 end
+        local item: *const TreeItem = &st.tree[idx]
+        if item.is_dir ~= 0 then return 0 end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if bytes_eq(&item.path[0], item.path_len as u32, &tab.path[0], tab.path_len) then
+            return 1
+        end
+        return 0
+    end
+
+    export function chrome_has_vex_active(st: *const State): u32
+        if st.tab_count == 0 then return 0 end
+        if is_vex_id(st, st.tabs[st.active_tab].lang) then return 1 end
+        return 0
+    end
+
+    export function chrome_cursor_ln_col(st: *const State, out_ln: *u32, out_col: *u32)
+        if st.tab_count == 0 then
+            out_ln[0] = 1
+            out_col[0] = 1
+            return
+        end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        out_ln[0] = tab.cursor_line + 1
+        out_col[0] = tab.cursor_col + 1
+    end
+
+    export function chrome_active_lang_name(st: *const State, out_buf: *u8, cap: u32): u32
+        if st.tab_count == 0 or (st.gram_reg as u64) == 0 or cap == 0 then return 0 end
+        local tab: *const TabDoc = &st.tabs[st.active_tab]
+        if tab.lang >= st.gram_reg.count then return 0 end
+        local gd: *const grammar.GrammarDef = &st.gram_reg.grams[tab.lang]
+        local n: u32 = gd.name_len as u32
+        if n > cap then n = cap end
+        copy_bytes(out_buf, &gd.name[0], n)
+        return n
+    end
+
+    export function chrome_sync_metrics(st: *State, hdr_h_px: i32, st_h_px: i32, sb_w_pt: i32)
+        if hdr_h_px > 0 then st.header_h_px = hdr_h_px end
+        st.status_h_px = st_h_px
+        if st.sidebar_open ~= 0 and sb_w_pt >= SIDEBAR_MIN_PT then
+            st.sidebar_w_pt = sb_w_pt
+        end
+        recompute_visible_lines(st)
+    end
+
+    export function chrome_toggle_sidebar(st: *State)
+        if st.sidebar_open ~= 0 then st.sidebar_open = 0 else st.sidebar_open = 1 end
+        if st.tab_count > 0 then ensure_cursor_visible(st) end
+        st.dirty_full = 1
+    end
+
+    export function chrome_new_file(st: *State)
+        open_scratch_tab(st)
+        st.dirty_full = 1
+    end
+
+    export function chrome_trigger_build(st: *State, out: *Outcome)
+        if st.build_status == BUILD_RUNNING then
+            out.action = ACTION_STOP_BUILD
+        else
+            out.action = ACTION_RUN_BUILD
+        end
+    end
+
+    export function chrome_toggle_preview(st: *State)
+        if st.preview_open ~= 0 then st.preview_open = 0 else st.preview_open = 1 end
+        st.dirty_full = 1
+    end
+
+    export function chrome_toggle_popover(st: *State, mode: u32, now_ns: u64)
+        local m: u8 = mode as u8
+        if st.popover_mode == m then
+            set_popover_mode(st, POP_NONE, now_ns)
+        elseif m == POP_GOTO_LINE then
+            open_goto_popover(st, now_ns)
+        else
+            set_popover_mode(st, m, now_ns)
+        end
+        st.dirty_full = 1
+    end
+
+    export function chrome_toggle_eol(st: *State)
+        if st.tab_count == 0 then return end
+        local tab_e: *TabDoc = cur_tab(st)
+        if tab_e.eol_crlf ~= 0 then
+            tab_e.eol_crlf = 0
+            set_status(st, "Line endings: LF", 16)
+        else
+            tab_e.eol_crlf = 1
+            set_status(st, "Line endings: CRLF", 18)
+        end
+        st.dirty_status = 1
+    end
+
+    export function chrome_open_diags(st: *State, now_ns: u64)
+        st.intel_loc_mode = INTEL_LIST_DIAGS
+        set_popover_mode(st, POP_INTEL_LIST, now_ns)
+        st.dirty_full = 1
+    end
+
+    export function chrome_click_tree_row(st: *State, idx: u32, out: *Outcome)
+        if idx >= st.tree_count then return end
+        if st.tree[idx].is_dir ~= 0 then
+            out.action = ACTION_TOGGLE_TREE_DIR
+            out.aux = idx
+        else
+            out.action = ACTION_OPEN_TREE_FILE
+            out.aux = idx
+        end
+    end
+
+    export function render_viewport_full(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources)
+        if st.font_metrics_dirty ~= 0 then
+            recompute_font_metrics(st, res.fonts)
+            st.dirty_full = 1
+        end
+        local tc: themes.ThemeColors
+        resolve_theme(st, &tc)
+        paint_body(st, surf_dst, res, &tc)
+        paint_active_popover(st, surf_dst, res, &tc)
+        st.dirty_full = 0
+        st.dirty_header = 0
+        st.dirty_body = 0
+        st.dirty_status = 0
+    end
+
     export function render_frame(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources, out_damage: *proto.DamageRect): i32
         if st.font_metrics_dirty ~= 0 then
             recompute_font_metrics(st, res.fonts)
@@ -11487,10 +10847,8 @@ region text
         local tc: themes.ThemeColors
         resolve_theme(st, &tc)
 
-        if st.dirty_full ~= 0 or st.popover_mode ~= POP_NONE or st.closing_popover_mode ~= POP_NONE then
-            paint_header(st, surf_dst, res, &tc)
+        if st.dirty_full ~= 0 or st.dirty_header ~= 0 or st.dirty_status ~= 0 or st.popover_mode ~= POP_NONE or st.closing_popover_mode ~= POP_NONE then
             paint_body(st, surf_dst, res, &tc)
-            paint_status(st, surf_dst, res, &tc)
             paint_active_popover(st, surf_dst, res, &tc)
             st.dirty_full = 0
             st.dirty_header = 0
@@ -11500,39 +10858,18 @@ region text
         end
 
         local dmg_cnt: i32 = 0
-        if st.dirty_header ~= 0 then
-            paint_header(st, surf_dst, res, &tc)
-            st.dirty_header = 0
-            out_damage[dmg_cnt].x = 0
-            out_damage[dmg_cnt].y = 0
-            out_damage[dmg_cnt].width = st.native_w as u32
-            out_damage[dmg_cnt].height = st.header_h_px as u32
-            dmg_cnt += 1
-        end
         if st.dirty_body ~= 0 then
             paint_body(st, surf_dst, res, &tc)
             st.dirty_body = 0
+            local sx: i32 = math.scale_q16(content_left_pt(st), st.scale_q16)
+            local cr_px: i32 = math.scale_q16(content_right_pt(st), st.scale_q16)
             local bh: i32 = st.native_h - st.header_h_px - st.status_h_px
-            if bh > 0 then
-                out_damage[dmg_cnt].x = 0
+            if bh > 0 and cr_px > sx then
+                out_damage[dmg_cnt].x = sx as u32
                 out_damage[dmg_cnt].y = st.header_h_px as u32
-                out_damage[dmg_cnt].width = st.native_w as u32
+                out_damage[dmg_cnt].width = (cr_px - sx) as u32
                 out_damage[dmg_cnt].height = bh as u32
                 dmg_cnt += 1
-            end
-        end
-        if st.dirty_status ~= 0 then
-            st.dirty_status = 0
-            if st.show_status_bar ~= 0 and st.status_h_px > 0 then
-                paint_status(st, surf_dst, res, &tc)
-                local sy: i32 = st.native_h - st.status_h_px
-                if sy >= st.header_h_px then
-                    out_damage[dmg_cnt].x = 0
-                    out_damage[dmg_cnt].y = sy as u32
-                    out_damage[dmg_cnt].width = st.native_w as u32
-                    out_damage[dmg_cnt].height = st.status_h_px as u32
-                    dmg_cnt += 1
-                end
             end
         end
 

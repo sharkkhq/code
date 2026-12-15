@@ -1,0 +1,670 @@
+// user/apps/code/code_chrome.hydro — Milotic UIML + CSS Chrome Host for Code.app
+// Owns HeaderBar (traffic lights, title, actions), .sidebar.glass file explorer, and StatusBar
+// via Milotic, while the native Hydro editor/gutter/minimap/VEX/build canvas paints into #editor-viewport.
+
+import "std/gfx/blit.asm" as blit
+import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/font.asm" as font
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/milotic/types.hydro" as mtypes
+import "user/lib/milotic/render_sink.hydro" as msink
+import "user/lib/milotic/milotic.hydro" as milotic
+import "user/apps/code/code_core.hydro" as core
+
+export const CODE_UI_NODES: u32   = 384
+export const CODE_UI_STRINGS: u32 = 24576
+export const CODE_UI_RULES: u32   = 640
+export const CODE_UI_DECLS: u32   = 2048
+export const CODE_UI_TRACKS: u32  = 64
+export const MAX_UI_TREE_ROWS: u32 = 96
+
+export struct CodeChromeAssets
+    uiml_ptr:    *const u8
+    uiml_len:    u64
+    sys_css_ptr: *const u8
+    sys_css_len: u64
+    app_css_ptr: *const u8
+    app_css_len: u64
+end
+
+export struct CodeChrome
+    tree:               *mtypes.Tree
+    sheet:              *mtypes.Stylesheet
+    ready:              u32
+    id_header:          i32
+    id_title:           i32
+    id_sidebar:         i32
+    id_project:         i32
+    id_sb_empty:        i32
+    id_sb_scroll:       i32
+    id_sb_tree:         i32
+    id_viewport:        i32
+    id_status_bar:      i32
+    id_status_pills:    i32
+    id_lbl_status:      i32
+    id_btn_sidebar:     i32
+    id_btn_open_folder: i32
+    id_btn_new_file:    i32
+    id_btn_save:        i32
+    id_btn_build:       i32
+    id_btn_preview:     i32
+    id_btn_settings:    i32
+    id_btn_sb_open:     i32
+    id_btn_sb_cta:      i32
+    id_btn_goto:        i32
+    id_btn_indent:      i32
+    id_btn_lang:        i32
+    id_btn_eol:         i32
+    id_btn_diags:       i32
+    row_nodes:          [96]i32
+    row_count:          u32
+    vp_x_px:            i32
+    vp_y_px:            i32
+    vp_w_px:            i32
+    vp_h_px:            i32
+    vp_x_pt:            i32
+    vp_y_pt:            i32
+    vp_w_pt:            i32
+    vp_h_pt:            i32
+    last_log_w:         i32
+    last_log_h:         i32
+    last_scale_q16:     u32
+    last_theme:         u32
+    last_accent:        u32
+    last_focused:       u32
+    last_maximized:     u32
+    last_text_scale:    u8
+    last_wc_side:       u8
+    last_wc_order:      u8
+    last_reduce_motion: u8
+    last_sidebar_open:  u32
+    last_show_status:   u32
+    last_has_project:   u32
+    last_tree_count:    u32
+    last_active_tab:    u32
+    last_tab_count:     u32
+    last_title_len:     u32
+    last_title:         [64]u8
+    last_status_len:    u32
+    last_status:        [96]u8
+    last_cursor_line:   u32
+    last_cursor_col:    u32
+    last_has_vex:       u32
+    last_indent_key:    u32
+    last_lang_id:       u32
+    last_eol_crlf:      u32
+    last_diag_key:      u32
+    chrome_dirty:       u32
+end
+
+region text
+
+    function set_hidden(tree: *mtypes.Tree, node_id: i32, hidden: bool)
+        if node_id < 0 then return end
+        if hidden then
+            milotic.add_class(tree, node_id, "hidden", 6)
+        else
+            milotic.remove_class(tree, node_id, "hidden", 6)
+        end
+    end
+
+    function bytes_eq(a: *const u8, alen: u32, b: *const u8, blen: u32): bool
+        if alen ~= blen then return false end
+        local i: u32 = 0
+        while i < alen do
+            if a[i] ~= b[i] then return false end
+            i += 1
+        end
+        return true
+    end
+
+    function append_u32(buf: *u8, pos: u32, cap: u32, val: u32): u32
+        local tmp: [12]u8
+        local n: u32 = 0
+        local v: u32 = val
+        if v == 0 then
+            tmp[0] = 48
+            n = 1
+        else
+            while v > 0 and n < 12 do
+                local d: u32 = v % 10
+                tmp[n] = (48 + d) as u8
+                v = v / 10
+                n += 1
+            end
+        end
+        local p: u32 = pos
+        while n > 0 and p < cap do
+            n -= 1
+            buf[p] = tmp[n]
+            p += 1
+        end
+        return p
+    end
+
+    export function init(ch: *CodeChrome, tree: *mtypes.Tree, sheet: *mtypes.Stylesheet, assets: *const CodeChromeAssets): u32
+        ch.tree = tree
+        ch.sheet = sheet
+        ch.ready = 0
+        ch.row_count = 0
+        ch.vp_x_px = 0; ch.vp_y_px = 0; ch.vp_w_px = 0; ch.vp_h_px = 0
+        ch.vp_x_pt = 0; ch.vp_y_pt = 0; ch.vp_w_pt = 0; ch.vp_h_pt = 0
+        ch.last_log_w = 0; ch.last_log_h = 0; ch.last_scale_q16 = 0
+        ch.last_theme = 0xFFFFFFFF; ch.last_accent = 0xFFFFFFFF
+        ch.last_focused = 0xFFFFFFFF; ch.last_maximized = 0xFFFFFFFF
+        ch.last_text_scale = 0xFF; ch.last_wc_side = 0xFF
+        ch.last_wc_order = 0xFF; ch.last_reduce_motion = 0xFF
+        ch.last_sidebar_open = 0xFFFFFFFF; ch.last_show_status = 0xFFFFFFFF
+        ch.last_has_project = 0xFFFFFFFF; ch.last_tree_count = 0xFFFFFFFF
+        ch.last_active_tab = 0xFFFFFFFF; ch.last_tab_count = 0xFFFFFFFF
+        ch.last_title_len = 0; ch.last_status_len = 0
+        ch.last_cursor_line = 0xFFFFFFFF; ch.last_cursor_col = 0xFFFFFFFF
+        ch.last_has_vex = 0xFFFFFFFF
+        ch.last_indent_key = 0xFFFFFFFF; ch.last_lang_id = 0xFFFFFFFF
+        ch.last_eol_crlf = 0xFFFFFFFF; ch.last_diag_key = 0xFFFFFFFF
+        ch.chrome_dirty = 1
+
+        local diag: mtypes.Diagnostic
+        if milotic.load_uiml(tree, assets.uiml_ptr, assets.uiml_len, &diag) ~= 0 then
+            return 1
+        end
+        if milotic.load_css(sheet, assets.sys_css_ptr, assets.sys_css_len, &diag) ~= 0 then
+            return 2
+        end
+        if milotic.append_css(sheet, assets.app_css_ptr, assets.app_css_len, &diag) ~= 0 then
+            return 3
+        end
+
+        tree.host.resize_border_pt = 6
+        milotic.set_window_controls(tree, 0, 0, 1)
+
+        ch.id_header          = milotic.find_by_id(tree, "code-header", 11)
+        ch.id_title           = milotic.find_by_id(tree, "lbl-title", 9)
+        ch.id_sidebar         = milotic.find_by_id(tree, "code-sidebar", 12)
+        ch.id_project         = milotic.find_by_id(tree, "lbl-project", 11)
+        ch.id_sb_empty        = milotic.find_by_id(tree, "sb-empty", 8)
+        ch.id_sb_scroll       = milotic.find_by_id(tree, "sb-scroll", 9)
+        ch.id_sb_tree         = milotic.find_by_id(tree, "sb-tree", 7)
+        ch.id_viewport        = milotic.find_by_id(tree, "editor-viewport", 15)
+        ch.id_status_bar      = milotic.find_by_id(tree, "status-bar", 10)
+        ch.id_status_pills    = milotic.find_by_id(tree, "status-pills", 12)
+        ch.id_lbl_status      = milotic.find_by_id(tree, "lbl-status", 10)
+        ch.id_btn_sidebar     = milotic.find_by_id(tree, "btn-sidebar", 11)
+        ch.id_btn_open_folder = milotic.find_by_id(tree, "btn-open-folder", 15)
+        ch.id_btn_new_file    = milotic.find_by_id(tree, "btn-new-file", 12)
+        ch.id_btn_save        = milotic.find_by_id(tree, "btn-save", 8)
+        ch.id_btn_build       = milotic.find_by_id(tree, "btn-build", 9)
+        ch.id_btn_preview     = milotic.find_by_id(tree, "btn-preview", 11)
+        ch.id_btn_settings    = milotic.find_by_id(tree, "btn-settings", 12)
+        ch.id_btn_sb_open     = milotic.find_by_id(tree, "btn-sb-open", 11)
+        ch.id_btn_sb_cta      = milotic.find_by_id(tree, "btn-sb-cta", 10)
+        ch.id_btn_goto        = milotic.find_by_id(tree, "btn-goto", 8)
+        ch.id_btn_indent      = milotic.find_by_id(tree, "btn-indent", 10)
+        ch.id_btn_lang        = milotic.find_by_id(tree, "btn-lang", 8)
+        ch.id_btn_eol         = milotic.find_by_id(tree, "btn-eol", 7)
+        ch.id_btn_diags       = milotic.find_by_id(tree, "btn-diags", 9)
+
+        ch.ready = 1
+        return 0
+    end
+
+    function rebuild_sidebar_tree(ch: *CodeChrome, st: *const core.State)
+        local tree: *mtypes.Tree = ch.tree
+        if ch.id_sb_tree < 0 then return end
+        milotic.clear_children(tree, ch.id_sb_tree)
+        ch.row_count = 0
+
+        local cnt: u32 = st.tree_count
+        if cnt > MAX_UI_TREE_ROWS then cnt = MAX_UI_TREE_ROWS end
+        local i: u32 = 0
+        local lbuf: [72]u8
+        while i < cnt do
+            local row_id: i32 = milotic.add_node(tree, ch.id_sb_tree, mtypes.Tag.Box)
+            if row_id < 0 then break end
+            ch.row_nodes[i] = row_id
+            ch.row_count = i + 1
+
+            local is_dir: u32 = 0
+            local expanded: u32 = 0
+            local is_open: u32 = 0
+            local nlen: u32 = core.chrome_tree_item_info(st, i, &lbuf[0], 64, &is_dir, &expanded)
+            local ico_id: i32 = milotic.add_node(tree, row_id, mtypes.Tag.Icon)
+            if ico_id >= 0 then
+                if is_dir ~= 0 then
+                    if expanded ~= 0 then
+                        milotic.set_icon(tree, ico_id, "folder-open-symbolic", 20)
+                    else
+                        milotic.set_icon(tree, ico_id, "folder-symbolic", 15)
+                    end
+                else
+                    milotic.set_icon(tree, ico_id, "text-x-generic-symbolic", 23)
+                end
+                milotic.set_icon_size(tree, ico_id, 15)
+            end
+            local lbl_id: i32 = milotic.add_node(tree, row_id, mtypes.Tag.Label)
+            if lbl_id >= 0 then
+                milotic.set_text(tree, lbl_id, &lbuf[0], nlen as u64)
+            end
+            is_open = core.chrome_tree_item_is_active(st, i)
+            milotic.set_checked(tree, row_id, is_open)
+            i += 1
+        end
+    end
+
+    export function sync(ch: *CodeChrome, st: *core.State, fonts: *font.Service): u32
+        if ch.ready == 0 then return 0 end
+        local tree: *mtypes.Tree = ch.tree
+        local sheet: *const mtypes.Stylesheet = ch.sheet
+        local need_resolve: bool = false
+        local need_layout: bool = false
+
+        local eff_theme: u32 = color.THEME_LIGHT as u32
+        if core.chrome_effective_dark(st) ~= 0 then
+            eff_theme = color.THEME_DARK as u32
+        end
+
+        if eff_theme ~= ch.last_theme or st.accent ~= ch.last_accent then
+            ch.last_theme = eff_theme
+            ch.last_accent = st.accent
+            need_resolve = true
+        end
+        if st.focused ~= ch.last_focused then
+            ch.last_focused = st.focused
+            local bd: u32 = 1
+            if st.focused ~= 0 then bd = 0 end
+            milotic.set_backdrop(tree, bd)
+            need_resolve = true
+        end
+        if st.maximized ~= ch.last_maximized then
+            ch.last_maximized = st.maximized
+            milotic.set_maximized(tree, st.maximized)
+            need_resolve = true
+        end
+        if st.text_scale ~= ch.last_text_scale then
+            ch.last_text_scale = st.text_scale
+            milotic.set_text_scale(tree, st.text_scale as u32)
+            need_layout = true
+        end
+        if st.win_ctrl_side ~= ch.last_wc_side or st.win_ctrl_order ~= ch.last_wc_order then
+            ch.last_wc_side = st.win_ctrl_side
+            ch.last_wc_order = st.win_ctrl_order
+            milotic.set_window_controls(tree, st.win_ctrl_side, st.win_ctrl_order, 1)
+            need_layout = true
+        end
+        if st.reduce_motion ~= ch.last_reduce_motion then
+            ch.last_reduce_motion = st.reduce_motion
+            milotic.set_reduce_motion(tree, st.reduce_motion as u32)
+        end
+        if st.log_w ~= ch.last_log_w or st.log_h ~= ch.last_log_h or st.scale_q16 ~= ch.last_scale_q16 then
+            ch.last_log_w = st.log_w
+            ch.last_log_h = st.log_h
+            ch.last_scale_q16 = st.scale_q16
+            need_layout = true
+        end
+
+        // Sync HeaderBar title
+        if not bytes_eq(&st.title[0], st.title_len, &ch.last_title[0], ch.last_title_len) then
+            local k: u32 = 0
+            while k < st.title_len and k < 64 do
+                ch.last_title[k] = st.title[k]
+                k += 1
+            end
+            ch.last_title_len = k
+            if k > 0 then
+                milotic.set_text(tree, ch.id_title, &st.title[0], k as u64)
+            else
+                milotic.set_text(tree, ch.id_title, "Code", 4)
+            end
+            need_layout = true
+        end
+
+        // Sync Sidebar visibility & tree content
+        if st.sidebar_open ~= ch.last_sidebar_open then
+            ch.last_sidebar_open = st.sidebar_open
+            set_hidden(tree, ch.id_sidebar, st.sidebar_open == 0)
+            need_resolve = true
+            need_layout = true
+        end
+        local has_proj: u32 = st.has_project as u32
+        if has_proj ~= ch.last_has_project or st.tree_count ~= ch.last_tree_count or st.active_tab ~= ch.last_active_tab or st.tab_count ~= ch.last_tab_count then
+            ch.last_has_project = has_proj
+            ch.last_tree_count = st.tree_count
+            ch.last_active_tab = st.active_tab
+            ch.last_tab_count = st.tab_count
+            set_hidden(tree, ch.id_status_pills, st.tab_count == 0)
+            local empty_sb: bool = (has_proj == 0 and st.tree_count == 0)
+            set_hidden(tree, ch.id_sb_empty, not empty_sb)
+            set_hidden(tree, ch.id_sb_scroll, empty_sb)
+            if has_proj ~= 0 and st.project_name_len > 0 then
+                milotic.set_text(tree, ch.id_project, &st.project_name[0], st.project_name_len as u64)
+            else
+                milotic.set_text(tree, ch.id_project, "NO FOLDER OPEN", 14)
+            end
+            if not empty_sb then
+                rebuild_sidebar_tree(ch, st)
+            end
+            need_resolve = true
+            need_layout = true
+        end
+
+        // Sync VEX Preview button visibility
+        local hvex: u32 = core.chrome_has_vex_active(st)
+        if hvex ~= ch.last_has_vex then
+            ch.last_has_vex = hvex
+            set_hidden(tree, ch.id_btn_preview, hvex == 0)
+            need_resolve = true
+            need_layout = true
+        end
+
+        // Sync StatusBar visibility & text
+        local svis: u32 = st.show_status_bar as u32
+        if svis ~= ch.last_show_status then
+            ch.last_show_status = svis
+            set_hidden(tree, ch.id_status_bar, svis == 0)
+            need_resolve = true
+            need_layout = true
+        end
+        if not bytes_eq(&st.status_msg[0], st.status_len, &ch.last_status[0], ch.last_status_len) then
+            local k: u32 = 0
+            while k < st.status_len and k < 96 do
+                ch.last_status[k] = st.status_msg[k]
+                k += 1
+            end
+            ch.last_status_len = k
+            milotic.set_text(tree, ch.id_lbl_status, &st.status_msg[0], k as u64)
+            need_layout = true
+        end
+
+        // Sync Ln/Col, Indent, Language, EOL & Diagnostics pills
+        if st.tab_count > 0 then
+            local cln: u32 = 1
+            local ccol: u32 = 1
+            core.chrome_cursor_ln_col(st, &cln, &ccol)
+            if cln ~= ch.last_cursor_line or ccol ~= ch.last_cursor_col then
+                ch.last_cursor_line = cln
+                ch.last_cursor_col = ccol
+                local lcbuf: [28]u8
+                lcbuf[0] = 76; lcbuf[1] = 110; lcbuf[2] = 32 // "Ln "
+                local p: u32 = append_u32(&lcbuf[0], 3, 26, cln)
+                lcbuf[p] = 44; lcbuf[p + 1] = 32; lcbuf[p + 2] = 67; lcbuf[p + 3] = 111; lcbuf[p + 4] = 108; lcbuf[p + 5] = 32 // ", Col "
+                p = append_u32(&lcbuf[0], p + 6, 26, ccol)
+                milotic.set_text(tree, ch.id_btn_goto, &lcbuf[0], p as u64)
+                need_layout = true
+            end
+            local tab_p: *const core.TabDoc = &st.tabs[st.active_tab]
+            local ikey: u32 = ((tab_p.indent_spaces as u32) << 8) | (tab_p.indent_width as u32)
+            if ikey ~= ch.last_indent_key then
+                ch.last_indent_key = ikey
+                local ibuf: [20]u8
+                local ip: u32 = append_u32(&ibuf[0], 0, 19, tab_p.indent_width as u32)
+                if tab_p.indent_spaces ~= 0 then
+                    ibuf[ip] = 32; ibuf[ip+1] = 83; ibuf[ip+2] = 112; ibuf[ip+3] = 97; ibuf[ip+4] = 99; ibuf[ip+5] = 101; ibuf[ip+6] = 115
+                    ip += 7
+                else
+                    ibuf[ip] = 32; ibuf[ip+1] = 84; ibuf[ip+2] = 97; ibuf[ip+3] = 98; ibuf[ip+4] = 115
+                    ip += 5
+                end
+                milotic.set_text(tree, ch.id_btn_indent, &ibuf[0], ip as u64)
+                need_layout = true
+            end
+            if tab_p.lang ~= ch.last_lang_id then
+                ch.last_lang_id = tab_p.lang
+                local gbuf: [32]u8
+                local glen: u32 = core.chrome_active_lang_name(st, &gbuf[0], 32)
+                if glen > 0 then
+                    milotic.set_text(tree, ch.id_btn_lang, &gbuf[0], glen as u64)
+                else
+                    milotic.set_text(tree, ch.id_btn_lang, "Plain Text", 10)
+                end
+                need_layout = true
+            end
+            local ek: u32 = tab_p.eol_crlf as u32
+            if ek ~= ch.last_eol_crlf then
+                ch.last_eol_crlf = ek
+                if ek ~= 0 then
+                    milotic.set_text(tree, ch.id_btn_eol, "UTF-8 · CRLF", 13)
+                else
+                    milotic.set_text(tree, ch.id_btn_eol, "UTF-8 · LF", 11)
+                end
+                need_layout = true
+            end
+            local dk: u32 = (st.intel_err_cnt << 16) | (st.intel_warn_cnt & 0xFFFF)
+            if dk ~= ch.last_diag_key then
+                ch.last_diag_key = dk
+                if st.intel_err_cnt == 0 and st.intel_warn_cnt == 0 then
+                    milotic.set_text(tree, ch.id_btn_diags, "0 problems", 10)
+                else
+                    local dbuf: [24]u8
+                    local dp: u32 = append_u32(&dbuf[0], 0, 23, st.intel_err_cnt)
+                    dbuf[dp] = 69; dbuf[dp + 1] = 32; dp += 2 // "E "
+                    dp = append_u32(&dbuf[0], dp, 23, st.intel_warn_cnt)
+                    dbuf[dp] = 87; dp += 1 // "W"
+                    milotic.set_text(tree, ch.id_btn_diags, &dbuf[0], dp as u64)
+                end
+                need_layout = true
+            end
+        end
+
+        if tree.need_resolve ~= 0 then need_resolve = true end
+        if tree.need_relayout ~= 0 then need_layout = true end
+
+        if need_resolve then
+            milotic.resolve(tree, sheet, eff_theme, st.accent)
+            tree.need_resolve = 0
+            need_layout = true
+        end
+        if need_layout and st.log_w > 0 and st.log_h > 0 then
+            local sc: u32 = st.scale_q16
+            if sc < 32768 then sc = 65536 end
+            milotic.layout(tree, st.log_w, st.log_h, sc, fonts)
+            tree.need_relayout = 0
+            local vp_px: mtypes.Rect
+            local vp_pt: mtypes.Rect
+            if milotic.node_rect_px(tree, ch.id_viewport, &vp_px) ~= 0 and milotic.node_rect_pt(tree, ch.id_viewport, &vp_pt) ~= 0 then
+                ch.vp_x_px = vp_px.x; ch.vp_y_px = vp_px.y; ch.vp_w_px = vp_px.w; ch.vp_h_px = vp_px.h
+                ch.vp_x_pt = vp_pt.x; ch.vp_y_pt = vp_pt.y; ch.vp_w_pt = vp_pt.w; ch.vp_h_pt = vp_pt.h
+                local sb_w_pt: i32 = 0
+                if st.sidebar_open ~= 0 then
+                    local sb_pt: mtypes.Rect
+                    if milotic.node_rect_pt(tree, ch.id_sidebar, &sb_pt) ~= 0 then
+                        sb_w_pt = sb_pt.w
+                    end
+                end
+                local st_h_px: i32 = 0
+                if st.show_status_bar ~= 0 then
+                    local st_px: mtypes.Rect
+                    if milotic.node_rect_px(tree, ch.id_status_bar, &st_px) ~= 0 then
+                        st_h_px = st_px.h
+                    end
+                end
+                core.chrome_sync_metrics(st, vp_px.y, st_h_px, sb_w_pt)
+            end
+            ch.chrome_dirty = 1
+            return 1
+        end
+        return 0
+    end
+
+    export function on_pointer(ch: *CodeChrome, st: *core.State, ev: *const proto.PointerEvent, now_ns: u64, out: *core.Outcome): u32
+        if ch.ready == 0 then return 0 end
+        // Let active Code popovers (until 3b migrates them) handle pointer first
+        if st.popover_mode ~= 0 then return 0 end
+
+        local tree: *mtypes.Tree = ch.tree
+        local kind: u32 = ev.kind
+        local lx: i32 = ev.x_q8 >> 8
+        local ly: i32 = ev.y_q8 >> 8
+        out.action = core.ACTION_NONE
+        out.aux = 0
+
+        if kind == (proto.POINTER_LEAVE as u32) then
+            milotic.on_pointer_leave(tree)
+            if tree.dirty_count > 0 then st.dirty_full = 1 end
+            return 0
+        end
+
+        local in_vp: bool = (lx >= ch.vp_x_pt) and (lx < ch.vp_x_pt + ch.vp_w_pt) and (ly >= ch.vp_y_pt) and (ly < ch.vp_y_pt + ch.vp_h_pt)
+        local on_edge: bool = (st.maximized == 0) and (lx < 6 or lx >= (st.log_w - 6) or ly < 6 or ly >= (st.log_h - 6))
+        local in_chrome: bool = (not in_vp) or (milotic.has_visible_overlay(tree) ~= 0) or (tree.pressed_id >= 0) or (tree.drag_mode ~= 0)
+
+        if (not in_chrome) and (not on_edge) then
+            if kind == (proto.POINTER_DOWN as u32) then
+                milotic.clear_focus(tree)
+            end
+            if tree.hovered_id >= 0 and tree.hovered_id ~= ch.id_viewport then
+                milotic.on_pointer_move(tree, lx, ly)
+                if tree.dirty_count > 0 then st.dirty_full = 1 end
+            end
+            return 0
+        end
+
+        if kind == (proto.POINTER_SCROLL as u32) then
+            if milotic.on_scroll_wheel(tree, lx, ly, ev.scroll_y) ~= 0 then
+                st.dirty_full = 1
+                out.action = core.ACTION_REPAINT
+                return 1
+            end
+            return 0
+        end
+
+        local ev_k: u32 = mtypes.EVENT_NONE as u32
+        local now_ms: u64 = now_ns / 1000000
+        if kind == (proto.POINTER_MOVE as u32) or kind == (proto.POINTER_ENTER as u32) then
+            ev_k = milotic.on_pointer_move(tree, lx, ly)
+            st.desired_cursor = tree.active_cursor as u32
+            if tree.dirty_count > 0 then
+                st.dirty_full = 1
+                out.action = core.ACTION_REPAINT
+            end
+            return 1
+        elseif kind == (proto.POINTER_DOWN as u32) then
+            ev_k = milotic.on_pointer_button_at(tree, lx, ly, ev.button, 1, now_ms)
+        elseif kind == (proto.POINTER_UP as u32) then
+            ev_k = milotic.on_pointer_button_at(tree, lx, ly, ev.button, 0, now_ms)
+        end
+
+        st.desired_cursor = tree.active_cursor as u32
+        local nid: i32 = tree.last_event.node_id
+
+        if ev_k == (mtypes.EVENT_CLOSE_REQUESTED as u32) then
+            out.action = core.ACTION_CLOSE
+        elseif ev_k == (mtypes.EVENT_MINIMIZE_REQ as u32) then
+            out.action = core.ACTION_MINIMIZE
+        elseif ev_k == (mtypes.EVENT_TOGGLE_MAXIMIZE as u32) then
+            out.action = core.ACTION_TOGGLE_MAX
+        elseif ev_k == (mtypes.EVENT_BEGIN_MOVE as u32) then
+            out.action = core.ACTION_BEGIN_MOVE
+        elseif ev_k == (mtypes.EVENT_BEGIN_RESIZE as u32) then
+            out.action = core.ACTION_BEGIN_RESIZE
+            out.aux = tree.last_event.aux
+        elseif ev_k == (mtypes.EVENT_CLICK as u32) then
+            if nid == ch.id_btn_sidebar then
+                core.chrome_toggle_sidebar(st)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_open_folder or nid == ch.id_btn_sb_open or nid == ch.id_btn_sb_cta then
+                out.action = core.ACTION_PICK_FOLDER
+                milotic.clear_focus(tree)
+            elseif nid == ch.id_btn_new_file then
+                core.chrome_new_file(st)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_save then
+                out.action = core.ACTION_SAVE
+                milotic.clear_focus(tree)
+            elseif nid == ch.id_btn_build then
+                core.chrome_trigger_build(st, out)
+                milotic.clear_focus(tree)
+            elseif nid == ch.id_btn_preview then
+                core.chrome_toggle_preview(st)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_settings then
+                core.chrome_toggle_popover(st, 1, now_ns)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_goto then
+                core.chrome_toggle_popover(st, 3, now_ns)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_indent then
+                core.chrome_toggle_popover(st, 5, now_ns)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_lang then
+                core.chrome_toggle_popover(st, 4, now_ns)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_eol then
+                core.chrome_toggle_eol(st)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            elseif nid == ch.id_btn_diags then
+                core.chrome_open_diags(st, now_ns)
+                milotic.clear_focus(tree)
+                out.action = core.ACTION_REPAINT
+            else
+                // Check sidebar tree row clicks
+                local ri: u32 = 0
+                while ri < ch.row_count do
+                    if nid == ch.row_nodes[ri] then
+                        core.chrome_click_tree_row(st, ri, out)
+                        milotic.clear_focus(tree)
+                        return 1
+                    end
+                    ri += 1
+                end
+            end
+        end
+
+        if tree.dirty_count > 0 then
+            st.dirty_full = 1
+            if out.action == core.ACTION_NONE then
+                out.action = core.ACTION_REPAINT
+            end
+        end
+        return 1
+    end
+
+    export function needs_chrome_repaint(ch: *const CodeChrome): u32
+        if ch.ready == 0 then return 0 end
+        if ch.chrome_dirty ~= 0 or ch.tree.dirty_count > 0 or milotic.has_visible_overlay(ch.tree) ~= 0 then
+            return 1
+        end
+        return 0
+    end
+
+    export function paint_chrome(ch: *CodeChrome, surf_dst: *blit.BlitSurface, res: *const core.RenderResources)
+        if ch.ready == 0 then return end
+        local pctx: mtypes.PaintContext = {
+            surface = surf_dst,
+            fonts = res.fonts,
+            icons_pack = res.icons_pack,
+            icons_len = res.icons_len,
+            scratch = res.scratch,
+            scratch_len = res.scratch_len,
+            ..0,
+        }
+        milotic.paint_tree(ch.tree, &pctx)
+    end
+
+    export function paint_overlays_and_premul(ch: *CodeChrome, surf_dst: *blit.BlitSurface, res: *const core.RenderResources)
+        if ch.ready == 0 then return end
+        local pctx: mtypes.PaintContext = {
+            surface = surf_dst,
+            fonts = res.fonts,
+            icons_pack = res.icons_pack,
+            icons_len = res.icons_len,
+            scratch = res.scratch,
+            scratch_len = res.scratch_len,
+            ..0,
+        }
+        milotic.paint_overlays(ch.tree, &pctx)
+        if milotic.root_is_translucent(ch.tree) ~= 0 then
+            msink.premul_clip(&pctx)
+        end
+        mtypes.clear_dirty(ch.tree)
+        ch.chrome_dirty = 0
+    end
+
+end

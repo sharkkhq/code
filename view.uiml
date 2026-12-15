@@ -1,0 +1,40 @@
+<window id="code-window" title="Code" width="850" height="550" min-width="450" min-height="400">
+    <header-bar id="code-header">
+        <button id="btn-sidebar" slot="start" class="flat icon-btn" icon="view-sidebar-end-symbolic" tooltip="Toggle Sidebar (Ctrl+B)"/>
+        <button id="btn-open-folder" slot="start" class="flat icon-btn" icon="folder-open-symbolic" tooltip="Open Folder (Ctrl+Shift+O)"/>
+        <button id="btn-new-file" slot="start" class="flat icon-btn" icon="document-new-symbolic" tooltip="New File (Ctrl+N)"/>
+        <button id="btn-save" slot="start" class="flat icon-btn" icon="document-save-symbolic" tooltip="Save (Ctrl+S)"/>
+        <label id="lbl-title" slot="center">Code</label>
+        <button id="btn-build" slot="end" class="flat icon-btn" icon="media-playback-start-symbolic" tooltip="Build &amp; Run (F5)"/>
+        <button id="btn-preview" slot="end" class="flat icon-btn hidden" icon="view-dual-symbolic" tooltip="Toggle Live VEX Preview"/>
+        <button id="btn-settings" slot="end" class="flat icon-btn" icon="open-menu-symbolic" tooltip="Settings &amp; Themes"/>
+    </header-bar>
+
+    <box id="code-body" class="code-body">
+        <box id="code-sidebar" class="sidebar glass code-sidebar hidden">
+            <box class="sidebar-hdr">
+                <label id="lbl-project" class="sidebar-heading">NO FOLDER OPEN</label>
+                <button id="btn-sb-open" class="flat sb-icon-btn" icon="folder-open-symbolic" tooltip="Open Folder"/>
+            </box>
+            <box id="sb-empty" class="sb-empty">
+                <button id="btn-sb-cta" class="suggested">Open Folder</button>
+            </box>
+            <scroll-view id="sb-scroll" class="sb-scroll hidden">
+                <list-box id="sb-tree" class="sb-tree"/>
+            </scroll-view>
+        </box>
+
+        <box id="editor-viewport" class="editor-viewport"/>
+    </box>
+
+    <box id="status-bar" class="status-bar">
+        <label id="lbl-status" class="caption status-msg"/>
+        <box id="status-pills" class="status-right hidden">
+            <button id="btn-goto" class="flat status-pill">Ln 1, Col 1</button>
+            <button id="btn-indent" class="flat status-pill">4 Spaces</button>
+            <button id="btn-lang" class="flat status-pill">Plain Text</button>
+            <button id="btn-eol" class="flat status-pill">UTF-8 · LF</button>
+            <button id="btn-diags" class="flat status-pill">0 problems</button>
+        </box>
+    </box>
+</window>

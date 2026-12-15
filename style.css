@@ -1,0 +1,136 @@
+/* Code.app Milotic Chrome Stylesheet (Pantheon x Aqua with Frosted Glass Sidebar) */
+
+window {
+    backdrop-filter: blur(22pt) saturate(128%) brightness(96%);
+    background: transparent;
+}
+
+.hidden {
+    display: none;
+}
+
+.code-body {
+    display: flex;
+    direction: row;
+    grow: 1;
+    overflow: clip;
+}
+
+.code-sidebar {
+    display: flex;
+    direction: column;
+    width: 220pt;
+    min-width: 150pt;
+    shrink: 0;
+    padding: 4pt;
+    gap: 4pt;
+    border-right: 1pt @border-subtle;
+}
+
+.sidebar-hdr {
+    display: flex;
+    direction: row;
+    align: center;
+    justify: between;
+    min-height: 26pt;
+    padding: 0pt 6pt;
+}
+
+.sidebar-heading {
+    font-size: 11pt;
+    font-weight: semibold;
+    color: @text-secondary;
+    text-overflow: ellipsis;
+}
+
+.sb-icon-btn {
+    width: 24pt;
+    height: 24pt;
+    min-width: 24pt;
+    min-height: 24pt;
+    padding: 0pt;
+    border-radius: 5pt;
+}
+
+.sb-empty {
+    display: flex;
+    direction: column;
+    padding: 16pt 8pt;
+}
+
+.sb-scroll {
+    display: flex;
+    direction: column;
+    grow: 1;
+}
+
+.sb-tree {
+    padding: 2pt;
+    gap: 1pt;
+}
+
+.sb-tree > box {
+    min-height: 24pt;
+    padding: 2pt 8pt;
+    gap: 6pt;
+    border: 1pt transparent;
+    border-radius: 5pt;
+}
+
+.sb-tree > box:hover {
+    background: @glass-control-hover;
+}
+
+.sb-tree > box:checked {
+    background: @accent-bg;
+    border: 1pt transparent;
+    color: @accent-text;
+}
+
+.editor-viewport {
+    display: flex;
+    direction: column;
+    grow: 1;
+    background: transparent;
+    cursor: text;
+}
+
+.status-bar {
+    display: flex;
+    direction: row;
+    align: center;
+    justify: between;
+    min-height: 26pt;
+    height: 26pt;
+    padding: 0pt 10pt;
+    gap: 8pt;
+    background: @header-bg;
+    border-top: 1pt @border-subtle;
+}
+
+.status-msg {
+    grow: 1;
+    text-overflow: ellipsis;
+}
+
+.status-right {
+    display: flex;
+    direction: row;
+    align: center;
+    gap: 4pt;
+    shrink: 0;
+}
+
+.status-pill {
+    min-height: 20pt;
+    height: 20pt;
+    padding: 0pt 6pt;
+    font-size: 11pt;
+    color: @text-secondary;
+    border-radius: 4pt;
+}
+
+.status-pill:hover {
+    color: @text-primary;
+    background: @hover-tint;
+}
