@@ -6918,8 +6918,10 @@ region text, exec, align=16
             mem32[a1 + proto.OpenRequest.min_width] = t0:32
             t0 = 400
             mem32[a1 + proto.OpenRequest.min_height] = t0:32
-            t0 = proto.FLAG_RESIZABLE | proto.FLAG_CLOSABLE | proto.FLAG_MAXIMIZABLE | proto.FLAG_PREMUL_ALPHA | proto.FLAG_ROUNDED_CLIP
+            t0 = proto.FLAG_RESIZABLE | proto.FLAG_CLOSABLE | proto.FLAG_MAXIMIZABLE | proto.FLAG_PREMUL_ALPHA | proto.FLAG_ROUNDED_CLIP | proto.FLAG_BACKDROP_BLUR
             mem32[a1 + proto.OpenRequest.surface_flags] = t0:32
+            movi @t0, 22 | (328 << 8) | (246 << 20)
+            mem32[a1 + proto.OpenRequest.header + proto.Header.aux] = t0:32
             t0 = 4
             mem32[a1 + proto.OpenRequest.title_len] = t0:32
             t0 = 9

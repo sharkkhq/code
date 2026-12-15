@@ -8224,6 +8224,45 @@ region text
     // Sidebar, Tab Bar, Find Bar & Live VEX v1 Split Preview Painters
     // ========================================================================
 
+    // Convert straight ARGB8888 pixels in [x..x+w) x [y..y+h) to premultiplied ARGB8888 for Porygon BLIT_FLAG_PREMUL.
+    function premul_rect(surf_dst: *blit.BlitSurface, rx: i32, ry: i32, rw: i32, rh: i32)
+        if rw <= 0 or rh <= 0 or (surf_dst.pixels as u64) == 0 then return end
+        local x0: i32 = rx
+        local y0: i32 = ry
+        local x1: i32 = rx + rw
+        local y1: i32 = ry + rh
+        if x0 < 0 then x0 = 0 end
+        if y0 < 0 then y0 = 0 end
+        if x1 > (surf_dst.width as i32) then x1 = surf_dst.width as i32 end
+        if y1 > (surf_dst.height as i32) then y1 = surf_dst.height as i32 end
+        if x0 >= x1 or y0 >= y1 then return end
+        local stride: u64 = surf_dst.stride_px as u64
+        local pixels: *u32 = surf_dst.pixels as *u32
+        local cy: i32 = y0
+        while cy < y1 do
+            local row: u64 = (cy as u64) * stride
+            local cx: i32 = x0
+            while cx < x1 do
+                local idx: u64 = row + (cx as u64)
+                local p: u32 = pixels[idx]
+                local a: u32 = (p >> 24) & 0xFF
+                if a == 0 then
+                    pixels[idx] = 0
+                elseif a < 255 then
+                    local r: u32 = (((p >> 16) & 0xFF) * a + 128)
+                    r = (r + (r >> 8)) >> 8
+                    local g: u32 = (((p >> 8) & 0xFF) * a + 128)
+                    g = (g + (g >> 8)) >> 8
+                    local b: u32 = ((p & 0xFF) * a + 128)
+                    b = (b + (b >> 8)) >> 8
+                    pixels[idx] = (a << 24) | (r << 16) | (g << 8) | b
+                end
+                cx += 1
+            end
+            cy += 1
+        end
+    end
+
     function paint_sidebar(st: *const State, surf_dst: *blit.BlitSurface, res: *const RenderResources, tc: *const themes.ThemeColors)
         local sw_pt: i32 = sidebar_cur_w_pt(st)
         if sw_pt <= 0 then return end
@@ -8235,13 +8274,27 @@ region text
         if bh <= 0 then return end
         local sep_w: i32 = math.scale_q16_min1(1, sc)
 
+        // Canonical calm frosted mineral glass surface (@glass-bg) matching Wingull, Pelipper & Files
+        local glass_bg: u32 = 0x92E2E4EA
+        local glass_sep: u32 = 0x22000000
+        local glass_hov: u32 = 0x1C000000
+        local glass_fg: u32 = 0xFF1A1C20
+        local glass_dim: u32 = 0xFF3E4148
+        if tc.dark ~= 0 then
+            glass_bg = 0x8E1E2026
+            glass_sep = 0x16FFFFFF
+            glass_hov = 0x18FFFFFF
+            glass_fg = 0xFFF0F0F0
+            glass_dim = 0xFFB0B0B0
+        end
+
         blit.set_clip(surf_dst, ox, by, ox + sw, by + bh)
         if st.sidebar_right ~= 0 then
-            blit.fill_rect(surf_dst, ox, by, sep_w, bh, tc.side_sep)
-            blit.fill_rect(surf_dst, ox + sep_w, by, sw - sep_w, bh, tc.side_bg)
+            blit.fill_rect(surf_dst, ox, by, sw, bh, glass_bg)
+            fill_linear_rect(surf_dst, ox, by, sep_w, bh, glass_sep)
         else
-            blit.fill_rect(surf_dst, ox, by, sw - sep_w, bh, tc.side_bg)
-            blit.fill_rect(surf_dst, ox + sw - sep_w, by, sep_w, bh, tc.side_sep)
+            blit.fill_rect(surf_dst, ox, by, sw, bh, glass_bg)
+            fill_linear_rect(surf_dst, ox + sw - sep_w, by, sep_w, bh, glass_sep)
         end
 
         // Header label: active project name or "NO FOLDER OPEN" + Open Folder button
@@ -8253,7 +8306,7 @@ region text
         ls_h.y = by
         ls_h.w = sw - math.scale_q16(42, sc)
         ls_h.h = hdr_h
-        ls_h.fg = tc.side_dim
+        ls_h.fg = glass_dim
         ls_h.align = 0
         if st.has_project ~= 0 and st.project_name_len > 0 then
             draw_label(surf_dst, res, &ls_h, &st.project_name[0], st.project_name_len as u64)
@@ -8270,12 +8323,12 @@ region text
         oib.x = ob_x + ((ob_sz - oico) >> 1)
         oib.y = ob_y + ((ob_sz - oico) >> 1)
         oib.size = oico
-        oib.tint = tc.side_dim
+        oib.tint = glass_dim
         if not draw_icon(surf_dst, res, "folder-open-symbolic", 20, &oib) then
             local ol: LabelSpec
             ol.face = font.FACE_SANS_SEMIBOLD as u32; ol.ppem_q6 = chrome_ppem(st, 11)
             ol.x = ob_x; ol.y = ob_y; ol.w = ob_sz; ol.h = ob_sz
-            ol.fg = tc.side_dim; ol.align = 1
+            ol.fg = glass_dim; ol.align = 1
             draw_label(surf_dst, res, &ol, "+", 1)
         end
 
@@ -8290,9 +8343,9 @@ region text
             if bw_e > 40 then
                 local ebox: surf.RoundedBoxSpec = {
                     x = bx_e, y = by_e, width = bw_e, height = bh_e,
-                    radius_px = math.scale_q16_min1(4, sc),
+                    radius_px = math.scale_q16_min1(5, sc),
                     fill_top = accent500_e, fill_bottom = accent700_e,
-                    border_color = accent700_e,
+                    border_color = 0,
                     ..0,
                 }
                 surf.draw_bordered_box(surf_dst, &ebox)
@@ -8302,6 +8355,7 @@ region text
                 le.fg = color.contrast_ink(accent500_e); le.align = 1
                 draw_label(surf_dst, res, &le, "Open Folder", 11)
             end
+            premul_rect(surf_dst, ox, by, sw, bh)
             blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
             return
         end
@@ -8313,7 +8367,7 @@ region text
         local accent700: u32 = resolve_accent(st, color.SHADE_700 as u32)
         local accent900: u32 = resolve_accent(st, color.SHADE_900 as u32)
         local pill_pad: i32 = math.scale_q16(6, sc)
-        local pill_rad: i32 = math.scale_q16_min1(4, sc)
+        local pill_rad: i32 = math.scale_q16_min1(5, sc)
         local ppem: u32 = chrome_ppem(st, 12)
 
         local tpos_q8: i32 = st.tree_scroller.pos_q8
@@ -8343,19 +8397,17 @@ region text
                 }
                 if tc.dark ~= 0 then
                     sbox.fill_top = (accent300 & 0x00FFFFFF) | 0x38000000
-                    sbox.border_color = (accent300 & 0x00FFFFFF) | 0xCC000000
                 else
-                    sbox.fill_top = (accent500 & 0x00FFFFFF) | 0x47000000
-                    sbox.border_color = (accent700 & 0x00FFFFFF) | 0xC8000000
+                    sbox.fill_top = (accent500 & 0x00FFFFFF) | 0x2A000000
                 end
                 sbox.fill_bottom = sbox.fill_top
-                surf.draw_bordered_box(surf_dst, &sbox)
+                surf.draw_rounded_box(surf_dst, &sbox)
             elseif is_hov then
                 local hbox: surf.RoundedBoxSpec = {
                     x = ox + pill_pad, y = ry + math.scale_q16_min1(1, sc),
                     width = sw - sep_w - (pill_pad * 2), height = row_h - math.scale_q16_min1(2, sc),
                     radius_px = pill_rad,
-                    fill_top = tc.side_hov, fill_bottom = tc.side_hov,
+                    fill_top = glass_hov, fill_bottom = glass_hov,
                     ..0,
                 }
                 surf.draw_rounded_box(surf_dst, &hbox)
@@ -8363,7 +8415,7 @@ region text
 
             local ind_px: i32 = ox + math.scale_q16(12 + ((it.indent as i32) * 14), sc)
             local ico_sz: i32 = math.scale_q16_min1(16, sc)
-            local row_fg: u32 = tc.side_fg
+            local row_fg: u32 = glass_fg
             if is_open then
                 if tc.dark ~= 0 then
                     row_fg = accent100
@@ -8373,7 +8425,7 @@ region text
                     row_fg = accent700
                 end
             elseif it.is_dir ~= 0 then
-                row_fg = tc.side_dim
+                row_fg = glass_dim
             end
             local tib: IconBox
             tib.x = ind_px
@@ -8407,6 +8459,7 @@ region text
             ry += row_h
             idx += 1
         end
+        premul_rect(surf_dst, ox, by, sw, bh)
         blit.set_clip(surf_dst, 0, 0, st.native_w, st.native_h)
     end
 
