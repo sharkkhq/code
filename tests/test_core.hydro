@@ -138,29 +138,16 @@ region text
         local ps: core.PrefsState
         core.prefs_init(&ps, st)
         if ps.log_w ~= 760 or ps.log_h ~= 560 then return 29 end
-        // Point (757, 548) is on right border and within 16pt of bottom -> must promote to RIGHT|BOTTOM!
-        pev.x_q8 = 757 << 8
-        pev.y_q8 = 548 << 8
-        core.prefs_on_pointer(&ps, st, &pev, &out)
-        if out.action ~= core.ACTION_BEGIN_RESIZE or out.aux ~= ((proto.EDGE_RIGHT | proto.EDGE_BOTTOM) as u32) then return 90 end
-
-        // 3. Prefs live search (Ctrl+F -> type 'm' -> Esc clears search without closing!)
+        // 3. Data-driven Preferences API (category metadata, setting apply, reset defaults)
+        if core.chrome_prefs_count() < 20 then return 90 end
+        local pmeta: core.PrefsSettingMeta
+        core.chrome_prefs_setting_info(0, &pmeta)
+        if pmeta.tlen == 0 then return 91 end
+        if core.chrome_prefs_apply(st, 0, 0) ~= core.ACTION_SAVE_PREFS then return 92 end
+        if core.chrome_prefs_reset(st) ~= core.ACTION_SAVE_PREFS then return 93 end
         local kev: proto.KeyEvent
         kev.key_flags = devt.KEY_DOWN as u32
-        kev.modifiers = devt.MOD_CTRL as u32
-        kev.hid_code = 0x09 // HID_KEY_F
         kev.utf32 = 0
-        core.prefs_on_key(&ps, st, &kev, &out)
-        if ps.search_focused ~= 1 then return 91 end
-        kev.modifiers = 0
-        kev.hid_code = 0x10
-        kev.utf32 = 'm' as u32
-        core.prefs_on_key(&ps, st, &kev, &out)
-        if ps.search_len ~= 1 or ps.search_buf[0] ~= ('m' as u8) then return 92 end
-        kev.hid_code = 0x29 // HID_ESC
-        kev.utf32 = 0
-        core.prefs_on_key(&ps, st, &kev, &out)
-        if ps.search_len ~= 0 or out.action ~= core.ACTION_NONE then return 93 end
 
         // 4. Auto-close pairs & undo-safe prepare_tab_for_save
         st.auto_close_pairs = 1

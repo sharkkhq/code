@@ -1,0 +1,50 @@
+<window id="code-prefs-window" title="Code Preferences" width="760" height="540" min-width="580" min-height="420">
+    <header-bar id="prefs-header">
+        <label slot="center">Code Preferences</label>
+        <button id="btn-prefs-reset" slot="end">Reset Defaults</button>
+    </header-bar>
+
+    <box class="prefs-body">
+        <box class="sidebar prefs-sidebar">
+            <label class="sidebar-heading">CATEGORIES</label>
+            <list-box id="prefs-cats" class="prefs-nav">
+                <box id="cat-0" checked="true">
+                    <icon name="preferences-color-symbolic" size="16"/>
+                    <label>Appearance</label>
+                </box>
+                <box id="cat-1">
+                    <icon name="text-x-generic-symbolic" size="16"/>
+                    <label>Editor</label>
+                </box>
+                <box id="cat-2">
+                    <icon name="document-save-symbolic" size="16"/>
+                    <label>Formatting</label>
+                </box>
+                <box id="cat-3">
+                    <icon name="edit-find-symbolic" size="16"/>
+                    <label>Search &amp; Nav</label>
+                </box>
+                <box id="cat-4">
+                    <icon name="folder-open-symbolic" size="16"/>
+                    <label>Workspace</label>
+                </box>
+                <box id="cat-5">
+                    <icon name="media-playback-start-symbolic" size="16"/>
+                    <label>Intel &amp; Build</label>
+                </box>
+            </list-box>
+        </box>
+
+        <scroll-view class="prefs-content">
+            <box class="prefs-pane">
+                <box id="themes-section" class="prefs-pane">
+                    <label class="prefs-section">COLOR THEME</label>
+                    <box id="theme-grid" class="theme-grid"/>
+                </box>
+
+                <label id="lbl-cat-title" class="prefs-section">APPEARANCE</label>
+                <box id="prefs-list" class="card prefs-card"/>
+            </box>
+        </scroll-view>
+    </box>
+</window>

@@ -6,17 +6,53 @@ import "std/gfx/blit.asm" as blit
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/font.asm" as font
 import "user/lib/emerald/protocol.asm" as proto
+import "src/l0_abi/dev_types.asm" as devt
 import "user/lib/milotic/types.hydro" as mtypes
 import "user/lib/milotic/render_sink.hydro" as msink
 import "user/lib/milotic/milotic.hydro" as milotic
 import "user/apps/code/code_core.hydro" as core
 
-export const CODE_UI_NODES: u32   = 384
-export const CODE_UI_STRINGS: u32 = 24576
-export const CODE_UI_RULES: u32   = 640
-export const CODE_UI_DECLS: u32   = 2048
-export const CODE_UI_TRACKS: u32  = 64
-export const MAX_UI_TREE_ROWS: u32 = 96
+export const CODE_UI_NODES: u32      = 384
+export const CODE_UI_STRINGS: u32    = 24576
+export const CODE_UI_RULES: u32      = 640
+export const CODE_UI_DECLS: u32      = 2048
+export const CODE_UI_TRACKS: u32     = 64
+export const CODE_PREFS_NODES: u32   = 320
+export const CODE_PREFS_STRINGS: u32 = 24576
+export const MAX_UI_TREE_ROWS: u32   = 96
+
+export struct CodePrefs
+    tree:              *mtypes.Tree
+    sheet:             *mtypes.Stylesheet
+    ready:             u32
+    id_btn_reset:      i32
+    id_themes_sec:     i32
+    id_theme_grid:     i32
+    id_cat_title:      i32
+    id_prefs_list:     i32
+    cat_nodes:         [6]i32
+    theme_nodes:       [24]i32
+    theme_node_cnt:    u32
+    // Per-visible-setting control mapping (max 16 per category)
+    set_sids:          [16]u32
+    set_kinds:         [16]u8
+    set_ctrl_a:        [16]i32   // switch / mode-buttons / font '-'
+    set_ctrl_b:        [16]i32   // font reset ('10 pt')
+    set_ctrl_c:        [16]i32   // font '+'
+    set_count:         u32
+    last_log_w:        i32
+    last_log_h:        i32
+    last_scale_q16:    u32
+    last_theme:        u32
+    last_accent:       u32
+    last_focused:      u32
+    last_maximized:    u32
+    last_cat:          u32
+    last_theme_cnt:    u32
+    last_active_theme: u32
+    last_val_hash:     u32
+    dirty:             u32
+end
 
 export struct CodeChromeAssets
     uiml_ptr:    *const u8
@@ -676,6 +712,439 @@ region text
         end
         mtypes.clear_dirty(ch.tree)
         ch.chrome_dirty = 0
+    end
+
+    // ========================================================================
+    // Secondary Code Preferences Window (Milotic UIML + CSS, shared sheet)
+    // ========================================================================
+
+    export function prefs_init(cp: *CodePrefs, tree: *mtypes.Tree, sheet: *mtypes.Stylesheet, uiml_ptr: *const u8, uiml_len: u64): u32
+        cp.tree = tree
+        cp.sheet = sheet
+        cp.ready = 0
+        cp.theme_node_cnt = 0
+        cp.set_count = 0
+        cp.last_log_w = 0; cp.last_log_h = 0; cp.last_scale_q16 = 0
+        cp.last_theme = 0xFFFFFFFF; cp.last_accent = 0xFFFFFFFF
+        cp.last_focused = 0xFFFFFFFF; cp.last_maximized = 0xFFFFFFFF
+        cp.last_cat = 0xFFFFFFFF; cp.last_theme_cnt = 0xFFFFFFFF
+        cp.last_active_theme = 0xFFFFFFFF; cp.last_val_hash = 0xFFFFFFFF
+        cp.dirty = 1
+
+        local diag: mtypes.Diagnostic
+        if milotic.load_uiml(tree, uiml_ptr, uiml_len, &diag) ~= 0 then
+            return 1
+        end
+        tree.host.resize_border_pt = 6
+        milotic.set_window_controls(tree, 0, 0, 1)
+
+        cp.id_btn_reset  = milotic.find_by_id(tree, "btn-prefs-reset", 15)
+        cp.id_themes_sec = milotic.find_by_id(tree, "themes-section", 14)
+        cp.id_theme_grid = milotic.find_by_id(tree, "theme-grid", 10)
+        cp.id_cat_title  = milotic.find_by_id(tree, "lbl-cat-title", 13)
+        cp.id_prefs_list = milotic.find_by_id(tree, "prefs-list", 10)
+        cp.cat_nodes[0]  = milotic.find_by_id(tree, "cat-0", 5)
+        cp.cat_nodes[1]  = milotic.find_by_id(tree, "cat-1", 5)
+        cp.cat_nodes[2]  = milotic.find_by_id(tree, "cat-2", 5)
+        cp.cat_nodes[3]  = milotic.find_by_id(tree, "cat-3", 5)
+        cp.cat_nodes[4]  = milotic.find_by_id(tree, "cat-4", 5)
+        cp.cat_nodes[5]  = milotic.find_by_id(tree, "cat-5", 5)
+
+        cp.ready = 1
+        return 0
+    end
+
+    function prefs_value_hash(st: *const core.State, cat: u32): u32
+        local h: u32 = 0x811C9DC5
+        local total: u32 = core.chrome_prefs_count()
+        local sid: u32 = 0
+        local m: core.PrefsSettingMeta
+        while sid < total do
+            core.chrome_prefs_setting_info(sid, &m)
+            if (m.cat as u32) == cat then
+                local v: u32 = core.chrome_prefs_setting_value(st, sid)
+                h = (h ^ (v + (sid << 8))) * 16777619
+            end
+            sid += 1
+        end
+        return h
+    end
+
+    function rebuild_prefs_category(cp: *CodePrefs, st: *const core.State, cat: u32)
+        local tree: *mtypes.Tree = cp.tree
+        milotic.clear_children(tree, cp.id_prefs_list)
+        cp.set_count = 0
+
+        local cbuf: [32]u8
+        local clen: u32 = core.chrome_prefs_cat_name(cat, &cbuf[0], 32)
+        milotic.set_text(tree, cp.id_cat_title, &cbuf[0], clen as u64)
+
+        local total: u32 = core.chrome_prefs_count()
+        local sid: u32 = 0
+        local m: core.PrefsSettingMeta
+        local sbuf: [64]u8
+        local fbuf: [16]u8
+        while sid < total and cp.set_count < 16 do
+            core.chrome_prefs_setting_info(sid, &m)
+            if (m.cat as u32) == cat then
+                local idx: u32 = cp.set_count
+                if idx > 0 then
+                    local sep_id: i32 = milotic.add_node(tree, cp.id_prefs_list, mtypes.Tag.Box)
+                    if sep_id >= 0 then
+                        milotic.add_class(tree, sep_id, "prefs-sep", 9)
+                    end
+                end
+                local row_id: i32 = milotic.add_node(tree, cp.id_prefs_list, mtypes.Tag.Box)
+                if row_id < 0 then break end
+                milotic.add_class(tree, row_id, "prefs-row", 9)
+
+                local txt_id: i32 = milotic.add_node(tree, row_id, mtypes.Tag.Box)
+                if txt_id >= 0 then
+                    milotic.add_class(tree, txt_id, "prefs-row-text", 14)
+                    local tl: i32 = milotic.add_node(tree, txt_id, mtypes.Tag.Label)
+                    if tl >= 0 then
+                        milotic.add_class(tree, tl, "prefs-row-title", 15)
+                        milotic.set_text(tree, tl, m.title, m.tlen as u64)
+                    end
+                    local dl: i32 = milotic.add_node(tree, txt_id, mtypes.Tag.Label)
+                    if dl >= 0 then
+                        milotic.add_class(tree, dl, "caption", 7)
+                        milotic.set_text(tree, dl, m.desc, m.dlen as u64)
+                    end
+                end
+
+                local val: u32 = core.chrome_prefs_setting_value(st, sid)
+                cp.set_sids[idx] = sid
+                cp.set_kinds[idx] = m.kind
+                cp.set_ctrl_a[idx] = -1
+                cp.set_ctrl_b[idx] = -1
+                cp.set_ctrl_c[idx] = -1
+
+                if m.kind == 0 then
+                    local sw: i32 = milotic.add_node(tree, row_id, mtypes.Tag.Switch)
+                    if sw >= 0 then
+                        milotic.set_checked(tree, sw, val)
+                        cp.set_ctrl_a[idx] = sw
+                    end
+                elseif m.kind == 1 then
+                    local lnk: i32 = milotic.add_node(tree, row_id, mtypes.Tag.Box)
+                    if lnk >= 0 then
+                        milotic.add_class(tree, lnk, "linked", 6)
+                        local bm: i32 = milotic.add_node(tree, lnk, mtypes.Tag.Button)
+                        if bm >= 0 then milotic.set_text(tree, bm, "-", 1); cp.set_ctrl_a[idx] = bm end
+                        local br: i32 = milotic.add_node(tree, lnk, mtypes.Tag.Button)
+                        if br >= 0 then
+                            local fp: u32 = append_u32(&fbuf[0], 0, 12, val)
+                            fbuf[fp] = 32; fbuf[fp + 1] = 112; fbuf[fp + 2] = 116; fp += 3 // " pt"
+                            milotic.set_text(tree, br, &fbuf[0], fp as u64)
+                            cp.set_ctrl_b[idx] = br
+                        end
+                        local bp: i32 = milotic.add_node(tree, lnk, mtypes.Tag.Button)
+                        if bp >= 0 then milotic.set_text(tree, bp, "+", 1); cp.set_ctrl_c[idx] = bp end
+                    end
+                else
+                    local mb: i32 = milotic.add_node(tree, row_id, mtypes.Tag.ModeButtons)
+                    if mb >= 0 then
+                        local slen: u32 = core.chrome_prefs_seg_items(sid, m.cnt as u32, &sbuf[0], 64)
+                        mtypes.set_text_value(tree, mb, &sbuf[0], slen as u64)
+                        milotic.set_value(tree, mb, val as i32)
+                        cp.set_ctrl_a[idx] = mb
+                    end
+                end
+                cp.set_count = idx + 1
+            end
+            sid += 1
+        end
+    end
+
+    export function prefs_sync(cp: *CodePrefs, ps: *core.PrefsState, st: *const core.State, fonts: *font.Service): u32
+        if cp.ready == 0 then return 0 end
+        local tree: *mtypes.Tree = cp.tree
+        local sheet: *const mtypes.Stylesheet = cp.sheet
+        local need_resolve: bool = false
+        local need_layout: bool = false
+
+        if st.theme ~= cp.last_theme or st.accent ~= cp.last_accent then
+            cp.last_theme = st.theme
+            cp.last_accent = st.accent
+            need_resolve = true
+        end
+        if ps.focused ~= cp.last_focused then
+            cp.last_focused = ps.focused
+            local bd: u32 = 1
+            if ps.focused ~= 0 then bd = 0 end
+            milotic.set_backdrop(tree, bd)
+            need_resolve = true
+        end
+        if ps.maximized ~= cp.last_maximized then
+            cp.last_maximized = ps.maximized
+            milotic.set_maximized(tree, ps.maximized)
+            need_resolve = true
+        end
+        if ps.log_w ~= cp.last_log_w or ps.log_h ~= cp.last_log_h or ps.scale_q16 ~= cp.last_scale_q16 then
+            cp.last_log_w = ps.log_w
+            cp.last_log_h = ps.log_h
+            cp.last_scale_q16 = ps.scale_q16
+            need_layout = true
+        end
+
+        local cat: u32 = ps.active_cat as u32
+        if cat >= 6 then cat = 0 end
+        if cat ~= cp.last_cat then
+            cp.last_cat = cat
+            local ci: u32 = 0
+            while ci < 6 do
+                local chk: u32 = 0
+                if ci == cat then chk = 1 end
+                milotic.set_checked(tree, cp.cat_nodes[ci], chk)
+                ci += 1
+            end
+            set_hidden(tree, cp.id_themes_sec, cat ~= 0)
+            rebuild_prefs_category(cp, st, cat)
+            cp.last_val_hash = prefs_value_hash(st, cat)
+            need_resolve = true
+            need_layout = true
+        end
+
+        // Sync 18 TOML theme buttons when on Appearance tab
+        local tcnt: u32 = core.chrome_prefs_theme_count(st)
+        local athm: u32 = st.active_theme_idx as u32
+        if tcnt ~= cp.last_theme_cnt or athm ~= cp.last_active_theme then
+            cp.last_theme_cnt = tcnt
+            cp.last_active_theme = athm
+            milotic.clear_children(tree, cp.id_theme_grid)
+            cp.theme_node_cnt = 0
+            local tbuf: [48]u8
+            local ti: u32 = 0
+            while ti < tcnt and ti < 24 do
+                local bid: i32 = milotic.add_node(tree, cp.id_theme_grid, mtypes.Tag.Button)
+                if bid < 0 then break end
+                cp.theme_nodes[ti] = bid
+                cp.theme_node_cnt = ti + 1
+                milotic.add_class(tree, bid, "theme-btn", 9)
+                if ti == athm then
+                    milotic.add_class(tree, bid, "active", 6)
+                end
+                local tlen: u32 = core.chrome_prefs_theme_name(st, ti, &tbuf[0], 48)
+                milotic.set_text(tree, bid, &tbuf[0], tlen as u64)
+                ti += 1
+            end
+            need_resolve = true
+            need_layout = true
+        end
+
+        // Sync live setting values if changed externally (e.g., Reset Defaults or main window zoom)
+        local vh: u32 = prefs_value_hash(st, cat)
+        if vh ~= cp.last_val_hash then
+            cp.last_val_hash = vh
+            local k: u32 = 0
+            local fbuf: [16]u8
+            while k < cp.set_count do
+                local val: u32 = core.chrome_prefs_setting_value(st, cp.set_sids[k])
+                if cp.set_kinds[k] == 0 then
+                    milotic.set_checked(tree, cp.set_ctrl_a[k], val)
+                elseif cp.set_kinds[k] == 1 then
+                    local fp: u32 = append_u32(&fbuf[0], 0, 12, val)
+                    fbuf[fp] = 32; fbuf[fp + 1] = 112; fbuf[fp + 2] = 116; fp += 3
+                    milotic.set_text(tree, cp.set_ctrl_b[k], &fbuf[0], fp as u64)
+                else
+                    milotic.set_value(tree, cp.set_ctrl_a[k], val as i32)
+                end
+                k += 1
+            end
+            need_resolve = true
+            need_layout = true
+        end
+
+        if tree.need_resolve ~= 0 then need_resolve = true end
+        if tree.need_relayout ~= 0 then need_layout = true end
+
+        if need_resolve then
+            milotic.resolve(tree, sheet, st.theme, st.accent)
+            tree.need_resolve = 0
+            need_layout = true
+        end
+        if need_layout and ps.log_w > 0 and ps.log_h > 0 then
+            local sc: u32 = ps.scale_q16
+            if sc < 32768 then sc = 65536 end
+            milotic.layout(tree, ps.log_w, ps.log_h, sc, fonts)
+            tree.need_relayout = 0
+            cp.dirty = 1
+            ps.dirty = 1
+            return 1
+        end
+        return 0
+    end
+
+    export function prefs_on_pointer(cp: *CodePrefs, ps: *core.PrefsState, st: *core.State, ev: *const proto.PointerEvent, now_ns: u64, out: *core.Outcome)
+        out.action = core.ACTION_NONE
+        out.aux = 0
+        if cp.ready == 0 then return end
+        local tree: *mtypes.Tree = cp.tree
+        local kind: u32 = ev.kind
+        local lx: i32 = ev.x_q8 >> 8
+        local ly: i32 = ev.y_q8 >> 8
+
+        if kind == (proto.POINTER_LEAVE as u32) then
+            milotic.on_pointer_leave(tree)
+            if tree.dirty_count > 0 then ps.dirty = 1 end
+            return
+        elseif kind == (proto.POINTER_SCROLL as u32) then
+            if milotic.on_scroll_wheel(tree, lx, ly, ev.scroll_y) ~= 0 then
+                ps.dirty = 1
+                out.action = core.ACTION_REPAINT
+            end
+            return
+        end
+
+        local ev_k: u32 = mtypes.EVENT_NONE as u32
+        local now_ms: u64 = now_ns / 1000000
+        if kind == (proto.POINTER_MOVE as u32) or kind == (proto.POINTER_ENTER as u32) then
+            ev_k = milotic.on_pointer_move(tree, lx, ly)
+            ps.desired_cursor = tree.active_cursor as u32
+            if tree.dirty_count > 0 then
+                ps.dirty = 1
+                out.action = core.ACTION_REPAINT
+            end
+            return
+        elseif kind == (proto.POINTER_DOWN as u32) then
+            ev_k = milotic.on_pointer_button_at(tree, lx, ly, ev.button, 1, now_ms)
+        elseif kind == (proto.POINTER_UP as u32) then
+            ev_k = milotic.on_pointer_button_at(tree, lx, ly, ev.button, 0, now_ms)
+        end
+
+        ps.desired_cursor = tree.active_cursor as u32
+        local nid: i32 = tree.last_event.node_id
+
+        if ev_k == (mtypes.EVENT_CLOSE_REQUESTED as u32) then
+            out.action = core.ACTION_CLOSE
+            return
+        elseif ev_k == (mtypes.EVENT_MINIMIZE_REQ as u32) then
+            out.action = core.ACTION_MINIMIZE
+            return
+        elseif ev_k == (mtypes.EVENT_TOGGLE_MAXIMIZE as u32) then
+            out.action = core.ACTION_TOGGLE_MAX
+            return
+        elseif ev_k == (mtypes.EVENT_BEGIN_MOVE as u32) then
+            out.action = core.ACTION_BEGIN_MOVE
+            return
+        elseif ev_k == (mtypes.EVENT_BEGIN_RESIZE as u32) then
+            out.action = core.ACTION_BEGIN_RESIZE
+            out.aux = tree.last_event.aux
+            return
+        elseif ev_k == (mtypes.EVENT_CLICK as u32) then
+            if nid == cp.id_btn_reset then
+                out.action = core.chrome_prefs_reset(st)
+                cp.dirty = 1
+                ps.dirty = 1
+                return
+            end
+            local ti: u32 = 0
+            while ti < cp.theme_node_cnt do
+                if nid == cp.theme_nodes[ti] then
+                    out.action = core.chrome_prefs_select_theme(st, ti)
+                    cp.dirty = 1
+                    ps.dirty = 1
+                    return
+                end
+                ti += 1
+            end
+            local k: u32 = 0
+            while k < cp.set_count do
+                if cp.set_kinds[k] == 1 then
+                    if nid == cp.set_ctrl_a[k] then
+                        out.action = core.chrome_prefs_apply(st, cp.set_sids[k], 0)
+                        cp.dirty = 1; ps.dirty = 1; return
+                    elseif nid == cp.set_ctrl_b[k] then
+                        out.action = core.chrome_prefs_apply(st, cp.set_sids[k], 1)
+                        cp.dirty = 1; ps.dirty = 1; return
+                    elseif nid == cp.set_ctrl_c[k] then
+                        out.action = core.chrome_prefs_apply(st, cp.set_sids[k], 2)
+                        cp.dirty = 1; ps.dirty = 1; return
+                    end
+                end
+                k += 1
+            end
+        elseif ev_k == (mtypes.EVENT_CHANGE as u32) then
+            local ci: u32 = 0
+            while ci < 6 do
+                if nid == cp.cat_nodes[ci] then
+                    ps.active_cat = ci as u8
+                    cp.dirty = 1
+                    ps.dirty = 1
+                    out.action = core.ACTION_REPAINT
+                    return
+                end
+                ci += 1
+            end
+            local k: u32 = 0
+            while k < cp.set_count do
+                if nid == cp.set_ctrl_a[k] then
+                    out.action = core.chrome_prefs_apply(st, cp.set_sids[k], tree.last_event.aux)
+                    cp.dirty = 1
+                    ps.dirty = 1
+                    return
+                end
+                k += 1
+            end
+        end
+
+        if tree.dirty_count > 0 then
+            ps.dirty = 1
+            if out.action == core.ACTION_NONE then out.action = core.ACTION_REPAINT end
+        end
+    end
+
+    export function prefs_on_key(cp: *CodePrefs, ps: *core.PrefsState, ev: *const proto.KeyEvent, out: *core.Outcome)
+        out.action = core.ACTION_NONE
+        out.aux = 0
+        local is_down: u32 = 0
+        if (ev.key_flags & ((devt.KEY_DOWN as u32) | (devt.KEY_REPEAT as u32))) ~= 0 then
+            is_down = 1
+        end
+        if is_down == 0 then return end
+        local kc: u32 = ev.hid_code as u32
+        local has_ctrl: bool = (ev.modifiers & (devt.MOD_CTRL as u32)) ~= 0
+        if kc == 41 or (has_ctrl and kc == 26) then // Esc or Ctrl+W
+            out.action = core.ACTION_CLOSE
+            return
+        elseif has_ctrl and kc == 20 then // Ctrl+Q
+            out.action = core.ACTION_CLOSE
+            out.aux = 1
+            return
+        end
+        if cp.ready ~= 0 then
+            milotic.on_key(cp.tree, kc, ev.utf32, ev.modifiers, is_down)
+            if cp.tree.dirty_count > 0 then
+                ps.dirty = 1
+                out.action = core.ACTION_REPAINT
+            end
+        end
+    end
+
+    export function prefs_needs_repaint(cp: *const CodePrefs, ps: *const core.PrefsState): u32
+        if cp.ready == 0 then return 0 end
+        if cp.dirty ~= 0 or ps.dirty ~= 0 or cp.tree.dirty_count > 0 then
+            return 1
+        end
+        return 0
+    end
+
+    export function prefs_paint(cp: *CodePrefs, ps: *core.PrefsState, surf_dst: *blit.BlitSurface, res: *const core.RenderResources)
+        if cp.ready == 0 then return end
+        local pctx: mtypes.PaintContext = {
+            surface = surf_dst,
+            fonts = res.fonts,
+            icons_pack = res.icons_pack,
+            icons_len = res.icons_len,
+            scratch = res.scratch,
+            scratch_len = res.scratch_len,
+            ..0,
+        }
+        milotic.paint(cp.tree, &pctx)
+        mtypes.clear_dirty(cp.tree)
+        cp.dirty = 0
+        ps.dirty = 0
     end
 
 end

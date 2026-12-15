@@ -836,6 +836,9 @@ end
     code_uiml_start:
         incbin "user/apps/code/view.uiml"
     code_uiml_end:
+    code_prefs_uiml_start:
+        incbin "user/apps/code/prefs.uiml"
+    code_prefs_uiml_end:
     code_css_start:
         incbin "user/apps/code/style.css"
     code_css_end:
@@ -878,6 +881,10 @@ region bss, write, nobits, align=16
     code_ui_rules:   reserve u8[mtypes.CssRule.SIZE * cchrome.CODE_UI_RULES]
     code_ui_decls:   reserve u8[mtypes.StyleDecl.SIZE * cchrome.CODE_UI_DECLS]
     code_ui_tracks:  reserve u8[mtypes.GridTrack.SIZE * cchrome.CODE_UI_TRACKS]
+    code_prefs:         reserve u8[cchrome.CodePrefs.SIZE]
+    code_prefs_tree:    reserve u8[mtypes.Tree.SIZE]
+    code_prefs_nodes:   reserve u8[mtypes.Node.SIZE * cchrome.CODE_PREFS_NODES]
+    code_prefs_strings: reserve u8[cchrome.CODE_PREFS_STRINGS]
     all_texts:       reserve u8[core.MAX_TABS * core.TEXT_CAP]
     all_lines:       reserve u32[core.MAX_TABS * core.MAX_LINES]
     all_line_states: reserve u8[core.MAX_TABS * core.MAX_LINES]
@@ -5881,15 +5888,24 @@ region text, exec, align=16
 
             frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(surf: u8[blit.BlitSurface.SIZE]), align 16
                 pch := t1
+                addr @a0, code_prefs
+                addr @a1, prefs_state
+                addr @a2, code_state
+                addr @t0, render_res
+                a3 = mem64[t0 + core.RenderResources.fonts]
+                invoke cchrome.prefs_sync
+
+                addr @t0, rstate
                 t1:32 = mem32[t0 + RuntimeState.prefs_pool + rt.SurfacePool.fresh_pool]
                 if t1:32 ~= 0 then
                     addr @t0, prefs_state
                     a0 = 1
                     mem32[t0 + core.PrefsState.dirty] = a0:32
                 else
-                    addr @t0, prefs_state
-                    t1:32 = mem32[t0 + core.PrefsState.dirty]
-                    if t1:32 == 0 then
+                    addr @a0, code_prefs
+                    addr @a1, prefs_state
+                    invoke cchrome.prefs_needs_repaint
+                    if r0 == 0 then
                         goto .done
                     end
                 end
@@ -5920,11 +5936,11 @@ region text, exec, align=16
                 addr_stack @a0, frame.surf
                 invoke blit.surface_init
 
-                addr @a0, prefs_state
-                addr @a1, code_state
+                addr @a0, code_prefs
+                addr @a1, prefs_state
                 addr_stack @a2, frame.surf
                 addr @a3, render_res
-                invoke core.prefs_render_frame
+                invoke cchrome.prefs_paint
 
                 addr @a0, rstate
                 a3:32 = mem32[a0 + RuntimeState.prefs_cfg_ser]
@@ -6091,11 +6107,14 @@ region text, exec, align=16
                     if blen <u proto.PointerEvent.SIZE then
                         goto .done
                     end
-                    addr @a0, prefs_state
-                    addr @a1, code_state
-                    a2 := bufp
-                    addr_stack @a3, frame.out
-                    invoke core.prefs_on_pointer
+                    invoke usys.u_clock_monotonic
+                    a4 := r0
+                    addr @a0, code_prefs
+                    addr @a1, prefs_state
+                    addr @a2, code_state
+                    a3 := bufp
+                    addr_stack @a5, frame.out
+                    invoke cchrome.prefs_on_pointer
 
                     addr_stack @t0, frame.out
                     a0:32 = mem32[t0 + core.Outcome.action]
@@ -6129,11 +6148,11 @@ region text, exec, align=16
                     if blen <u proto.KeyEvent.SIZE then
                         goto .done
                     end
-                    addr @a0, prefs_state
-                    addr @a1, code_state
+                    addr @a0, code_prefs
+                    addr @a1, prefs_state
                     a2 := bufp
                     addr_stack @a3, frame.out
-                    invoke core.prefs_on_key
+                    invoke cchrome.prefs_on_key
 
                     addr_stack @t0, frame.out
                     a0:32 = mem32[t0 + core.Outcome.action]
@@ -7019,6 +7038,22 @@ region text, exec, align=16
             addr @a1, code_ui_tree
             addr @a2, code_ui_sheet
             invoke cchrome.init
+
+            // Initialize Milotic UIML + CSS secondary Preferences window (reusing shared code_ui_sheet!)
+            addr @a0, code_prefs_tree
+            addr @a1, code_prefs_nodes
+            movi @a2, cchrome.CODE_PREFS_NODES
+            addr @a3, code_prefs_strings
+            movi @a4, cchrome.CODE_PREFS_STRINGS
+            invoke milotic.init_tree
+
+            addr @a0, code_prefs
+            addr @a1, code_prefs_tree
+            addr @a2, code_ui_sheet
+            addr @a3, code_prefs_uiml_start
+            addr @a4, code_prefs_uiml_end
+            a4 -= a3
+            invoke cchrome.prefs_init
 
             // 3. Open pure-CSD toplevel Code window (850x550 logical, min 450x400)
             addr @a1, open_req
