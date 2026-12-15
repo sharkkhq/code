@@ -1672,8 +1672,8 @@ finalize_theme_defaults:
         // @loc user/apps/code/themes.hydro:308
             t0 = mem32[r_s0 + 104]
             a0 := t0
-            movi @a1, 4294967295
-            a2 = 22
+            movi @a1, 4278190080
+            a2 = 7
             invoke mix_rgb
             t0 := r0
             t0:32 := t0:32
@@ -1695,10 +1695,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 68] = t0
             else
         // @loc user/apps/code/themes.hydro:312
-            t0 = mem32[r_s0 + 64]
+            t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4278190080
-            a2 = 16
+            a2 = 20
             invoke mix_rgb
             t0 := r0
             t0:32 := t0:32
@@ -3387,14 +3387,14 @@ init_registry:
             addr_stack @t0, frame.l1
             t0 += 64
             mem64[stack + frame.e0] = t0
-            movi @t0, 4294439397
+            movi @t0, 4293650399
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
         // @loc user/apps/code/themes.hydro:538
             addr_stack @t0, frame.l1
             t0 += 68
             mem64[stack + frame.e0] = t0
-            movi @t0, 4293055932
+            movi @t0, 4291544246
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
         // @loc user/apps/code/themes.hydro:539
@@ -4421,9 +4421,9 @@ resolve_fallback:
             movi @t0, 4283783009
             mem32[r_s0 + 80] = t0
         // @loc user/apps/code/themes.hydro:724
-            movi @t0, 4293912536
+            movi @t0, 4293650399
             mem32[r_s0] = t0
-            movi @t0, 4293319622
+            movi @t0, 4291544246
             mem32[r_s0 + 4] = t0
             movi @t0, 4292134313
             mem32[r_s0 + 8] = t0
@@ -4666,8 +4666,8 @@ _hstr_3066:
     byte "Elementary Dark", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=64ed5b7d66cdfdefcba19731f70d4ca7559f0a6f5c009ce5bfe1850316ab23cf target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=a947b1f04a42a215dcd65a093832166e4e73f7254a1c6d88a5f4c55e09aba440 target=portable
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=f61f53083a7fa4c5d40024d22c0775e3cae52ffce8278def50b32f0524f0ac21
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=203278b290fcaa95046817e92ad6bfc4ded60294d470edf0e9bdfdd2751af146
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end
