@@ -5489,13 +5489,13 @@ end
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
 // @hydro-input kind=asm path=std/unicode.asm ver=1.0.0 blake3=44f6fb6f43733d96ab1176b4b3fa7bba10dc82ce4c18f0c8f3ba4e030b498a8b
 // @hydro-input kind=hydro path=test_core.hydro ver=0.0.0 blake3=306e1db9e8b9930196c6386d9ea4aa100a38c41795e421b43f4b3ee8adb60fde
-// @hydro-input kind=hydro path=user/apps/code/code_core.hydro ver=0.0.0 blake3=dd41a0ce41c235936d92b835d132f8a592f38b3f30ae4a85021ea1459b346d7f
+// @hydro-input kind=hydro path=user/apps/code/code_core.hydro ver=0.0.0 blake3=52e76cd2d64e4e0b874e561c48c853512f7232cf5c8ae79b472a513961bcd9ec
 // @hydro-input kind=hydro path=user/apps/code/grammar.hydro ver=0.0.0 blake3=fd489b442e3c868fb69edaa9446daf1a9de727bd3bbaa6e0a670523cf282080c
 // @hydro-input kind=hydro path=user/apps/code/intel.hydro ver=0.0.0 blake3=bd3ff6aa0b954f8181b40e40807af64b60d593896bcfab4480811a38afdca6fc
 // @hydro-input kind=hydro path=user/apps/code/plugins.hydro ver=0.0.0 blake3=9841abfea71e86400d2f9614f518bc768539603581dc13413748568eb479a37b
-// @hydro-input kind=hydro path=user/apps/code/themes.hydro ver=0.0.0 blake3=203278b290fcaa95046817e92ad6bfc4ded60294d470edf0e9bdfdd2751af146
-// @hydro-input kind=asm path=user/emerald/common/panel_ui.asm ver=0.0.0 blake3=a161124b0fdba1a32d933a5d61f7fdeee56caee8f1d3e3081d4e12975a3992d4
-// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=694aad0ac77694e059264c7f581fdf20ccba297fe5dd5edd6bd9a8055005b85e
+// @hydro-input kind=hydro path=user/apps/code/themes.hydro ver=0.0.0 blake3=8c2210ede1e22ce26f2fc5692af4b5b7cbcad45a741f7cd241cdfe739c2bf454
+// @hydro-input kind=asm path=user/emerald/common/panel_ui.asm ver=0.0.0 blake3=75ab1074c2e6079effd8d660f02403d740ba7d0ea7fb2ef1fd1dc845757e3c4c
+// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=86792ab3ff981538e98adb526143f236e549975314e5813e489979146ea4d13d
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=57da419e327f032877c5e4f2c8d7660c6f3205158df816af51deaaa5ab6426f1
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=34faa10490a8e286482044c35e29e247234a54261602f4d6b5c58bd9727f6200

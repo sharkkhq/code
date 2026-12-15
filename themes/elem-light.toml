@@ -3,8 +3,8 @@ name = "Elementary Light"
 appearance = "light"
 
 [chrome]
-header_top = "#EBE7DF"
-header_bottom = "#CBC4B6"
+header_top = "#E6E2DA"
+header_bottom = "#C5BEB0"
 header_border = "#D4C5A9"
 header_fg = "#3E4047"
 header_muted = "#6E7078"
