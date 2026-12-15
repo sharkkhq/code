@@ -8691,9 +8691,9 @@ region text
         }
         if tc.dark == 0 then
             if st.tab_hover == 31 then
-                cb.fill_top_argb = 0xFFF3F4F7; cb.fill_bottom_argb = 0xFFE1E4EA; cb.border_argb = 0x9E000000
+                cb.fill_top_argb = 0xFFF2F5FA; cb.fill_bottom_argb = 0xFFD7DCE7; cb.border_argb = 0x9E000000
             else
-                cb.fill_top_argb = 0xFFFFFFFF; cb.fill_bottom_argb = 0xFFECEDF1; cb.border_argb = 0x78000000
+                cb.fill_top_argb = 0xFFFFFFFF; cb.fill_bottom_argb = 0xFFE4E8F0; cb.border_argb = 0x78000000
             end
             cb.inner_highlight_argb = 0xCCFFFFFF
         else
@@ -9073,9 +9073,9 @@ region text
             }
             if tc.dark == 0 then
                 if st.tab_hover == 36 then
-                    rbtn.fill_top_argb = 0xFFF3F4F7; rbtn.fill_bottom_argb = 0xFFE1E4EA; rbtn.border_argb = 0x9E000000
+                    rbtn.fill_top_argb = 0xFFF2F5FA; rbtn.fill_bottom_argb = 0xFFD7DCE7; rbtn.border_argb = 0x9E000000
                 else
-                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFECEDF1; rbtn.border_argb = 0x78000000
+                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFE4E8F0; rbtn.border_argb = 0x78000000
                 end
                 rbtn.inner_highlight_argb = 0xCCFFFFFF
             else
@@ -9106,9 +9106,9 @@ region text
             rbtn.width = all_w
             if tc.dark == 0 then
                 if st.tab_hover == 37 then
-                    rbtn.fill_top_argb = 0xFFF3F4F7; rbtn.fill_bottom_argb = 0xFFE1E4EA; rbtn.border_argb = 0x9E000000
+                    rbtn.fill_top_argb = 0xFFF2F5FA; rbtn.fill_bottom_argb = 0xFFD7DCE7; rbtn.border_argb = 0x9E000000
                 else
-                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFECEDF1; rbtn.border_argb = 0x78000000
+                    rbtn.fill_top_argb = 0xFFFFFFFF; rbtn.fill_bottom_argb = 0xFFE4E8F0; rbtn.border_argb = 0x78000000
                 end
                 rbtn.inner_highlight_argb = 0xCCFFFFFF
             else
@@ -9612,7 +9612,7 @@ region text
             x = kx, y = ky, width = ksz, height = ksz,
             radius_tl = k_rad, radius_tr = k_rad, radius_br = k_rad, radius_bl = k_rad,
             fill_top_argb = color.scale_alpha(0xFFFFFFFF, alpha_u8),
-            fill_bottom_argb = color.scale_alpha(0xFFF5F6F8, alpha_u8),
+            fill_bottom_argb = color.scale_alpha(0xFFE4E8F0, alpha_u8),
             border_argb = color.scale_alpha(bdr, alpha_u8), border_width_px = 1,
             border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_mask,
             inner_highlight_argb = color.scale_alpha(0xCCFFFFFF, alpha_u8),
@@ -9679,9 +9679,9 @@ region text
             end
             if tc.dark == 0 then
                 if z_hov then
-                    zb.fill_top_argb = 0xFFF3F4F7; zb.fill_bottom_argb = 0xFFE1E4EA; zb.border_argb = 0x9E000000
+                    zb.fill_top_argb = 0xFFF2F5FA; zb.fill_bottom_argb = 0xFFD7DCE7; zb.border_argb = 0x9E000000
                 else
-                    zb.fill_top_argb = 0xFFFFFFFF; zb.fill_bottom_argb = 0xFFECEDF1; zb.border_argb = 0x78000000
+                    zb.fill_top_argb = 0xFFFFFFFF; zb.fill_bottom_argb = 0xFFE4E8F0; zb.border_argb = 0x78000000
                 end
                 zb.inner_highlight_argb = 0xCCFFFFFF
             else

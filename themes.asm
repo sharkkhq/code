@@ -207,132 +207,280 @@ SEC_ROOT = 0
 SEC_CHROME = 1
 SEC_EDITOR = 2
 SEC_SYNTAX = 3
+if_abi win64_x64
+    contract lower_b
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract lower_b
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract str_eq_ci
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract str_eq_ci
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract copy_clamped
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract copy_clamped
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract hex_nib
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract hex_nib
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function parse_hex_color(src: *const u8, len: u64, out_argb: *u32): bool
+if_abi win64_x64
+    contract parse_hex_color
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract parse_hex_color
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract mix_rgb
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract mix_rgb
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract with_alpha
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract with_alpha
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract zero_theme
+        inputs    abi.arg0
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract zero_theme
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract finalize_theme_defaults
+        inputs    abi.arg0, abi.arg1
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract finalize_theme_defaults
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract make_slug
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract make_slug
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function parse_toml(src: *const u8, len: u64, out: *ThemeDef): bool
 contract parse_toml
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
-    clobbers  abi.volatile_gp, flags
+    clobbers  abi.volatile, flags
     stack_net 0
 end
 // hydro: function find_by_name_or_id(reg: *const ThemeRegistry, key: *const u8, klen: u32): i32
+if_abi win64_x64
+    contract find_by_name_or_id
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract find_by_name_or_id
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract copy_theme_def
+        inputs    abi.arg0, abi.arg1
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract copy_theme_def
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function upsert(reg: *ThemeRegistry, def: *const ThemeDef): i32
+if_abi win64_x64
+    contract upsert
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract upsert
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function load_toml(reg: *ThemeRegistry, src: *const u8, len: u64): i32
 contract load_toml
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
-    clobbers  abi.volatile_gp, flags
+    clobbers  abi.volatile, flags
     stack_net 0
 end
 // hydro: function init_registry(reg: *ThemeRegistry)
+if_abi win64_x64
+    contract init_registry
+        inputs    abi.arg0
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract init_registry
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function resolve_colors(reg: *const ThemeRegistry, idx: u32, focused: u32, accent500: u32, accent300: u32, tc: *ThemeColors)
+if_abi win64_x64
+    contract resolve_colors
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract resolve_colors
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function resolve_fallback(is_dark_u32: u32, focused: u32, accent500: u32, accent300: u32, tc: *ThemeColors)
+if_abi win64_x64
+    contract resolve_fallback
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract resolve_fallback
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 region text
+// @hydro-local lower_b ch u8 user/apps/code/themes.hydro 125 1 0 0 1 7
+// @loc user/apps/code/themes.hydro:125
 align 4
 lower_b:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/themes.hydro:126
             t0 = 65
             t0 = zext8(t0)
             if r_s0 <u t0 then
@@ -349,6 +497,7 @@ lower_b:
             r0 := t0
             goto .ret
             .L0:
+        // @loc user/apps/code/themes.hydro:127
             t0 := r_s0
             r0 := t0
         .ret:
@@ -356,47 +505,49 @@ lower_b:
         ret
     end
 
+// @hydro-local str_eq_ci a const*u8 user/apps/code/themes.hydro 130 1 2 0 8 7
+// @hydro-local str_eq_ci alen u64 user/apps/code/themes.hydro 130 1 1 0 8 7
+// @hydro-local str_eq_ci b const*u8 user/apps/code/themes.hydro 130 1 3 0 8 7
+// @hydro-local str_eq_ci blen u64 user/apps/code/themes.hydro 130 1 4 0 8 7
+// @hydro-local str_eq_ci i u64 user/apps/code/themes.hydro 132 1 0 0 8 6
+// @loc user/apps/code/themes.hydro:130
 align 4
 str_eq_ci:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s2 := a0
             r_s1 := a1
             r_s3 := a2
             r_s4 := a3
+        // @loc user/apps/code/themes.hydro:131
             if r_s1 ~= r_s4 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:132
             r_s0 = 0
+        // @loc user/apps/code/themes.hydro:133
             .L1:
             if r_s0 >=u r_s1 then
                 goto .L2
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/themes.hydro:134
+            t0 = mem8[r_s2 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s3 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -404,9 +555,11 @@ str_eq_ci:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:135
             r_s0 += 1
             goto .L1
             .L2:
+        // @loc user/apps/code/themes.hydro:137
             t0 = 1
             r0 := t0
         .ret:
@@ -414,19 +567,29 @@ str_eq_ci:
         ret
     end
 
+// @hydro-local copy_clamped dst *u8 user/apps/code/themes.hydro 140 1 2 0 8 7
+// @hydro-local copy_clamped cap u32 user/apps/code/themes.hydro 140 1 4 0 4 7
+// @hydro-local copy_clamped src const*u8 user/apps/code/themes.hydro 140 1 3 0 8 7
+// @hydro-local copy_clamped slen u64 user/apps/code/themes.hydro 140 0 0 0 8 3
+// @hydro-local copy_clamped n u64 user/apps/code/themes.hydro 141 1 1 0 8 6
+// @hydro-local copy_clamped i u64 user/apps/code/themes.hydro 143 1 0 0 8 6
+// @loc user/apps/code/themes.hydro:140
 align 4
 copy_clamped:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64, e1: u64), align 16
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64), align 16
             r_s2 := a0
             r_s4 := a1
+            r_s4:32 := r_s4:32
             r_s3 := a2
             mem64[stack + frame.l3] = a3
+        // @loc user/apps/code/themes.hydro:141
             r_s1 = mem64[stack + frame.l3]
+        // @loc user/apps/code/themes.hydro:142
             t0 := r_s4
             t0 -= 1
             t0:32 := t0:32
@@ -436,37 +599,24 @@ copy_clamped:
             t0:32 := t0:32
             r_s1 := t0
             end
+        // @loc user/apps/code/themes.hydro:143
             r_s0 = 0
+        // @loc user/apps/code/themes.hydro:144
             .L3:
             if r_s0 >=u r_s1 then
                 goto .L4
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:145
+            t0 = mem8[r_s3 + r_s0]
+            mem8[r_s2 + r_s0] = t0
+        // @loc user/apps/code/themes.hydro:146
             r_s0 += 1
             goto .L3
             .L4:
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/themes.hydro:148
             t0 = 0
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s2 + r_s1] = t0
+        // @loc user/apps/code/themes.hydro:149
             t0 := r_s1
             t0 = zext8(t0)
             r0 := t0
@@ -475,15 +625,19 @@ copy_clamped:
         ret
     end
 
+// @hydro-local hex_nib ch u8 user/apps/code/themes.hydro 152 1 0 0 1 7
+// @loc user/apps/code/themes.hydro:152
 align 4
 hex_nib:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/themes.hydro:153
             t0 = 48
             t0 = zext8(t0)
             if r_s0 <u t0 then
@@ -506,6 +660,7 @@ hex_nib:
             r0 := t0
             goto .ret
             .L5:
+        // @loc user/apps/code/themes.hydro:154
             t0 = 97
             t0 = zext8(t0)
             if r_s0 <u t0 then
@@ -530,6 +685,7 @@ hex_nib:
             r0 := t0
             goto .ret
             .L6:
+        // @loc user/apps/code/themes.hydro:155
             t0 = 65
             t0 = zext8(t0)
             if r_s0 <u t0 then
@@ -554,6 +710,7 @@ hex_nib:
             r0 := t0
             goto .ret
             .L7:
+        // @loc user/apps/code/themes.hydro:156
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
@@ -563,10 +720,32 @@ hex_nib:
         ret
     end
 
+// @hydro-local parse_hex_color src const*u8 user/apps/code/themes.hydro 160 1 0 0 8 7
+// @hydro-local parse_hex_color len u64 user/apps/code/themes.hydro 160 1 1 0 8 7
+// @hydro-local parse_hex_color out_argb *u32 user/apps/code/themes.hydro 160 0 0 0 8 3
+// @hydro-local parse_hex_color r i32 user/apps/code/themes.hydro 163 1 2 0 4 6
+// @hydro-local parse_hex_color g i32 user/apps/code/themes.hydro 164 1 3 0 4 6
+// @hydro-local parse_hex_color b i32 user/apps/code/themes.hydro 165 1 4 0 4 6
+// @hydro-local parse_hex_color rr u32 user/apps/code/themes.hydro 167 0 0 8 4 2
+// @hydro-local parse_hex_color gg u32 user/apps/code/themes.hydro 168 0 0 16 4 2
+// @hydro-local parse_hex_color bb u32 user/apps/code/themes.hydro 169 0 0 24 4 2
+// @hydro-local parse_hex_color r0 i32 user/apps/code/themes.hydro 173 0 0 32 4 2
+// @hydro-local parse_hex_color r1 i32 user/apps/code/themes.hydro 173 0 0 40 4 2
+// @hydro-local parse_hex_color g0 i32 user/apps/code/themes.hydro 174 0 0 48 4 2
+// @hydro-local parse_hex_color g1 i32 user/apps/code/themes.hydro 174 0 0 56 4 2
+// @hydro-local parse_hex_color b0 i32 user/apps/code/themes.hydro 175 0 0 64 4 2
+// @hydro-local parse_hex_color b1 i32 user/apps/code/themes.hydro 175 0 0 72 4 2
+// @hydro-local parse_hex_color aa u32 user/apps/code/themes.hydro 177 0 0 80 4 2
+// @hydro-local parse_hex_color a0 i32 user/apps/code/themes.hydro 179 0 0 88 4 2
+// @hydro-local parse_hex_color a1 i32 user/apps/code/themes.hydro 179 0 0 96 4 2
+// @hydro-local parse_hex_color rr u32 user/apps/code/themes.hydro 183 0 0 104 4 2
+// @hydro-local parse_hex_color gg u32 user/apps/code/themes.hydro 184 0 0 112 4 2
+// @hydro-local parse_hex_color bb u32 user/apps/code/themes.hydro 185 0 0 120 4 2
+// @loc user/apps/code/themes.hydro:160
 align 4
 parse_hex_color:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
@@ -574,6 +753,7 @@ parse_hex_color:
             r_s0 := a0
             r_s1 := a1
             mem64[stack + frame.l2] = a2
+        // @loc user/apps/code/themes.hydro:161
             if r_s1 <u 4 then
                 goto .L9
             end
@@ -591,22 +771,30 @@ parse_hex_color:
             r0 := t0
             goto .ret
             .L8:
+        // @loc user/apps/code/themes.hydro:162
             if r_s1 == 4 then
+        // @loc user/apps/code/themes.hydro:163
             t0 = mem8[r_s0 + 1]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             r_s2 := t0
+        // @loc user/apps/code/themes.hydro:164
             t0 = mem8[r_s0 + 2]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             r_s3 := t0
+        // @loc user/apps/code/themes.hydro:165
             t0 = mem8[r_s0 + 3]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             r_s4 := t0
+        // @loc user/apps/code/themes.hydro:166
             if r_s2 <s 0 then
                 goto .L11
             end
@@ -621,6 +809,7 @@ parse_hex_color:
             r0 := t0
             goto .ret
             .L10:
+        // @loc user/apps/code/themes.hydro:167
             t0 := r_s2
             t0:32 := t0:32
             t0 <<= 4
@@ -632,6 +821,7 @@ parse_hex_color:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/themes.hydro:168
             t0 := r_s3
             t0:32 := t0:32
             t0 <<= 4
@@ -643,6 +833,7 @@ parse_hex_color:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/themes.hydro:169
             t0 := r_s4
             t0:32 := t0:32
             t0 <<= 4
@@ -654,6 +845,7 @@ parse_hex_color:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/themes.hydro:170
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -680,10 +872,12 @@ parse_hex_color:
             t0 |= t1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:171
             t0 = 1
             r0 := t0
             goto .ret
             else
+        // @loc user/apps/code/themes.hydro:172
             if r_s1 == 7 then
                 goto .L13
             end
@@ -691,36 +885,46 @@ parse_hex_color:
                 goto .L12
             end
             .L13:
+        // @loc user/apps/code/themes.hydro:173
             t0 = mem8[r_s0 + 1]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
             t0 = mem8[r_s0 + 2]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/themes.hydro:174
             t0 = mem8[r_s0 + 3]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
             t0 = mem8[r_s0 + 4]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/themes.hydro:175
             t0 = mem8[r_s0 + 5]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
             t0 = mem8[r_s0 + 6]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
+        // @loc user/apps/code/themes.hydro:176
             t0 = mem64[stack + frame.l9]
             if t0 <s 0 then
                 goto .L15
@@ -750,19 +954,25 @@ parse_hex_color:
             r0 := t0
             goto .ret
             .L14:
+        // @loc user/apps/code/themes.hydro:177
             t0 = 255
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/themes.hydro:178
             if r_s1 == 9 then
+        // @loc user/apps/code/themes.hydro:179
             t0 = mem8[r_s0 + 7]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
             t0 = mem8[r_s0 + 8]
             a0 := t0
             invoke hex_nib
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/themes.hydro:180
             t0 = mem64[stack + frame.l16]
             if t0 <s 0 then
                 goto .L17
@@ -776,6 +986,7 @@ parse_hex_color:
             r0 := t0
             goto .ret
             .L16:
+        // @loc user/apps/code/themes.hydro:181
             t0 = mem64[stack + frame.l16]
             t0:32 := t0:32
             t0 <<= 4
@@ -788,6 +999,7 @@ parse_hex_color:
             t0 |= t1
             mem64[stack + frame.l15] = t0
             end
+        // @loc user/apps/code/themes.hydro:183
             t0 = mem64[stack + frame.l9]
             t0:32 := t0:32
             t0 <<= 4
@@ -799,6 +1011,7 @@ parse_hex_color:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l18] = t0
+        // @loc user/apps/code/themes.hydro:184
             t0 = mem64[stack + frame.l11]
             t0:32 := t0:32
             t0 <<= 4
@@ -810,6 +1023,7 @@ parse_hex_color:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/themes.hydro:185
             t0 = mem64[stack + frame.l13]
             t0:32 := t0:32
             t0 <<= 4
@@ -821,6 +1035,7 @@ parse_hex_color:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/themes.hydro:186
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -849,11 +1064,13 @@ parse_hex_color:
             t0 |= t1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:187
             t0 = 1
             r0 := t0
             goto .ret
             .L12:
             end
+        // @loc user/apps/code/themes.hydro:189
             t0 = 0
             r0 := t0
         .ret:
@@ -861,17 +1078,26 @@ parse_hex_color:
         ret
     end
 
+// @hydro-local mix_rgb c0 u32 user/apps/code/themes.hydro 192 1 1 0 4 7
+// @hydro-local mix_rgb c1 u32 user/apps/code/themes.hydro 192 1 2 0 4 7
+// @hydro-local mix_rgb pct u32 user/apps/code/themes.hydro 192 1 3 0 4 7
+// @hydro-local mix_rgb t u32 user/apps/code/themes.hydro 194 1 0 0 4 6
+// @loc user/apps/code/themes.hydro:192
 align 4
 mix_rgb:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(e0: u64, e1: u64), align 16
             r_s1 := a0
+            r_s1:32 := r_s1:32
             r_s2 := a1
+            r_s2:32 := r_s2:32
             r_s3 := a2
+            r_s3:32 := r_s3:32
+        // @loc user/apps/code/themes.hydro:194
             t0 := r_s3
             t1 = 65535
             t0 *= t1
@@ -891,10 +1117,12 @@ mix_rgb:
             end
             t0:32 := t0:32
             r_s0 := t0
+        // @loc user/apps/code/themes.hydro:195
             t0 = 65535
             if r_s0 >u t0 then
             r_s0 = 65535
             end
+        // @loc user/apps/code/themes.hydro:196
             movi @t0, 4278190080
             mem64[stack + frame.e0] = t0
             movi @t0, 4278190080
@@ -918,6 +1146,7 @@ mix_rgb:
             a2 := r_s0
             invoke color.lerp_linear_rgb
             t0 := r0
+            t0:32 := t0:32
             movi @t1, 16777215
             t0 &= t1
             t1 := t0
@@ -929,16 +1158,22 @@ mix_rgb:
         ret
     end
 
+// @hydro-local with_alpha argb u32 user/apps/code/themes.hydro 199 1 0 0 4 7
+// @hydro-local with_alpha alpha_u8 u32 user/apps/code/themes.hydro 199 1 1 0 4 7
+// @loc user/apps/code/themes.hydro:199
 align 4
 with_alpha:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0:32 := r_s0:32
             r_s1 := a1
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/themes.hydro:200
             t0 := r_s1
             t0 <<= 24
             t0:32 := t0:32
@@ -955,23 +1190,30 @@ with_alpha:
         ret
     end
 
+// @hydro-local zero_theme d *ThemeDef user/apps/code/themes.hydro 203 1 0 0 8 7
+// @loc user/apps/code/themes.hydro:203
 align 4
 zero_theme:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+        // @loc user/apps/code/themes.hydro:204
             t0 = 0
             mem8[r_s0] = t0
+        // @loc user/apps/code/themes.hydro:205
             t0 = 0
             mem8[r_s0 + 1] = t0
+        // @loc user/apps/code/themes.hydro:206
             t0 = 0
             mem8[r_s0 + 2] = t0
+        // @loc user/apps/code/themes.hydro:207
             t0 = 0
             mem8[r_s0 + 3] = t0
+        // @loc user/apps/code/themes.hydro:208
             t0 := r_s0
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -982,6 +1224,7 @@ zero_theme:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:209
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -992,70 +1235,103 @@ zero_theme:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:210
             t0 = 0
             mem32[r_s0 + 64] = t0
+        // @loc user/apps/code/themes.hydro:211
             t0 = 0
             mem32[r_s0 + 68] = t0
+        // @loc user/apps/code/themes.hydro:212
             t0 = 0
             mem32[r_s0 + 72] = t0
+        // @loc user/apps/code/themes.hydro:213
             t0 = 0
             mem32[r_s0 + 76] = t0
+        // @loc user/apps/code/themes.hydro:214
             t0 = 0
             mem32[r_s0 + 80] = t0
+        // @loc user/apps/code/themes.hydro:215
             t0 = 0
             mem32[r_s0 + 84] = t0
+        // @loc user/apps/code/themes.hydro:216
             t0 = 0
             mem32[r_s0 + 88] = t0
+        // @loc user/apps/code/themes.hydro:217
             t0 = 0
             mem32[r_s0 + 92] = t0
+        // @loc user/apps/code/themes.hydro:218
             t0 = 0
             mem32[r_s0 + 96] = t0
+        // @loc user/apps/code/themes.hydro:219
             t0 = 0
             mem32[r_s0 + 100] = t0
+        // @loc user/apps/code/themes.hydro:220
             t0 = 0
             mem32[r_s0 + 104] = t0
+        // @loc user/apps/code/themes.hydro:221
             t0 = 0
             mem32[r_s0 + 108] = t0
+        // @loc user/apps/code/themes.hydro:222
             t0 = 0
             mem32[r_s0 + 112] = t0
+        // @loc user/apps/code/themes.hydro:223
             t0 = 0
             mem32[r_s0 + 116] = t0
+        // @loc user/apps/code/themes.hydro:224
             t0 = 0
             mem32[r_s0 + 120] = t0
+        // @loc user/apps/code/themes.hydro:225
             t0 = 0
             mem32[r_s0 + 124] = t0
+        // @loc user/apps/code/themes.hydro:226
             t0 = 0
             mem32[r_s0 + 128] = t0
+        // @loc user/apps/code/themes.hydro:227
             t0 = 0
             mem32[r_s0 + 132] = t0
+        // @loc user/apps/code/themes.hydro:228
             t0 = 0
             mem32[r_s0 + 136] = t0
+        // @loc user/apps/code/themes.hydro:229
             t0 = 0
             mem32[r_s0 + 140] = t0
+        // @loc user/apps/code/themes.hydro:230
             t0 = 0
             mem32[r_s0 + 144] = t0
+        // @loc user/apps/code/themes.hydro:231
             t0 = 0
             mem32[r_s0 + 148] = t0
+        // @loc user/apps/code/themes.hydro:232
             t0 = 0
             mem32[r_s0 + 152] = t0
+        // @loc user/apps/code/themes.hydro:233
             t0 = 0
             mem32[r_s0 + 156] = t0
+        // @loc user/apps/code/themes.hydro:234
             t0 = 0
             mem32[r_s0 + 160] = t0
+        // @loc user/apps/code/themes.hydro:235
             t0 = 0
             mem32[r_s0 + 164] = t0
+        // @loc user/apps/code/themes.hydro:236
             t0 = 0
             mem32[r_s0 + 168] = t0
+        // @loc user/apps/code/themes.hydro:237
             t0 = 0
             mem32[r_s0 + 172] = t0
+        // @loc user/apps/code/themes.hydro:238
             t0 = 0
             mem32[r_s0 + 176] = t0
+        // @loc user/apps/code/themes.hydro:239
             t0 = 0
             mem32[r_s0 + 180] = t0
+        // @loc user/apps/code/themes.hydro:240
             t0 = 0
             mem32[r_s0 + 184] = t0
+        // @loc user/apps/code/themes.hydro:241
             t0 = 0
             mem32[r_s0 + 188] = t0
+        // @loc user/apps/code/themes.hydro:242
             t0 = 0
             mem32[r_s0 + 192] = t0
         .ret:
@@ -1063,18 +1339,24 @@ zero_theme:
         ret
     end
 
+// @hydro-local finalize_theme_defaults d *ThemeDef user/apps/code/themes.hydro 246 1 0 0 8 7
+// @hydro-local finalize_theme_defaults has_appearance bool user/apps/code/themes.hydro 246 1 2 0 1 7
+// @hydro-local finalize_theme_defaults is_dark bool user/apps/code/themes.hydro 253 1 1 0 1 6
+// @loc user/apps/code/themes.hydro:246
 align 4
 finalize_theme_defaults:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64, e1: u64, e2: u64), align 16
             r_s0 := a0
             r_s2 := a1
+        // @loc user/apps/code/themes.hydro:247
             t0 = mem32[r_s0 + 104]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:248
             t0 = mem8[r_s0 + 2]
             if t0 ~= 0 then
             movi @t0, 4280362800
@@ -1084,13 +1366,16 @@ finalize_theme_defaults:
             mem32[r_s0 + 104] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:250
             if r_s2 ~= 0 then
                 goto .L18
             end
+        // @loc user/apps/code/themes.hydro:251
             t0 = mem32[r_s0 + 104]
             a0 := t0
             invoke color.contrast_ink
             t0 := r0
+            t0:32 := t0:32
             movi @t1, 4294967295
             if t0 == t1 then
             t0 = 1
@@ -1100,6 +1385,7 @@ finalize_theme_defaults:
             mem8[r_s0 + 2] = t0
             end
             .L18:
+        // @loc user/apps/code/themes.hydro:253
             t0 = mem8[r_s0 + 2]
             t1 = 0
             if t0 ~= t1 then
@@ -1108,8 +1394,10 @@ finalize_theme_defaults:
                 t0 = 0
             end
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:254
             t0 = mem32[r_s0 + 108]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:255
             if r_s1 ~= 0 then
             movi @t0, 4292138196
             mem32[r_s0 + 108] = t0
@@ -1118,8 +1406,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 108] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:257
             t0 = mem32[r_s0 + 156]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:258
             t0 = mem32[r_s0 + 108]
             a0 := t0
             t0 = mem32[r_s0 + 104]
@@ -1127,10 +1417,13 @@ finalize_theme_defaults:
             a2 = 45
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 156] = t0
             end
+        // @loc user/apps/code/themes.hydro:260
             t0 = mem32[r_s0 + 160]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:261
             if r_s1 ~= 0 then
             movi @t0, 4294943060
             mem32[r_s0 + 160] = t0
@@ -1139,8 +1432,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 160] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:263
             t0 = mem32[r_s0 + 164]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:264
             if r_s1 ~= 0 then
             movi @t0, 4280859811
             mem32[r_s0 + 164] = t0
@@ -1149,13 +1444,16 @@ finalize_theme_defaults:
             mem32[r_s0 + 164] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:266
             t0 = mem32[r_s0 + 168]
             if t0 == 0 then
             t0 = mem32[r_s0 + 164]
             mem32[r_s0 + 168] = t0
             end
+        // @loc user/apps/code/themes.hydro:267
             t0 = mem32[r_s0 + 172]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:268
             if r_s1 ~= 0 then
             movi @t0, 4294959467
             mem32[r_s0 + 172] = t0
@@ -1164,8 +1462,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 172] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:270
             t0 = mem32[r_s0 + 176]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:271
             if r_s1 ~= 0 then
             movi @t0, 4284791551
             mem32[r_s0 + 176] = t0
@@ -1174,8 +1474,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 176] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:273
             t0 = mem32[r_s0 + 180]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:274
             if r_s1 ~= 0 then
             movi @t0, 4288404301
             mem32[r_s0 + 180] = t0
@@ -1184,13 +1486,16 @@ finalize_theme_defaults:
             mem32[r_s0 + 180] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:276
             t0 = mem32[r_s0 + 184]
             if t0 == 0 then
             t0 = mem32[r_s0 + 176]
             mem32[r_s0 + 184] = t0
             end
+        // @loc user/apps/code/themes.hydro:277
             t0 = mem32[r_s0 + 188]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:278
             if r_s1 ~= 0 then
             movi @t0, 4291665655
             mem32[r_s0 + 188] = t0
@@ -1199,8 +1504,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 188] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:280
             t0 = mem32[r_s0 + 192]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:281
             if r_s1 ~= 0 then
             movi @t0, 4293743443
             mem32[r_s0 + 192] = t0
@@ -1209,8 +1516,10 @@ finalize_theme_defaults:
             mem32[r_s0 + 192] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:285
             t0 = mem32[r_s0 + 112]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:286
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1218,19 +1527,24 @@ finalize_theme_defaults:
             a2 = 6
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 112] = t0
             else
+        // @loc user/apps/code/themes.hydro:287
             t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 4
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 112] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:289
             t0 = mem32[r_s0 + 116]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:290
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1238,19 +1552,24 @@ finalize_theme_defaults:
             a2 = 12
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 116] = t0
             else
+        // @loc user/apps/code/themes.hydro:291
             t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 3
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 116] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:293
             t0 = mem32[r_s0 + 120]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:294
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1258,62 +1577,88 @@ finalize_theme_defaults:
             a2 = 28
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 120] = t0
             else
+        // @loc user/apps/code/themes.hydro:295
             t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 10
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 120] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:297
             t0 = mem32[r_s0 + 124]
             if t0 == 0 then
             t0 = mem32[r_s0 + 156]
             mem32[r_s0 + 124] = t0
             end
+        // @loc user/apps/code/themes.hydro:298
             t0 = mem32[r_s0 + 128]
             if t0 == 0 then
             t0 = mem32[r_s0 + 108]
             mem32[r_s0 + 128] = t0
             end
+        // @loc user/apps/code/themes.hydro:299
             t0 = mem32[r_s0 + 132]
             if t0 == 0 then
             t0 = mem32[r_s0 + 108]
             mem32[r_s0 + 132] = t0
             end
+        // @loc user/apps/code/themes.hydro:300
             t0 = mem32[r_s0 + 140]
             if t0 == 0 then
             t0 = mem32[r_s0 + 172]
-            a0 := t0
-            a1 = 96
-            invoke with_alpha
-            t0 := r0
+            mem64[stack + frame.e0] = t0
+            t0 = 96
+            t0 <<= 24
+            t0:32 := t0:32
+            mem64[stack + frame.e1] = t0
+            t0 = mem64[stack + frame.e0]
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            t0 |= t1
             mem32[r_s0 + 140] = t0
             end
+        // @loc user/apps/code/themes.hydro:301
             t0 = mem32[r_s0 + 144]
             if t0 == 0 then
             t0 = mem32[r_s0 + 160]
             mem32[r_s0 + 144] = t0
             end
+        // @loc user/apps/code/themes.hydro:302
             t0 = mem32[r_s0 + 148]
             if t0 == 0 then
             t0 = mem32[r_s0 + 108]
-            a0 := t0
-            a1 = 68
-            invoke with_alpha
-            t0 := r0
+            mem64[stack + frame.e0] = t0
+            t0 = 68
+            t0 <<= 24
+            t0:32 := t0:32
+            mem64[stack + frame.e1] = t0
+            t0 = mem64[stack + frame.e0]
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            t0 |= t1
             mem32[r_s0 + 148] = t0
             end
+        // @loc user/apps/code/themes.hydro:303
             t0 = mem32[r_s0 + 152]
             if t0 == 0 then
             t0 = mem32[r_s0 + 120]
             mem32[r_s0 + 152] = t0
             end
+        // @loc user/apps/code/themes.hydro:306
             t0 = mem32[r_s0 + 64]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:307
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1321,19 +1666,24 @@ finalize_theme_defaults:
             a2 = 10
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 64] = t0
             else
+        // @loc user/apps/code/themes.hydro:308
             t0 = mem32[r_s0 + 104]
             a0 := t0
-            movi @a1, 4278190080
-            a2 = 4
+            movi @a1, 4294967295
+            a2 = 22
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 64] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:310
             t0 = mem32[r_s0 + 68]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:311
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 64]
             a0 := t0
@@ -1341,19 +1691,24 @@ finalize_theme_defaults:
             a2 = 14
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 68] = t0
             else
+        // @loc user/apps/code/themes.hydro:312
             t0 = mem32[r_s0 + 64]
             a0 := t0
             movi @a1, 4278190080
-            a2 = 6
+            a2 = 16
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 68] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:314
             t0 = mem32[r_s0 + 72]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:315
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 68]
             a0 := t0
@@ -1361,22 +1716,27 @@ finalize_theme_defaults:
             a2 = 45
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 72] = t0
             else
+        // @loc user/apps/code/themes.hydro:316
             t0 = mem32[r_s0 + 68]
             a0 := t0
             movi @a1, 4278190080
             a2 = 18
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 72] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:318
             t0 = mem32[r_s0 + 76]
             if t0 == 0 then
             t0 = mem32[r_s0 + 108]
             mem32[r_s0 + 76] = t0
             end
+        // @loc user/apps/code/themes.hydro:319
             t0 = mem32[r_s0 + 80]
             if t0 == 0 then
             t0 = mem32[r_s0 + 76]
@@ -1386,10 +1746,13 @@ finalize_theme_defaults:
             a2 = 35
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 80] = t0
             end
+        // @loc user/apps/code/themes.hydro:320
             t0 = mem32[r_s0 + 84]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:321
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1397,24 +1760,30 @@ finalize_theme_defaults:
             a2 = 16
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 84] = t0
             else
+        // @loc user/apps/code/themes.hydro:322
             t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 5
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 84] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:324
             t0 = mem32[r_s0 + 88]
             if t0 == 0 then
             t0 = mem32[r_s0 + 72]
             mem32[r_s0 + 88] = t0
             end
+        // @loc user/apps/code/themes.hydro:325
             t0 = mem32[r_s0 + 92]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:326
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1422,24 +1791,30 @@ finalize_theme_defaults:
             a2 = 26
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 92] = t0
             else
+        // @loc user/apps/code/themes.hydro:327
             t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 9
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 92] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:329
             t0 = mem32[r_s0 + 96]
             if t0 == 0 then
             t0 = mem32[r_s0 + 84]
             mem32[r_s0 + 96] = t0
             end
+        // @loc user/apps/code/themes.hydro:330
             t0 = mem32[r_s0 + 100]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:331
             if r_s1 ~= 0 then
             t0 = mem32[r_s0 + 104]
             a0 := t0
@@ -1447,14 +1822,17 @@ finalize_theme_defaults:
             a2 = 6
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 100] = t0
             else
+        // @loc user/apps/code/themes.hydro:332
             t0 = mem32[r_s0 + 104]
             a0 := t0
             movi @a1, 4294967295
             a2 = 55
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 100] = t0
             end
             end
@@ -1463,20 +1841,34 @@ finalize_theme_defaults:
         ret
     end
 
+// @hydro-local make_slug dst *u8 user/apps/code/themes.hydro 337 1 2 0 8 7
+// @hydro-local make_slug cap u32 user/apps/code/themes.hydro 337 1 4 0 4 7
+// @hydro-local make_slug name const*u8 user/apps/code/themes.hydro 337 0 0 0 8 3
+// @hydro-local make_slug nlen u32 user/apps/code/themes.hydro 337 0 0 8 4 3
+// @hydro-local make_slug o u32 user/apps/code/themes.hydro 338 1 0 0 4 6
+// @hydro-local make_slug i u32 user/apps/code/themes.hydro 339 1 3 0 4 6
+// @hydro-local make_slug ch u8 user/apps/code/themes.hydro 341 1 1 0 1 6
+// @loc user/apps/code/themes.hydro:337
 align 4
 make_slug:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, e0: u64), align 16
             r_s2 := a0
             r_s4 := a1
+            r_s4:32 := r_s4:32
             mem64[stack + frame.l2] = a2
-            mem64[stack + frame.l3] = a3
+            t0 := a3
+            t0:32 := t0:32
+            mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/themes.hydro:338
             r_s0 = 0
+        // @loc user/apps/code/themes.hydro:339
             r_s3 = 0
+        // @loc user/apps/code/themes.hydro:340
             .L19:
             t0 = mem64[stack + frame.l3]
             if r_s3 >=u t0 then
@@ -1488,16 +1880,15 @@ make_slug:
             if t0 >=u r_s4 then
                 goto .L20
             end
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/themes.hydro:341
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s3]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:342
             t0 = 97
             t0 = zext8(t0)
             if r_s1 <u t0 then
@@ -1520,19 +1911,15 @@ make_slug:
                 goto .L21
             end
             .L22:
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/themes.hydro:343
             t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s2 + r_s0] = t0
+        // @loc user/apps/code/themes.hydro:344
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L24
             .L21:
+        // @loc user/apps/code/themes.hydro:345
             t0 = 32
             t0 = zext8(t0)
             if r_s1 == t0 then
@@ -1549,17 +1936,15 @@ make_slug:
                 goto .L25
             end
             .L26:
+        // @loc user/apps/code/themes.hydro:346
             if r_s0 <=u 0 then
                 goto .L27
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 := r_s0
             t0 -= 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.e0] = t0
             t0 = 45
             t0 = zext8(t0)
@@ -1568,37 +1953,31 @@ make_slug:
             if t0 == t1 then
                 goto .L27
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/themes.hydro:347
             t0 = 45
             t0 = zext8(t0)
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s2 + r_s0] = t0
+        // @loc user/apps/code/themes.hydro:348
             r_s0 += 1
             r_s0:32 := r_s0:32
             .L27:
             .L25:
             .L24:
+        // @loc user/apps/code/themes.hydro:351
             r_s3 += 1
             r_s3:32 := r_s3:32
             goto .L19
             .L20:
+        // @loc user/apps/code/themes.hydro:353
             .L28:
             if r_s0 <=u 0 then
                 goto .L29
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 := r_s0
             t0 -= 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.e0] = t0
             t0 = 45
             t0 = zext8(t0)
@@ -1611,15 +1990,10 @@ make_slug:
             r_s0:32 := r_s0:32
             goto .L28
             .L29:
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/themes.hydro:354
             t0 = 0
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s2 + r_s0] = t0
+        // @loc user/apps/code/themes.hydro:355
             t0 := r_s0
             t0 = zext8(t0)
             r0 := t0
@@ -1628,10 +2002,30 @@ make_slug:
         ret
     end
 
+// @hydro-local parse_toml src const*u8 user/apps/code/themes.hydro 358 0 0 0 8 3
+// @hydro-local parse_toml len u64 user/apps/code/themes.hydro 358 0 0 8 8 3
+// @hydro-local parse_toml out *ThemeDef user/apps/code/themes.hydro 358 1 0 0 8 7
+// @hydro-local parse_toml p toml.TomlParser user/apps/code/themes.hydro 362 0 0 16 32 2
+// @hydro-local parse_toml ev toml.TomlEvent user/apps/code/themes.hydro 363 0 0 48 56 2
+// @hydro-local parse_toml sec u32 user/apps/code/themes.hydro 366 1 3 0 4 6
+// @hydro-local parse_toml has_appearance bool user/apps/code/themes.hydro 367 0 0 104 1 2
+// @hydro-local parse_toml has_any_color bool user/apps/code/themes.hydro 368 0 0 112 1 2
+// @hydro-local parse_toml unesc [64]u8 user/apps/code/themes.hydro 369 0 0 120 64 2
+// @hydro-local parse_toml kind i64 user/apps/code/themes.hydro 372 0 0 184 8 2
+// @hydro-local parse_toml kp const*u8 user/apps/code/themes.hydro 378 0 0 192 8 2
+// @hydro-local parse_toml kl u64 user/apps/code/themes.hydro 379 0 0 200 8 2
+// @hydro-local parse_toml kp const*u8 user/apps/code/themes.hydro 390 1 1 0 8 6
+// @hydro-local parse_toml kl u64 user/apps/code/themes.hydro 391 1 2 0 8 6
+// @hydro-local parse_toml vp const*u8 user/apps/code/themes.hydro 392 1 4 0 8 6
+// @hydro-local parse_toml vl u64 user/apps/code/themes.hydro 393 0 0 208 8 2
+// @hydro-local parse_toml ulen usize user/apps/code/themes.hydro 394 0 0 216 8 2
+// @hydro-local parse_toml uok bool user/apps/code/themes.hydro 394 0 0 224 1 2
+// @hydro-local parse_toml col u32 user/apps/code/themes.hydro 415 0 0 232 4 2
+// @loc user/apps/code/themes.hydro:358
 align 4
 parse_toml:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
@@ -1639,8 +2033,10 @@ parse_toml:
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             r_s0 := a2
+        // @loc user/apps/code/themes.hydro:359
             a0 := r_s0
             invoke zero_theme
+        // @loc user/apps/code/themes.hydro:360
             t0 = mem64[stack + frame.l0]
             if t0 == 0 then
                 goto .L31
@@ -1654,22 +2050,27 @@ parse_toml:
             r0 := t0
             goto .ret
             .L30:
+        // @loc user/apps/code/themes.hydro:362
+        // @loc user/apps/code/themes.hydro:363
+        // @loc user/apps/code/themes.hydro:364
             addr_stack @t0, frame.l3
             a0 := t0
             a1 = mem64[stack + frame.l0]
             t0 = mem64[stack + frame.l1]
             a2 := t0
             invoke toml.init
+        // @loc user/apps/code/themes.hydro:366
             r_s3 = 0
+        // @loc user/apps/code/themes.hydro:367
             t0 = 0
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/themes.hydro:368
             t0 = 0
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/themes.hydro:369
+        // @loc user/apps/code/themes.hydro:371
             .L32:
-            t0 = 1
-            if t0 == 0 then
-                goto .L33
-            end
+        // @loc user/apps/code/themes.hydro:372
             addr_stack @t0, frame.l3
             a0 := t0
             addr_stack @t0, frame.l4
@@ -1677,25 +2078,33 @@ parse_toml:
             invoke toml.next
             t0 := r0
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/themes.hydro:373
             t0 = mem64[stack + frame.l9]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:374
             goto .L33
             else
+        // @loc user/apps/code/themes.hydro:375
             t0 = mem64[stack + frame.l9]
             movi @t1, 18446744073709551615
             if t0 == t1 then
+        // @loc user/apps/code/themes.hydro:376
             t0 = 0
             r0 := t0
             goto .ret
             else
+        // @loc user/apps/code/themes.hydro:377
             t0 = mem64[stack + frame.l9]
             if t0 == 1 then
+        // @loc user/apps/code/themes.hydro:378
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/themes.hydro:379
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/themes.hydro:380
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
             addr.near @t0, _hstr_1806
@@ -1717,9 +2126,11 @@ parse_toml:
                 goto .L34
             end
             .L35:
+        // @loc user/apps/code/themes.hydro:381
             r_s3 = 1
             goto .L36
             .L34:
+        // @loc user/apps/code/themes.hydro:382
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
             addr.near @t0, _hstr_1823
@@ -1728,8 +2139,10 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:383
             r_s3 = 2
             else
+        // @loc user/apps/code/themes.hydro:384
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
             addr.near @t0, _hstr_1833
@@ -1738,27 +2151,35 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:385
             r_s3 = 3
             else
+        // @loc user/apps/code/themes.hydro:387
             r_s3 = 0
             end
             end
             .L36:
             else
+        // @loc user/apps/code/themes.hydro:389
             t0 = mem64[stack + frame.l9]
             if t0 == 2 then
+        // @loc user/apps/code/themes.hydro:390
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:391
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             r_s2 := t0
+        // @loc user/apps/code/themes.hydro:392
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 32]
             r_s4 := t0
+        // @loc user/apps/code/themes.hydro:393
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 40]
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/themes.hydro:394
             a0 := r_s4
             t0 = mem64[stack + frame.l15]
             a1 := t0
@@ -1772,18 +2193,23 @@ parse_toml:
             invoke toml.unescape
             mem64[stack + frame.l16] = r0
             mem64[stack + frame.l17] = r1
+        // @loc user/apps/code/themes.hydro:395
             t0 = mem64[stack + frame.l17]
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:396
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s4 := t0
+        // @loc user/apps/code/themes.hydro:397
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l15] = t0
             end
+        // @loc user/apps/code/themes.hydro:400
             if r_s3 == 0 then
+        // @loc user/apps/code/themes.hydro:401
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_1911
@@ -1792,6 +2218,7 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:402
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -1804,8 +2231,10 @@ parse_toml:
             a3 = mem64[stack + frame.l15]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0 + 1] = t0
             else
+        // @loc user/apps/code/themes.hydro:403
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_1931
@@ -1814,6 +2243,7 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:404
             t0 := r_s0
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -1826,8 +2256,10 @@ parse_toml:
             a3 = mem64[stack + frame.l15]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0] = t0
             else
+        // @loc user/apps/code/themes.hydro:405
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_1951
@@ -1849,6 +2281,7 @@ parse_toml:
                 goto .L37
             end
             .L38:
+        // @loc user/apps/code/themes.hydro:406
             a0 := r_s4
             a1 = mem64[stack + frame.l15]
             addr.near @t0, _hstr_1965
@@ -1857,11 +2290,14 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:407
             t0 = 1
             mem8[r_s0 + 2] = t0
+        // @loc user/apps/code/themes.hydro:408
             t0 = 1
             mem64[stack + frame.l6] = t0
             else
+        // @loc user/apps/code/themes.hydro:409
             a0 := r_s4
             a1 = mem64[stack + frame.l15]
             addr.near @t0, _hstr_1979
@@ -1870,8 +2306,10 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:410
             t0 = 0
             mem8[r_s0 + 2] = t0
+        // @loc user/apps/code/themes.hydro:411
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
@@ -1880,8 +2318,10 @@ parse_toml:
             end
             end
             else
+        // @loc user/apps/code/themes.hydro:415
             t0 = 0
             mem64[stack + frame.l18] = t0
+        // @loc user/apps/code/themes.hydro:416
             a0 := r_s4
             a1 = mem64[stack + frame.l15]
             addr_stack @t0, frame.l18
@@ -1889,9 +2329,12 @@ parse_toml:
             invoke parse_hex_color
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:417
             t0 = 1
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/themes.hydro:418
             if r_s3 == 1 then
+        // @loc user/apps/code/themes.hydro:419
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2016
@@ -1917,6 +2360,7 @@ parse_toml:
             mem32[r_s0 + 64] = t0
             goto .L41
             .L39:
+        // @loc user/apps/code/themes.hydro:420
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2034
@@ -1928,6 +2372,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 68] = t0
             else
+        // @loc user/apps/code/themes.hydro:421
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2045
@@ -1939,6 +2384,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 72] = t0
             else
+        // @loc user/apps/code/themes.hydro:422
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2056
@@ -1950,6 +2396,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 76] = t0
             else
+        // @loc user/apps/code/themes.hydro:423
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2067
@@ -1961,6 +2408,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 80] = t0
             else
+        // @loc user/apps/code/themes.hydro:424
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2078
@@ -1972,6 +2420,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 84] = t0
             else
+        // @loc user/apps/code/themes.hydro:425
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2089
@@ -1983,6 +2432,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 88] = t0
             else
+        // @loc user/apps/code/themes.hydro:426
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2100
@@ -1994,6 +2444,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 92] = t0
             else
+        // @loc user/apps/code/themes.hydro:427
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2111
@@ -2005,6 +2456,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 96] = t0
             else
+        // @loc user/apps/code/themes.hydro:428
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2122
@@ -2026,7 +2478,9 @@ parse_toml:
             end
             .L41:
             else
+        // @loc user/apps/code/themes.hydro:429
             if r_s3 == 2 then
+        // @loc user/apps/code/themes.hydro:430
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2147
@@ -2052,6 +2506,7 @@ parse_toml:
             mem32[r_s0 + 104] = t0
             goto .L44
             .L42:
+        // @loc user/apps/code/themes.hydro:431
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2165
@@ -2077,6 +2532,7 @@ parse_toml:
             mem32[r_s0 + 108] = t0
             goto .L47
             .L45:
+        // @loc user/apps/code/themes.hydro:432
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2183
@@ -2088,6 +2544,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 112] = t0
             else
+        // @loc user/apps/code/themes.hydro:433
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2194
@@ -2099,6 +2556,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 116] = t0
             else
+        // @loc user/apps/code/themes.hydro:434
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2205
@@ -2110,6 +2568,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 120] = t0
             else
+        // @loc user/apps/code/themes.hydro:435
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2216
@@ -2121,6 +2580,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 124] = t0
             else
+        // @loc user/apps/code/themes.hydro:436
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2227
@@ -2132,6 +2592,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 128] = t0
             else
+        // @loc user/apps/code/themes.hydro:437
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2238
@@ -2157,6 +2618,7 @@ parse_toml:
             mem32[r_s0 + 132] = t0
             goto .L50
             .L48:
+        // @loc user/apps/code/themes.hydro:438
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2256
@@ -2165,21 +2627,32 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:440
             t0 = mem64[stack + frame.l18]
             t0 >>= 24
             if t0 == 255 then
-            a0 = mem64[stack + frame.l18]
-            a1 = 88
-            invoke with_alpha
-            t0 := r0
+        // @loc user/apps/code/themes.hydro:441
+            t0 = 88
+            t0 <<= 24
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l18]
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
             mem32[r_s0 + 136] = t0
             else
+        // @loc user/apps/code/themes.hydro:443
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 136] = t0
             end
+        // @loc user/apps/code/themes.hydro:445
             t0 = 1
             mem8[r_s0 + 3] = t0
             else
+        // @loc user/apps/code/themes.hydro:446
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2286
@@ -2188,19 +2661,27 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:447
             t0 = mem64[stack + frame.l18]
             t0 >>= 24
             if t0 == 255 then
-            a0 = mem64[stack + frame.l18]
-            a1 = 96
-            invoke with_alpha
-            t0 := r0
+            t0 = 96
+            t0 <<= 24
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l18]
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
             mem32[r_s0 + 140] = t0
             else
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 140] = t0
             end
             else
+        // @loc user/apps/code/themes.hydro:448
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2312
@@ -2212,6 +2693,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 144] = t0
             else
+        // @loc user/apps/code/themes.hydro:449
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2323
@@ -2220,19 +2702,27 @@ parse_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:450
             t0 = mem64[stack + frame.l18]
             t0 >>= 24
             if t0 == 255 then
-            a0 = mem64[stack + frame.l18]
-            a1 = 102
-            invoke with_alpha
-            t0 := r0
+            t0 = 102
+            t0 <<= 24
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l18]
+            movi @t1, 16777215
+            t0 &= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
             mem32[r_s0 + 148] = t0
             else
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 148] = t0
             end
             else
+        // @loc user/apps/code/themes.hydro:451
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2349
@@ -2257,7 +2747,9 @@ parse_toml:
             .L47:
             .L44:
             else
+        // @loc user/apps/code/themes.hydro:452
             if r_s3 == 3 then
+        // @loc user/apps/code/themes.hydro:453
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2377
@@ -2269,6 +2761,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 156] = t0
             else
+        // @loc user/apps/code/themes.hydro:454
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2388
@@ -2280,6 +2773,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 160] = t0
             else
+        // @loc user/apps/code/themes.hydro:455
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2399
@@ -2291,6 +2785,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 164] = t0
             else
+        // @loc user/apps/code/themes.hydro:456
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2410
@@ -2316,6 +2811,7 @@ parse_toml:
             mem32[r_s0 + 168] = t0
             goto .L53
             .L51:
+        // @loc user/apps/code/themes.hydro:457
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2428
@@ -2327,6 +2823,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 172] = t0
             else
+        // @loc user/apps/code/themes.hydro:458
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2439
@@ -2352,6 +2849,7 @@ parse_toml:
             mem32[r_s0 + 176] = t0
             goto .L56
             .L54:
+        // @loc user/apps/code/themes.hydro:459
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2457
@@ -2363,6 +2861,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 180] = t0
             else
+        // @loc user/apps/code/themes.hydro:460
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2468
@@ -2374,6 +2873,7 @@ parse_toml:
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 184] = t0
             else
+        // @loc user/apps/code/themes.hydro:461
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2479
@@ -2399,6 +2899,7 @@ parse_toml:
             mem32[r_s0 + 188] = t0
             goto .L59
             .L57:
+        // @loc user/apps/code/themes.hydro:462
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_2497
@@ -2430,6 +2931,7 @@ parse_toml:
             end
             goto .L32
             .L33:
+        // @loc user/apps/code/themes.hydro:469
             t0 = mem8[r_s0 + 1]
             if t0 == 0 then
                 goto .L61
@@ -2443,8 +2945,10 @@ parse_toml:
             r0 := t0
             goto .ret
             .L60:
+        // @loc user/apps/code/themes.hydro:470
             t0 = mem8[r_s0]
             if t0 == 0 then
+        // @loc user/apps/code/themes.hydro:471
             t0 := r_s0
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -2465,7 +2969,9 @@ parse_toml:
             a3 := t0
             invoke make_slug
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0] = t0
+        // @loc user/apps/code/themes.hydro:472
             t0 = mem8[r_s0]
             if t0 == 0 then
             t0 = 0
@@ -2473,9 +2979,11 @@ parse_toml:
             goto .ret
             end
             end
+        // @loc user/apps/code/themes.hydro:474
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             invoke finalize_theme_defaults
+        // @loc user/apps/code/themes.hydro:475
             t0 = 1
             r0 := t0
         .ret:
@@ -2483,10 +2991,16 @@ parse_toml:
         ret
     end
 
+// @hydro-local find_by_name_or_id reg const*ThemeRegistry user/apps/code/themes.hydro 478 1 2 0 8 7
+// @hydro-local find_by_name_or_id key const*u8 user/apps/code/themes.hydro 478 1 3 0 8 7
+// @hydro-local find_by_name_or_id klen u32 user/apps/code/themes.hydro 478 1 4 0 4 7
+// @hydro-local find_by_name_or_id i u32 user/apps/code/themes.hydro 479 1 0 0 4 6
+// @hydro-local find_by_name_or_id it const*ThemeDef user/apps/code/themes.hydro 481 1 1 0 8 6
+// @loc user/apps/code/themes.hydro:478
 align 4
 find_by_name_or_id:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
@@ -2494,12 +3008,16 @@ find_by_name_or_id:
             r_s2 := a0
             r_s3 := a1
             r_s4 := a2
+            r_s4:32 := r_s4:32
+        // @loc user/apps/code/themes.hydro:479
             r_s0 = 0
+        // @loc user/apps/code/themes.hydro:480
             .L62:
             t0 = mem32[r_s2]
             if r_s0 >=u t0 then
                 goto .L63
             end
+        // @loc user/apps/code/themes.hydro:481
             t0 := r_s2
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -2509,6 +3027,7 @@ find_by_name_or_id:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:482
             t0 := r_s1
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -2529,6 +3048,7 @@ find_by_name_or_id:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:483
             t0 := r_s1
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -2549,10 +3069,12 @@ find_by_name_or_id:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:484
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L62
             .L63:
+        // @loc user/apps/code/themes.hydro:486
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
@@ -2562,42 +3084,44 @@ find_by_name_or_id:
         ret
     end
 
+// @hydro-local copy_theme_def dst *ThemeDef user/apps/code/themes.hydro 489 1 4 0 8 7
+// @hydro-local copy_theme_def src const*ThemeDef user/apps/code/themes.hydro 489 0 0 0 8 3
+// @hydro-local copy_theme_def d *u8 user/apps/code/themes.hydro 490 1 1 0 8 6
+// @hydro-local copy_theme_def s const*u8 user/apps/code/themes.hydro 491 1 2 0 8 6
+// @hydro-local copy_theme_def n u32 user/apps/code/themes.hydro 492 1 3 0 4 6
+// @hydro-local copy_theme_def i u32 user/apps/code/themes.hydro 493 1 0 0 4 6
+// @loc user/apps/code/themes.hydro:489
 align 4
 copy_theme_def:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, e0: u64, e1: u64), align 16
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64), align 16
             r_s4 := a0
             mem64[stack + frame.l1] = a1
+        // @loc user/apps/code/themes.hydro:490
             t0 := r_s4
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:491
             t0 = mem64[stack + frame.l1]
             r_s2 := t0
+        // @loc user/apps/code/themes.hydro:492
             t0 = 196
             t0:32 := t0:32
             r_s3 := t0
+        // @loc user/apps/code/themes.hydro:493
             r_s0 = 0
+        // @loc user/apps/code/themes.hydro:494
             .L64:
             if r_s0 >=u r_s3 then
                 goto .L65
             end
-            t0 := r_s1
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:495
+            t0 = mem8[r_s2 + r_s0]
+            mem8[r_s1 + r_s0] = t0
+        // @loc user/apps/code/themes.hydro:496
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L64
@@ -2607,16 +3131,22 @@ copy_theme_def:
         ret
     end
 
+// @hydro-local upsert reg *ThemeRegistry user/apps/code/themes.hydro 501 1 0 0 8 7
+// @hydro-local upsert def const*ThemeDef user/apps/code/themes.hydro 501 1 1 0 8 7
+// @hydro-local upsert idx i32 user/apps/code/themes.hydro 502 1 3 0 4 6
+// @hydro-local upsert pos u32 user/apps/code/themes.hydro 508 1 2 0 4 6
+// @loc user/apps/code/themes.hydro:501
 align 4
 upsert:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+        // @loc user/apps/code/themes.hydro:502
             a0 := r_s0
             t0 := r_s1
             t0 += 4
@@ -2630,8 +3160,11 @@ upsert:
             a2 := t0
             invoke find_by_name_or_id
             t0 := r0
+            t0 = sext32(t0)
             r_s3 := t0
+        // @loc user/apps/code/themes.hydro:503
             if r_s3 >=s 0 then
+        // @loc user/apps/code/themes.hydro:504
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -2644,10 +3177,12 @@ upsert:
             a0 := t0
             a1 := r_s1
             invoke copy_theme_def
+        // @loc user/apps/code/themes.hydro:505
             t0 := r_s3
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:507
             t0 = mem32[r_s0]
             if t0 >=u 128 then
             t0 = 1
@@ -2656,8 +3191,10 @@ upsert:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:508
             t0 = mem32[r_s0]
             r_s2 := t0
+        // @loc user/apps/code/themes.hydro:509
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -2669,6 +3206,7 @@ upsert:
             a0 := t0
             a1 := r_s1
             invoke copy_theme_def
+        // @loc user/apps/code/themes.hydro:510
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = mem32[t0]
@@ -2676,6 +3214,7 @@ upsert:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:511
             t0 := r_s1
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -2691,9 +3230,11 @@ upsert:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:512
             t0 := r_s2
             mem32[r_s0 + 4] = t0
             else
+        // @loc user/apps/code/themes.hydro:513
             t0 := r_s1
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -2709,10 +3250,12 @@ upsert:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:514
             t0 := r_s2
             mem32[r_s0 + 8] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:516
             t0 := r_s2
             t0 = sext32(t0)
             r0 := t0
@@ -2721,10 +3264,15 @@ upsert:
         ret
     end
 
+// @hydro-local load_toml reg *ThemeRegistry user/apps/code/themes.hydro 519 1 0 0 8 7
+// @hydro-local load_toml src const*u8 user/apps/code/themes.hydro 519 1 1 0 8 7
+// @hydro-local load_toml len u64 user/apps/code/themes.hydro 519 1 2 0 8 7
+// @hydro-local load_toml def ThemeDef user/apps/code/themes.hydro 520 0 0 0 196 2
+// @loc user/apps/code/themes.hydro:519
 align 4
 load_toml:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
@@ -2732,6 +3280,8 @@ load_toml:
             r_s0 := a0
             r_s1 := a1
             r_s2 := a2
+        // @loc user/apps/code/themes.hydro:520
+        // @loc user/apps/code/themes.hydro:521
             a0 := r_s1
             a1 := r_s2
             addr_stack @t0, frame.l3
@@ -2747,6 +3297,7 @@ load_toml:
             r0 := t0
             goto .ret
             .L66:
+        // @loc user/apps/code/themes.hydro:522
             a0 := r_s0
             addr_stack @t0, frame.l3
             a1 := t0
@@ -2756,26 +3307,37 @@ load_toml:
         ret
     end
 
+// @hydro-local init_registry reg *ThemeRegistry user/apps/code/themes.hydro 526 1 0 0 8 7
+// @hydro-local init_registry light ThemeDef user/apps/code/themes.hydro 532 0 0 0 196 2
+// @hydro-local init_registry dark ThemeDef user/apps/code/themes.hydro 572 0 0 200 196 2
+// @loc user/apps/code/themes.hydro:526
 align 4
 init_registry:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, locals(l1: u8[200], l2: u8[200], e0: u64, e1: u64), align 16
             r_s0 := a0
+        // @loc user/apps/code/themes.hydro:527
             t0 = 0
             mem32[r_s0] = t0
+        // @loc user/apps/code/themes.hydro:528
             t0 = 0
             mem32[r_s0 + 4] = t0
+        // @loc user/apps/code/themes.hydro:529
             t0 = 1
             mem32[r_s0 + 8] = t0
+        // @loc user/apps/code/themes.hydro:530
             t0 = 0
             mem32[r_s0 + 12] = t0
+        // @loc user/apps/code/themes.hydro:532
+        // @loc user/apps/code/themes.hydro:533
             addr_stack @t0, frame.l1
             a0 := t0
             invoke zero_theme
+        // @loc user/apps/code/themes.hydro:534
             addr_stack @t0, frame.l1
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l1
@@ -2791,8 +3353,10 @@ init_registry:
             a3 = 10
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:535
             addr_stack @t0, frame.l1
             t0 += 1
             mem64[stack + frame.e0] = t0
@@ -2809,218 +3373,258 @@ init_registry:
             a3 = 16
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:536
             addr_stack @t0, frame.l1
             t0 += 2
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:537
             addr_stack @t0, frame.l1
             t0 += 64
             mem64[stack + frame.e0] = t0
-            movi @t0, 4293912536
+            movi @t0, 4294439397
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:538
             addr_stack @t0, frame.l1
             t0 += 68
             mem64[stack + frame.e0] = t0
-            movi @t0, 4293319622
+            movi @t0, 4293055932
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:539
             addr_stack @t0, frame.l1
             t0 += 72
             mem64[stack + frame.e0] = t0
             movi @t0, 4292134313
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:540
             addr_stack @t0, frame.l1
             t0 += 76
             mem64[stack + frame.e0] = t0
             movi @t0, 4282269767
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:541
             addr_stack @t0, frame.l1
             t0 += 80
             mem64[stack + frame.e0] = t0
             movi @t0, 4285427832
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:542
             addr_stack @t0, frame.l1
             t0 += 84
             mem64[stack + frame.e0] = t0
             movi @t0, 4294109657
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:543
             addr_stack @t0, frame.l1
             t0 += 88
             mem64[stack + frame.e0] = t0
             movi @t0, 4292661433
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:544
             addr_stack @t0, frame.l1
             t0 += 92
             mem64[stack + frame.e0] = t0
             movi @t0, 4293451465
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:545
             addr_stack @t0, frame.l1
             t0 += 96
             mem64[stack + frame.e0] = t0
             movi @t0, 4293846483
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:546
             addr_stack @t0, frame.l1
             t0 += 100
             mem64[stack + frame.e0] = t0
             movi @t0, 4294637035
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:547
             addr_stack @t0, frame.l1
             t0 += 104
             mem64[stack + frame.e0] = t0
             movi @t0, 4294438881
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:548
             addr_stack @t0, frame.l1
             t0 += 108
             mem64[stack + frame.e0] = t0
             movi @t0, 4283783009
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:549
             addr_stack @t0, frame.l1
             t0 += 112
             mem64[stack + frame.e0] = t0
             movi @t0, 4294174675
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:550
             addr_stack @t0, frame.l1
             t0 += 116
             mem64[stack + frame.e0] = t0
             movi @t0, 4294174675
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:551
             addr_stack @t0, frame.l1
             t0 += 120
             mem64[stack + frame.e0] = t0
             movi @t0, 4293252797
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:552
             addr_stack @t0, frame.l1
             t0 += 124
             mem64[stack + frame.e0] = t0
             movi @t0, 4286480519
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:553
             addr_stack @t0, frame.l1
             t0 += 128
             mem64[stack + frame.e0] = t0
             movi @t0, 4283783009
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:554
             addr_stack @t0, frame.l1
             t0 += 132
             mem64[stack + frame.e0] = t0
             movi @t0, 4283783009
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:555
             addr_stack @t0, frame.l1
             t0 += 140
             mem64[stack + frame.e0] = t0
             movi @t0, 1725206037
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:556
             addr_stack @t0, frame.l1
             t0 += 144
             mem64[stack + frame.e0] = t0
             movi @t0, 4291574530
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:557
             addr_stack @t0, frame.l1
             t0 += 148
             mem64[stack + frame.e0] = t0
             movi @t0, 1437314222
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:558
             addr_stack @t0, frame.l1
             t0 += 152
             mem64[stack + frame.e0] = t0
             movi @t0, 4292923314
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:559
             addr_stack @t0, frame.l1
             t0 += 156
             mem64[stack + frame.e0] = t0
             movi @t0, 4286480519
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:560
             addr_stack @t0, frame.l1
             t0 += 160
             mem64[stack + frame.e0] = t0
             movi @t0, 4291574530
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:561
             addr_stack @t0, frame.l1
             t0 += 164
             mem64[stack + frame.e0] = t0
             movi @t0, 4279147139
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:562
             addr_stack @t0, frame.l1
             t0 += 168
             mem64[stack + frame.e0] = t0
             movi @t0, 4279147139
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:563
             addr_stack @t0, frame.l1
             t0 += 172
             mem64[stack + frame.e0] = t0
             movi @t0, 4292120085
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:564
             addr_stack @t0, frame.l1
             t0 += 176
             mem64[stack + frame.e0] = t0
             movi @t0, 4281764326
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:565
             addr_stack @t0, frame.l1
             t0 += 180
             mem64[stack + frame.e0] = t0
             movi @t0, 4285052707
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:566
             addr_stack @t0, frame.l1
             t0 += 184
             mem64[stack + frame.e0] = t0
             movi @t0, 4279147139
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:567
             addr_stack @t0, frame.l1
             t0 += 188
             mem64[stack + frame.e0] = t0
             movi @t0, 4289031650
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:568
             addr_stack @t0, frame.l1
             t0 += 192
             mem64[stack + frame.e0] = t0
             movi @t0, 4291175982
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:569
             addr_stack @t0, frame.l1
             a0 := t0
             a1 = 1
             invoke finalize_theme_defaults
+        // @loc user/apps/code/themes.hydro:570
             a0 := r_s0
             addr_stack @t0, frame.l1
             a1 := t0
             invoke upsert
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/themes.hydro:572
+        // @loc user/apps/code/themes.hydro:573
             addr_stack @t0, frame.l2
             a0 := t0
             invoke zero_theme
+        // @loc user/apps/code/themes.hydro:574
             addr_stack @t0, frame.l2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l2
@@ -3036,8 +3640,10 @@ init_registry:
             a3 = 9
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:575
             addr_stack @t0, frame.l2
             t0 += 1
             mem64[stack + frame.e0] = t0
@@ -3054,245 +3660,315 @@ init_registry:
             a3 = 15
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:576
             addr_stack @t0, frame.l2
             t0 += 2
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/themes.hydro:577
             addr_stack @t0, frame.l2
             t0 += 64
             mem64[stack + frame.e0] = t0
             movi @t0, 4280955197
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:578
             addr_stack @t0, frame.l2
             t0 += 68
             mem64[stack + frame.e0] = t0
             movi @t0, 4280362800
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:579
             addr_stack @t0, frame.l2
             t0 += 72
             mem64[stack + frame.e0] = t0
             movi @t0, 4279572766
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:580
             addr_stack @t0, frame.l2
             t0 += 76
             mem64[stack + frame.e0] = t0
             movi @t0, 4293323246
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:581
             addr_stack @t0, frame.l2
             t0 += 80
             mem64[stack + frame.e0] = t0
             movi @t0, 4288325556
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:582
             addr_stack @t0, frame.l2
             t0 += 84
             mem64[stack + frame.e0] = t0
             movi @t0, 4280099370
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:583
             addr_stack @t0, frame.l2
             t0 += 88
             mem64[stack + frame.e0] = t0
             movi @t0, 4279572766
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:584
             addr_stack @t0, frame.l2
             t0 += 92
             mem64[stack + frame.e0] = t0
             movi @t0, 4279704354
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:585
             addr_stack @t0, frame.l2
             t0 += 96
             mem64[stack + frame.e0] = t0
             movi @t0, 4280099370
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:586
             addr_stack @t0, frame.l2
             t0 += 100
             mem64[stack + frame.e0] = t0
             movi @t0, 4280823610
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:587
             addr_stack @t0, frame.l2
             t0 += 104
             mem64[stack + frame.e0] = t0
             movi @t0, 4280362800
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:588
             addr_stack @t0, frame.l2
             t0 += 108
             mem64[stack + frame.e0] = t0
             movi @t0, 4292138196
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:589
             addr_stack @t0, frame.l2
             t0 += 112
             mem64[stack + frame.e0] = t0
             movi @t0, 4280955969
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:590
             addr_stack @t0, frame.l2
             t0 += 116
             mem64[stack + frame.e0] = t0
             movi @t0, 4280099109
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:591
             addr_stack @t0, frame.l2
             t0 += 120
             mem64[stack + frame.e0] = t0
             movi @t0, 4279572766
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:592
             addr_stack @t0, frame.l2
             t0 += 124
             mem64[stack + frame.e0] = t0
             movi @t0, 4284905605
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:593
             addr_stack @t0, frame.l2
             t0 += 128
             mem64[stack + frame.e0] = t0
             movi @t0, 4292138196
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:594
             addr_stack @t0, frame.l2
             t0 += 132
             mem64[stack + frame.e0] = t0
             movi @t0, 4292138196
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:595
             addr_stack @t0, frame.l2
             t0 += 140
             mem64[stack + frame.e0] = t0
             movi @t0, 1442832747
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:596
             addr_stack @t0, frame.l2
             t0 += 144
             mem64[stack + frame.e0] = t0
             movi @t0, 4294943060
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:597
             addr_stack @t0, frame.l2
             t0 += 148
             mem64[stack + frame.e0] = t0
             movi @t0, 1154798804
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:598
             addr_stack @t0, frame.l2
             t0 += 152
             mem64[stack + frame.e0] = t0
             movi @t0, 4281679952
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:599
             addr_stack @t0, frame.l2
             t0 += 156
             mem64[stack + frame.e0] = t0
             movi @t0, 4284905605
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:600
             addr_stack @t0, frame.l2
             t0 += 160
             mem64[stack + frame.e0] = t0
             movi @t0, 4294943060
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:601
             addr_stack @t0, frame.l2
             t0 += 164
             mem64[stack + frame.e0] = t0
             movi @t0, 4280859811
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:602
             addr_stack @t0, frame.l2
             t0 += 168
             mem64[stack + frame.e0] = t0
             movi @t0, 4280859811
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:603
             addr_stack @t0, frame.l2
             t0 += 172
             mem64[stack + frame.e0] = t0
             movi @t0, 4294959467
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:604
             addr_stack @t0, frame.l2
             t0 += 176
             mem64[stack + frame.e0] = t0
             movi @t0, 4284791551
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:605
             addr_stack @t0, frame.l2
             t0 += 180
             mem64[stack + frame.e0] = t0
             movi @t0, 4288404301
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:606
             addr_stack @t0, frame.l2
             t0 += 184
             mem64[stack + frame.e0] = t0
             movi @t0, 4280859811
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:607
             addr_stack @t0, frame.l2
             t0 += 188
             mem64[stack + frame.e0] = t0
             movi @t0, 4291665655
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:608
             addr_stack @t0, frame.l2
             t0 += 192
             mem64[stack + frame.e0] = t0
             movi @t0, 4293743443
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/themes.hydro:609
             addr_stack @t0, frame.l2
             a0 := t0
             a1 = 1
             invoke finalize_theme_defaults
+        // @loc user/apps/code/themes.hydro:610
             a0 := r_s0
             addr_stack @t0, frame.l2
             a1 := t0
             invoke upsert
             t0 := r0
+            t0 = sext32(t0)
         .ret:
         end
         ret
     end
 
+// @hydro-local resolve_colors reg const*ThemeRegistry user/apps/code/themes.hydro 614 0 0 0 8 3
+// @hydro-local resolve_colors idx u32 user/apps/code/themes.hydro 614 0 0 8 4 3
+// @hydro-local resolve_colors focused u32 user/apps/code/themes.hydro 614 0 0 16 4 3
+// @hydro-local resolve_colors accent500 u32 user/apps/code/themes.hydro 614 0 0 24 4 3
+// @hydro-local resolve_colors accent300 u32 user/apps/code/themes.hydro 614 0 0 32 4 3
+// @hydro-local resolve_colors tc *ThemeColors user/apps/code/themes.hydro 614 1 0 0 8 7
+// @hydro-local resolve_colors ti u32 user/apps/code/themes.hydro 615 1 2 0 4 6
+// @hydro-local resolve_colors d const*ThemeDef user/apps/code/themes.hydro 618 1 1 0 8 6
+// @hydro-local resolve_colors is_dark bool user/apps/code/themes.hydro 619 1 3 0 1 6
+// @hydro-local resolve_colors flat u32 user/apps/code/themes.hydro 632 1 4 0 4 6
+// @loc user/apps/code/themes.hydro:614
 align 4
 resolve_colors:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l4: u64, e0: u64, e1: u64), align 16
+            t0:32 := t0:32
+            mem64[stack + frame.l4] = t0
+            t0 := t1
+            r_s0 := t0
             mem64[stack + frame.l0] = a0
-            mem64[stack + frame.l1] = a1
-            mem64[stack + frame.l2] = a2
-            mem64[stack + frame.l3] = a3
-            mem64[stack + frame.l4] = a4
-            r_s0 := a5
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
+            t0 := a2
+            t0:32 := t0:32
+            mem64[stack + frame.l2] = t0
+            t0 := a3
+            t0:32 := t0:32
+            mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/themes.hydro:615
             r_s2 = mem64[stack + frame.l1]
+        // @loc user/apps/code/themes.hydro:616
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0]
             if t0 == 0 then
             goto .ret
             end
+        // @loc user/apps/code/themes.hydro:617
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0]
             if r_s2 >=u t0 then
             r_s2 = 0
             end
+        // @loc user/apps/code/themes.hydro:618
             t0 = mem64[stack + frame.l0]
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -3302,6 +3978,7 @@ resolve_colors:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:619
             t0 = mem8[r_s1 + 2]
             t1 = 0
             if t0 ~= t1 then
@@ -3310,8 +3987,10 @@ resolve_colors:
                 t0 = 0
             end
             r_s3 := t0
+        // @loc user/apps/code/themes.hydro:621
             t0 := r_s2
             mem32[r_s0 + 196] = t0
+        // @loc user/apps/code/themes.hydro:622
             if r_s3 ~= 0 then
             t0 = 1
             mem32[r_s0 + 192] = t0
@@ -3319,16 +3998,22 @@ resolve_colors:
             t0 = 0
             mem32[r_s0 + 192] = t0
             end
+        // @loc user/apps/code/themes.hydro:625
             t0 = mem64[stack + frame.l2]
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:626
             t0 = mem32[r_s1 + 64]
             mem32[r_s0] = t0
+        // @loc user/apps/code/themes.hydro:627
             t0 = mem32[r_s1 + 68]
             mem32[r_s0 + 4] = t0
+        // @loc user/apps/code/themes.hydro:628
             t0 = mem32[r_s1 + 76]
             mem32[r_s0 + 16] = t0
+        // @loc user/apps/code/themes.hydro:629
             t0 = mem32[r_s1 + 80]
             mem32[r_s0 + 20] = t0
+        // @loc user/apps/code/themes.hydro:630
             if r_s3 ~= 0 then
             movi @t0, 385875967
             mem32[r_s0 + 12] = t0
@@ -3337,6 +4022,7 @@ resolve_colors:
             mem32[r_s0 + 12] = t0
             end
             else
+        // @loc user/apps/code/themes.hydro:632
             t0 = mem32[r_s1 + 64]
             a0 := t0
             t0 = mem32[r_s1 + 104]
@@ -3344,129 +4030,179 @@ resolve_colors:
             a2 = 35
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             r_s4 := t0
+        // @loc user/apps/code/themes.hydro:633
             t0 := r_s4
             mem32[r_s0] = t0
+        // @loc user/apps/code/themes.hydro:634
             t0 := r_s4
             mem32[r_s0 + 4] = t0
+        // @loc user/apps/code/themes.hydro:635
             t0 = mem32[r_s1 + 76]
             a0 := t0
             a1 := r_s4
             a2 = 32
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 16] = t0
+        // @loc user/apps/code/themes.hydro:636
             t0 = mem32[r_s1 + 80]
             a0 := t0
             a1 := r_s4
             a2 = 38
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 20] = t0
+        // @loc user/apps/code/themes.hydro:637
             t0 = 0
             mem32[r_s0 + 12] = t0
             end
+        // @loc user/apps/code/themes.hydro:639
             t0 = mem32[r_s1 + 72]
             mem32[r_s0 + 8] = t0
+        // @loc user/apps/code/themes.hydro:642
             t0 = mem32[r_s1 + 92]
             mem32[r_s0 + 24] = t0
+        // @loc user/apps/code/themes.hydro:643
             t0 = mem32[r_s1 + 92]
             mem32[r_s0 + 32] = t0
+        // @loc user/apps/code/themes.hydro:644
             t0 = mem32[r_s1 + 104]
             mem32[r_s0 + 28] = t0
+        // @loc user/apps/code/themes.hydro:645
             t0 = mem32[r_s1 + 76]
             mem32[r_s0 + 36] = t0
+        // @loc user/apps/code/themes.hydro:646
             t0 = mem32[r_s1 + 80]
             mem32[r_s0 + 40] = t0
+        // @loc user/apps/code/themes.hydro:648
             t0 = mem32[r_s1 + 84]
             mem32[r_s0 + 44] = t0
+        // @loc user/apps/code/themes.hydro:649
             t0 = mem32[r_s1 + 88]
             mem32[r_s0 + 48] = t0
+        // @loc user/apps/code/themes.hydro:650
             t0 = mem32[r_s1 + 76]
             mem32[r_s0 + 52] = t0
+        // @loc user/apps/code/themes.hydro:651
             t0 = mem32[r_s1 + 80]
             mem32[r_s0 + 56] = t0
+        // @loc user/apps/code/themes.hydro:652
             if r_s3 ~= 0 then
+        // @loc user/apps/code/themes.hydro:653
             movi @t0, 419430399
             mem32[r_s0 + 60] = t0
+        // @loc user/apps/code/themes.hydro:654
             t0 = mem32[r_s1 + 100]
             a0 := t0
             movi @a1, 4278190080
             a2 = 48
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 72] = t0
+        // @loc user/apps/code/themes.hydro:655
             t0 = mem32[r_s1 + 104]
             a0 := t0
             movi @a1, 4294967295
             a2 = 8
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 184] = t0
+        // @loc user/apps/code/themes.hydro:656
             t0 = mem32[r_s1 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 12
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 188] = t0
             else
+        // @loc user/apps/code/themes.hydro:658
             movi @t0, 369098752
             mem32[r_s0 + 60] = t0
+        // @loc user/apps/code/themes.hydro:659
             t0 = mem32[r_s1 + 100]
             a0 := t0
             movi @a1, 4278190080
             a2 = 24
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 72] = t0
+        // @loc user/apps/code/themes.hydro:660
             t0 = mem32[r_s1 + 104]
             a0 := t0
             movi @a1, 4294967295
             a2 = 30
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 184] = t0
+        // @loc user/apps/code/themes.hydro:661
             t0 = mem32[r_s1 + 104]
             a0 := t0
             movi @a1, 4278190080
             a2 = 10
             invoke mix_rgb
             t0 := r0
+            t0:32 := t0:32
             mem32[r_s0 + 188] = t0
             end
+        // @loc user/apps/code/themes.hydro:664
             t0 = mem32[r_s1 + 104]
             mem32[r_s0 + 64] = t0
+        // @loc user/apps/code/themes.hydro:665
             t0 = mem32[r_s1 + 100]
             mem32[r_s0 + 68] = t0
+        // @loc user/apps/code/themes.hydro:666
             t0 = mem32[r_s1 + 96]
             mem32[r_s0 + 132] = t0
+        // @loc user/apps/code/themes.hydro:667
             t0 = mem32[r_s1 + 88]
             mem32[r_s0 + 136] = t0
+        // @loc user/apps/code/themes.hydro:668
             t0 = mem32[r_s1 + 80]
             mem32[r_s0 + 140] = t0
+        // @loc user/apps/code/themes.hydro:671
             t0 = mem32[r_s1 + 104]
             mem32[r_s0 + 76] = t0
+        // @loc user/apps/code/themes.hydro:672
             t0 = mem32[r_s1 + 108]
             mem32[r_s0 + 80] = t0
+        // @loc user/apps/code/themes.hydro:673
             t0 = mem32[r_s1 + 112]
             mem32[r_s0 + 84] = t0
+        // @loc user/apps/code/themes.hydro:674
             t0 = mem32[r_s1 + 116]
             mem32[r_s0 + 88] = t0
+        // @loc user/apps/code/themes.hydro:675
             t0 = mem32[r_s1 + 120]
             mem32[r_s0 + 92] = t0
+        // @loc user/apps/code/themes.hydro:676
             t0 = mem32[r_s1 + 124]
             mem32[r_s0 + 96] = t0
+        // @loc user/apps/code/themes.hydro:677
             t0 = mem32[r_s1 + 128]
             mem32[r_s0 + 100] = t0
+        // @loc user/apps/code/themes.hydro:678
             t0 = mem32[r_s1 + 132]
             mem32[r_s0 + 104] = t0
+        // @loc user/apps/code/themes.hydro:679
             t0 = mem8[r_s1 + 3]
             if t0 ~= 0 then
+        // @loc user/apps/code/themes.hydro:680
             t0 = mem32[r_s1 + 136]
             mem32[r_s0 + 108] = t0
             else
+        // @loc user/apps/code/themes.hydro:681
             if r_s3 ~= 0 then
+        // @loc user/apps/code/themes.hydro:682
             movi @t0, 1459617792
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l4]
@@ -3477,6 +4213,7 @@ resolve_colors:
             t0 |= t1
             mem32[r_s0 + 108] = t0
             else
+        // @loc user/apps/code/themes.hydro:684
             movi @t0, 1191182336
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l3]
@@ -3488,34 +4225,49 @@ resolve_colors:
             mem32[r_s0 + 108] = t0
             end
             end
+        // @loc user/apps/code/themes.hydro:686
             t0 = mem32[r_s1 + 140]
             mem32[r_s0 + 112] = t0
+        // @loc user/apps/code/themes.hydro:687
             t0 = mem32[r_s1 + 144]
             mem32[r_s0 + 116] = t0
+        // @loc user/apps/code/themes.hydro:688
             t0 = mem32[r_s1 + 148]
             mem32[r_s0 + 120] = t0
+        // @loc user/apps/code/themes.hydro:689
             t0 = mem32[r_s1 + 192]
             mem32[r_s0 + 124] = t0
+        // @loc user/apps/code/themes.hydro:690
             t0 = mem32[r_s1 + 152]
             mem32[r_s0 + 128] = t0
+        // @loc user/apps/code/themes.hydro:692
             t0 = mem32[r_s1 + 156]
             mem32[r_s0 + 144] = t0
+        // @loc user/apps/code/themes.hydro:693
             t0 = mem32[r_s1 + 160]
             mem32[r_s0 + 152] = t0
+        // @loc user/apps/code/themes.hydro:694
             t0 = mem32[r_s1 + 164]
             mem32[r_s0 + 148] = t0
+        // @loc user/apps/code/themes.hydro:695
             t0 = mem32[r_s1 + 168]
             mem32[r_s0 + 156] = t0
+        // @loc user/apps/code/themes.hydro:696
             t0 = mem32[r_s1 + 172]
             mem32[r_s0 + 160] = t0
+        // @loc user/apps/code/themes.hydro:697
             t0 = mem32[r_s1 + 176]
             mem32[r_s0 + 164] = t0
+        // @loc user/apps/code/themes.hydro:698
             t0 = mem32[r_s1 + 180]
             mem32[r_s0 + 168] = t0
+        // @loc user/apps/code/themes.hydro:699
             t0 = mem32[r_s1 + 184]
             mem32[r_s0 + 172] = t0
+        // @loc user/apps/code/themes.hydro:700
             t0 = mem32[r_s1 + 188]
             mem32[r_s0 + 176] = t0
+        // @loc user/apps/code/themes.hydro:701
             t0 = mem32[r_s1 + 192]
             mem32[r_s0 + 180] = t0
         .ret:
@@ -3523,19 +4275,39 @@ resolve_colors:
         ret
     end
 
+// @hydro-local resolve_fallback is_dark_u32 u32 user/apps/code/themes.hydro 705 1 2 0 4 7
+// @hydro-local resolve_fallback focused u32 user/apps/code/themes.hydro 705 1 3 0 4 7
+// @hydro-local resolve_fallback accent500 u32 user/apps/code/themes.hydro 705 1 4 0 4 7
+// @hydro-local resolve_fallback accent300 u32 user/apps/code/themes.hydro 705 0 0 0 4 3
+// @hydro-local resolve_fallback tc *ThemeColors user/apps/code/themes.hydro 705 1 0 0 8 7
+// @hydro-local resolve_fallback is_dark bool user/apps/code/themes.hydro 706 1 1 0 1 6
+// @loc user/apps/code/themes.hydro:705
 align 4
 resolve_fallback:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
         frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64, e1: u64), align 16
+            r_s0 := t0
             r_s2 := a0
+            r_s2:32 := r_s2:32
             r_s3 := a1
+            r_s3:32 := r_s3:32
             r_s4 := a2
-            mem64[stack + frame.l3] = a3
-            r_s0 := a4
+            r_s4:32 := r_s4:32
+            t0 := a3
+            t0:32 := t0:32
+            mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/themes.hydro:706
             t0 := r_s2
             t1 = 0
             if t0 ~= t1 then
@@ -3544,8 +4316,10 @@ resolve_fallback:
                 t0 = 0
             end
             r_s1 := t0
+        // @loc user/apps/code/themes.hydro:707
             t0 = 0
             mem32[r_s0 + 196] = t0
+        // @loc user/apps/code/themes.hydro:708
             if r_s1 ~= 0 then
             t0 = 1
             mem32[r_s0 + 192] = t0
@@ -3553,47 +4327,56 @@ resolve_fallback:
             t0 = 0
             mem32[r_s0 + 192] = t0
             end
+        // @loc user/apps/code/themes.hydro:709
             if r_s1 ~= 0 then
+        // @loc user/apps/code/themes.hydro:710
             movi @t0, 4280362800
             mem32[r_s0 + 76] = t0
             movi @t0, 4292138196
             mem32[r_s0 + 80] = t0
+        // @loc user/apps/code/themes.hydro:711
             movi @t0, 4280955197
             mem32[r_s0] = t0
             movi @t0, 4280362800
             mem32[r_s0 + 4] = t0
             movi @t0, 4279572766
             mem32[r_s0 + 8] = t0
+        // @loc user/apps/code/themes.hydro:712
             movi @t0, 4293323246
             mem32[r_s0 + 16] = t0
             movi @t0, 4288325556
             mem32[r_s0 + 20] = t0
             movi @t0, 385875967
             mem32[r_s0 + 12] = t0
+        // @loc user/apps/code/themes.hydro:713
             movi @t0, 4280099370
             mem32[r_s0 + 44] = t0
             movi @t0, 4279572766
             mem32[r_s0 + 48] = t0
             movi @t0, 4279704354
             mem32[r_s0 + 24] = t0
+        // @loc user/apps/code/themes.hydro:714
             movi @t0, 4280099370
             mem32[r_s0 + 132] = t0
             movi @t0, 4280823610
             mem32[r_s0 + 68] = t0
             movi @t0, 4279572766
             mem32[r_s0 + 72] = t0
+        // @loc user/apps/code/themes.hydro:715
             movi @t0, 419430399
             mem32[r_s0 + 60] = t0
             movi @t0, 4280955969
             mem32[r_s0 + 84] = t0
             movi @t0, 4280099109
             mem32[r_s0 + 88] = t0
+        // @loc user/apps/code/themes.hydro:716
             movi @t0, 4279572766
             mem32[r_s0 + 92] = t0
             movi @t0, 4284905605
             mem32[r_s0 + 96] = t0
             movi @t0, 4292138196
             mem32[r_s0 + 100] = t0
+        // @loc user/apps/code/themes.hydro:717
             movi @t0, 1459617792
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l3]
@@ -3603,18 +4386,21 @@ resolve_fallback:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem32[r_s0 + 108] = t0
+        // @loc user/apps/code/themes.hydro:718
             movi @t0, 4284905605
             mem32[r_s0 + 144] = t0
             movi @t0, 4294943060
             mem32[r_s0 + 152] = t0
             movi @t0, 4280859811
             mem32[r_s0 + 148] = t0
+        // @loc user/apps/code/themes.hydro:719
             movi @t0, 4280859811
             mem32[r_s0 + 156] = t0
             movi @t0, 4294959467
             mem32[r_s0 + 160] = t0
             movi @t0, 4284791551
             mem32[r_s0 + 164] = t0
+        // @loc user/apps/code/themes.hydro:720
             movi @t0, 4288404301
             mem32[r_s0 + 168] = t0
             movi @t0, 4280859811
@@ -3623,51 +4409,60 @@ resolve_fallback:
             mem32[r_s0 + 176] = t0
             movi @t0, 4293743443
             mem32[r_s0 + 180] = t0
+        // @loc user/apps/code/themes.hydro:721
             movi @t0, 4280953389
             mem32[r_s0 + 184] = t0
             movi @t0, 4280163873
             mem32[r_s0 + 188] = t0
             else
+        // @loc user/apps/code/themes.hydro:723
             movi @t0, 4294438881
             mem32[r_s0 + 76] = t0
             movi @t0, 4283783009
             mem32[r_s0 + 80] = t0
+        // @loc user/apps/code/themes.hydro:724
             movi @t0, 4293912536
             mem32[r_s0] = t0
             movi @t0, 4293319622
             mem32[r_s0 + 4] = t0
             movi @t0, 4292134313
             mem32[r_s0 + 8] = t0
+        // @loc user/apps/code/themes.hydro:725
             movi @t0, 4282269767
             mem32[r_s0 + 16] = t0
             movi @t0, 4285427832
             mem32[r_s0 + 20] = t0
             movi @t0, 1728053247
             mem32[r_s0 + 12] = t0
+        // @loc user/apps/code/themes.hydro:726
             movi @t0, 4294109657
             mem32[r_s0 + 44] = t0
             movi @t0, 4292661433
             mem32[r_s0 + 48] = t0
             movi @t0, 4293451465
             mem32[r_s0 + 24] = t0
+        // @loc user/apps/code/themes.hydro:727
             movi @t0, 4293846483
             mem32[r_s0 + 132] = t0
             movi @t0, 4294637035
             mem32[r_s0 + 68] = t0
             movi @t0, 4292134313
             mem32[r_s0 + 72] = t0
+        // @loc user/apps/code/themes.hydro:728
             movi @t0, 369098752
             mem32[r_s0 + 60] = t0
             movi @t0, 4294174675
             mem32[r_s0 + 84] = t0
             movi @t0, 4294174675
             mem32[r_s0 + 88] = t0
+        // @loc user/apps/code/themes.hydro:729
             movi @t0, 4293252797
             mem32[r_s0 + 92] = t0
             movi @t0, 4286480519
             mem32[r_s0 + 96] = t0
             movi @t0, 4283783009
             mem32[r_s0 + 100] = t0
+        // @loc user/apps/code/themes.hydro:730
             movi @t0, 1191182336
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -3677,18 +4472,21 @@ resolve_fallback:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem32[r_s0 + 108] = t0
+        // @loc user/apps/code/themes.hydro:731
             movi @t0, 4286480519
             mem32[r_s0 + 144] = t0
             movi @t0, 4291574530
             mem32[r_s0 + 152] = t0
             movi @t0, 4279147139
             mem32[r_s0 + 148] = t0
+        // @loc user/apps/code/themes.hydro:732
             movi @t0, 4279147139
             mem32[r_s0 + 156] = t0
             movi @t0, 4292120085
             mem32[r_s0 + 160] = t0
             movi @t0, 4281764326
             mem32[r_s0 + 164] = t0
+        // @loc user/apps/code/themes.hydro:733
             movi @t0, 4285052707
             mem32[r_s0 + 168] = t0
             movi @t0, 4279147139
@@ -3697,41 +4495,49 @@ resolve_fallback:
             mem32[r_s0 + 176] = t0
             movi @t0, 4291175982
             mem32[r_s0 + 180] = t0
+        // @loc user/apps/code/themes.hydro:734
             movi @t0, 4293980400
             mem32[r_s0 + 184] = t0
             movi @t0, 4292664540
             mem32[r_s0 + 188] = t0
             end
+        // @loc user/apps/code/themes.hydro:736
             if r_s3 == 0 then
             t0 = mem32[r_s0]
             mem32[r_s0 + 4] = t0
             t0 = 0
             mem32[r_s0 + 12] = t0
             end
+        // @loc user/apps/code/themes.hydro:737
             t0 = mem32[r_s0 + 24]
             mem32[r_s0 + 32] = t0
             t0 = mem32[r_s0 + 76]
             mem32[r_s0 + 28] = t0
+        // @loc user/apps/code/themes.hydro:738
             t0 = mem32[r_s0 + 16]
             mem32[r_s0 + 36] = t0
             t0 = mem32[r_s0 + 20]
             mem32[r_s0 + 40] = t0
+        // @loc user/apps/code/themes.hydro:739
             t0 = mem32[r_s0 + 16]
             mem32[r_s0 + 52] = t0
             t0 = mem32[r_s0 + 20]
             mem32[r_s0 + 56] = t0
+        // @loc user/apps/code/themes.hydro:740
             t0 = mem32[r_s0 + 76]
             mem32[r_s0 + 64] = t0
             t0 = mem32[r_s0 + 48]
             mem32[r_s0 + 136] = t0
             t0 = mem32[r_s0 + 20]
             mem32[r_s0 + 140] = t0
+        // @loc user/apps/code/themes.hydro:741
             t0 = mem32[r_s0 + 80]
             mem32[r_s0 + 104] = t0
             movi @t0, 1624542741
             mem32[r_s0 + 112] = t0
             t0 = mem32[r_s0 + 152]
             mem32[r_s0 + 116] = t0
+        // @loc user/apps/code/themes.hydro:742
             movi @t0, 1149798536
             mem32[r_s0 + 120] = t0
             t0 = mem32[r_s0 + 180]
@@ -3860,8 +4666,8 @@ _hstr_3066:
     byte "Elementary Dark", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=de9c7a00c164272bf6e890ae33bf83770af83aa94817edc046037836710fb67e target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=64ed5b7d66cdfdefcba19731f70d4ca7559f0a6f5c009ce5bfe1850316ab23cf target=portable
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=bf07d1d9768195a1c508f657652ea82e6594c76cb0fea253dada9e33710b1bfe
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=f61f53083a7fa4c5d40024d22c0775e3cae52ffce8278def50b32f0524f0ac21
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end

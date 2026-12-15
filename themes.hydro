@@ -305,11 +305,11 @@ region text
         // Chrome derived defaults: HeaderBar & panels ALWAYS follow the selected theme!
         if d.hb_top == 0 then
             if is_dark then d.hb_top = mix_rgb(d.canvas_bg, 0xFF000000, 10)
-            else d.hb_top = mix_rgb(d.canvas_bg, 0xFF000000, 4) end
+            else d.hb_top = mix_rgb(d.canvas_bg, 0xFFFFFFFF, 22) end
         end
         if d.hb_bot == 0 then
             if is_dark then d.hb_bot = mix_rgb(d.hb_top, 0xFF000000, 14)
-            else d.hb_bot = mix_rgb(d.hb_top, 0xFF000000, 6) end
+            else d.hb_bot = mix_rgb(d.hb_top, 0xFF000000, 16) end
         end
         if d.hb_border == 0 then
             if is_dark then d.hb_border = mix_rgb(d.hb_bot, 0xFF000000, 45)
@@ -534,8 +534,8 @@ region text
         light.id_len = copy_clamped(&light.id[0], 28, "elem-light", 10)
         light.name_len = copy_clamped(&light.name[0], 32, "Elementary Light", 16)
         light.dark = 0
-        light.hb_top = 0xFFEFE7D8
-        light.hb_bot = 0xFFE6DBC6
+        light.hb_top = 0xFFF7F1E5
+        light.hb_bot = 0xFFE2D5BC
         light.hb_border = 0xFFD4C5A9
         light.hb_fg = 0xFF3E4047
         light.hb_sub_fg = 0xFF6E7078

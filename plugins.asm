@@ -206,23 +206,50 @@ assert PluginHost.commands == 632
 assert PluginHost.hooks == 9080
 assert PluginHost.providers == 12408
 
+if_abi win64_x64
+    contract lower_b
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract lower_b
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract str_eq_ci
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract str_eq_ci
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract copy_clamped
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract copy_clamped
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
+end
 end
 contract arg_slot
     inputs    abi.arg0, abi.arg1, abi.arg2
@@ -266,18 +293,36 @@ contract ret_str
     clobbers  abi.volatile_gp, flags
     stack_net 0
 end
+if_abi win64_x64
+    contract parse_event_name
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract parse_event_name
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function clear_pending(h: *PluginHost)
+if_abi win64_x64
+    contract clear_pending
+        inputs    abi.arg0
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract clear_pending
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
+end
 end
 // hydro: function init_host(h: *PluginHost, heap_ptr: *u8, heap_bytes: u64, dispatch_fn: u64): bool
 contract init_host
@@ -300,11 +345,20 @@ contract run_command
     clobbers  abi.volatile_gp, flags
     stack_net 0
 end
+if_abi win64_x64
+    contract prov_matches_lang
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract prov_matches_lang
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
+end
 end
 // hydro: function run_intel_providers(h: *PluginHost, ctx: *PluginContext, prov_kind: u8): u32
 contract run_intel_providers
@@ -328,15 +382,19 @@ contract handle_native
     stack_net 0
 end
 region text
+// @hydro-local lower_b ch u8 user/apps/code/plugins.hydro 148 1 0 0 1 7
+// @loc user/apps/code/plugins.hydro:148
 align 4
 lower_b:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/plugins.hydro:149
             t0 = 65
             t0 = zext8(t0)
             if r_s0 <u t0 then
@@ -353,6 +411,7 @@ lower_b:
             r0 := t0
             goto .ret
             .L0:
+        // @loc user/apps/code/plugins.hydro:150
             t0 := r_s0
             r0 := t0
         .ret:
@@ -360,47 +419,49 @@ lower_b:
         ret
     end
 
+// @hydro-local str_eq_ci a const*u8 user/apps/code/plugins.hydro 153 1 2 0 8 7
+// @hydro-local str_eq_ci alen u64 user/apps/code/plugins.hydro 153 1 1 0 8 7
+// @hydro-local str_eq_ci b const*u8 user/apps/code/plugins.hydro 153 1 3 0 8 7
+// @hydro-local str_eq_ci blen u64 user/apps/code/plugins.hydro 153 1 4 0 8 7
+// @hydro-local str_eq_ci i u64 user/apps/code/plugins.hydro 155 1 0 0 8 6
+// @loc user/apps/code/plugins.hydro:153
 align 4
 str_eq_ci:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s2 := a0
             r_s1 := a1
             r_s3 := a2
             r_s4 := a3
+        // @loc user/apps/code/plugins.hydro:154
             if r_s1 ~= r_s4 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:155
             r_s0 = 0
+        // @loc user/apps/code/plugins.hydro:156
             .L1:
             if r_s0 >=u r_s1 then
                 goto .L2
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/plugins.hydro:157
+            t0 = mem8[r_s2 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s3 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -408,9 +469,11 @@ str_eq_ci:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:158
             r_s0 += 1
             goto .L1
             .L2:
+        // @loc user/apps/code/plugins.hydro:160
             t0 = 1
             r0 := t0
         .ret:
@@ -418,19 +481,29 @@ str_eq_ci:
         ret
     end
 
+// @hydro-local copy_clamped dst *u8 user/apps/code/plugins.hydro 163 1 2 0 8 7
+// @hydro-local copy_clamped cap u32 user/apps/code/plugins.hydro 163 1 4 0 4 7
+// @hydro-local copy_clamped src const*u8 user/apps/code/plugins.hydro 163 1 3 0 8 7
+// @hydro-local copy_clamped slen u64 user/apps/code/plugins.hydro 163 0 0 0 8 3
+// @hydro-local copy_clamped n u64 user/apps/code/plugins.hydro 164 1 1 0 8 6
+// @hydro-local copy_clamped i u64 user/apps/code/plugins.hydro 166 1 0 0 8 6
+// @loc user/apps/code/plugins.hydro:163
 align 4
 copy_clamped:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64, e1: u64), align 16
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64), align 16
             r_s2 := a0
             r_s4 := a1
+            r_s4:32 := r_s4:32
             r_s3 := a2
             mem64[stack + frame.l3] = a3
+        // @loc user/apps/code/plugins.hydro:164
             r_s1 = mem64[stack + frame.l3]
+        // @loc user/apps/code/plugins.hydro:165
             t0 := r_s4
             t0 -= 1
             t0:32 := t0:32
@@ -440,37 +513,22 @@ copy_clamped:
             t0:32 := t0:32
             r_s1 := t0
             end
+        // @loc user/apps/code/plugins.hydro:166
             r_s0 = 0
+        // @loc user/apps/code/plugins.hydro:167
             .L3:
             if r_s0 >=u r_s1 then
                 goto .L4
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            t0 = mem8[r_s3 + r_s0]
+            mem8[r_s2 + r_s0] = t0
             r_s0 += 1
             goto .L3
             .L4:
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/plugins.hydro:168
             t0 = 0
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s2 + r_s1] = t0
+        // @loc user/apps/code/plugins.hydro:169
             t0 := r_s1
             t0 = zext8(t0)
             r0 := t0
@@ -479,24 +537,35 @@ copy_clamped:
         ret
     end
 
+// @hydro-local arg_slot vm_ptr *u8 user/apps/code/plugins.hydro 172 1 0 0 8 7
+// @hydro-local arg_slot nargs u32 user/apps/code/plugins.hydro 172 1 1 0 4 7
+// @hydro-local arg_slot idx u32 user/apps/code/plugins.hydro 172 1 2 0 4 7
+// @hydro-local arg_slot st_p const*u32 user/apps/code/plugins.hydro 173 1 3 0 8 6
+// @hydro-local arg_slot base u32 user/apps/code/plugins.hydro 174 1 4 0 4 6
+// @loc user/apps/code/plugins.hydro:172
 align 4
 arg_slot:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
             r_s2 := a2
+            r_s2:32 := r_s2:32
+        // @loc user/apps/code/plugins.hydro:173
             t0 := r_s0
             t0 += 136
             r_s3 := t0
+        // @loc user/apps/code/plugins.hydro:174
             t0 = mem32[r_s3]
             t0 -= r_s1
             t0:32 := t0:32
             r_s4 := t0
+        // @loc user/apps/code/plugins.hydro:175
             a0 := r_s0
             t0 := r_s4
             t0 += r_s2
@@ -508,17 +577,27 @@ arg_slot:
         ret
     end
 
+// @hydro-local get_str_arg vm_ptr *u8 user/apps/code/plugins.hydro 178 1 3 0 8 7
+// @hydro-local get_str_arg nargs u32 user/apps/code/plugins.hydro 178 1 0 0 4 7
+// @hydro-local get_str_arg idx u32 user/apps/code/plugins.hydro 178 1 1 0 4 7
+// @hydro-local get_str_arg s *u8 user/apps/code/plugins.hydro 180 1 2 0 8 6
+// @hydro-local get_str_arg p const*u8 user/apps/code/plugins.hydro 184 1 4 0 8 6
+// @hydro-local get_str_arg l u64 user/apps/code/plugins.hydro 184 0 0 0 8 2
+// @loc user/apps/code/plugins.hydro:178
 align 4
 get_str_arg:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u64, e0: u64), align 16
             r_s3 := a0
             r_s0 := a1
+            r_s0:32 := r_s0:32
             r_s1 := a2
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/plugins.hydro:179
             if r_s0 <=u r_s1 then
             t0 = 0
             mem64[stack + frame.e0] = t0
@@ -527,21 +606,25 @@ get_str_arg:
             r0 = mem64[stack + frame.e0]
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:180
             a0 := r_s3
             a1 := r_s0
             a2 := r_s1
             invoke arg_slot
             t0 := r0
             r_s2 := t0
+        // @loc user/apps/code/plugins.hydro:181
             a0 := r_s2
             invoke klua.kahlua_val_tag
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.e0] = t0
             t0 = 4
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
+        // @loc user/apps/code/plugins.hydro:182
             t0 = 0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -549,10 +632,12 @@ get_str_arg:
             r0 = mem64[stack + frame.e0]
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:184
             a0 := r_s2
             invoke klua.kahlua_val_as_str
             r_s4 := r0
             mem64[stack + frame.l5] = r1
+        // @loc user/apps/code/plugins.hydro:185
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -563,43 +648,60 @@ get_str_arg:
         ret
     end
 
+// @hydro-local get_int_arg vm_ptr *u8 user/apps/code/plugins.hydro 188 0 0 0 8 3
+// @hydro-local get_int_arg nargs u32 user/apps/code/plugins.hydro 188 1 1 0 4 7
+// @hydro-local get_int_arg idx u32 user/apps/code/plugins.hydro 188 1 2 0 4 7
+// @hydro-local get_int_arg def_v i64 user/apps/code/plugins.hydro 188 1 3 0 8 7
+// @hydro-local get_int_arg s *u8 user/apps/code/plugins.hydro 190 1 0 0 8 6
+// @hydro-local get_int_arg t u32 user/apps/code/plugins.hydro 191 1 4 0 4 6
+// @loc user/apps/code/plugins.hydro:188
 align 4
 get_int_arg:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, e0: u64), align 16
             mem64[stack + frame.l0] = a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
             r_s2 := a2
+            r_s2:32 := r_s2:32
             r_s3 := a3
+        // @loc user/apps/code/plugins.hydro:189
             if r_s1 <=u r_s2 then
             t0 := r_s3
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:190
             a0 = mem64[stack + frame.l0]
             a1 := r_s1
             a2 := r_s2
             invoke arg_slot
             t0 := r0
             r_s0 := t0
+        // @loc user/apps/code/plugins.hydro:191
             a0 := r_s0
             invoke klua.kahlua_val_tag
             t0 := r0
+            t0:32 := t0:32
             r_s4 := t0
+        // @loc user/apps/code/plugins.hydro:192
             t0 = 2
             t0:32 := t0:32
             if r_s4 == t0 then
+        // @loc user/apps/code/plugins.hydro:193
             a0 := r_s0
             invoke klua.kahlua_val_as_int
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:194
             t0 = 3
             t0:32 := t0:32
             if r_s4 == t0 then
+        // @loc user/apps/code/plugins.hydro:195
             a0 := r_s0
             invoke klua.kahlua_val_as_float
             t0 := r0
@@ -608,6 +710,7 @@ get_int_arg:
             goto .ret
             end
             end
+        // @loc user/apps/code/plugins.hydro:197
             t0 := r_s3
             r0 := t0
         .ret:
@@ -615,16 +718,21 @@ get_int_arg:
         ret
     end
 
+// @hydro-local ret_nil vm_ptr *u8 user/apps/code/plugins.hydro 200 1 0 0 8 7
+// @hydro-local ret_nil nargs u32 user/apps/code/plugins.hydro 200 1 1 0 4 7
+// @loc user/apps/code/plugins.hydro:200
 align 4
 ret_nil:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/plugins.hydro:201
             a0 := r_s0
             a1 := r_s1
             a2 = 0
@@ -632,6 +740,7 @@ ret_nil:
             t0 := r0
             a0 := t0
             invoke klua.kahlua_val_set_nil
+        // @loc user/apps/code/plugins.hydro:202
             t0 = 1
             r0 := t0
         .ret:
@@ -639,21 +748,30 @@ ret_nil:
         ret
     end
 
+// @hydro-local ret_bool vm_ptr *u8 user/apps/code/plugins.hydro 205 1 1 0 8 7
+// @hydro-local ret_bool nargs u32 user/apps/code/plugins.hydro 205 1 2 0 4 7
+// @hydro-local ret_bool ok bool user/apps/code/plugins.hydro 205 1 3 0 1 7
+// @hydro-local ret_bool b u32 user/apps/code/plugins.hydro 206 1 0 0 4 6
+// @loc user/apps/code/plugins.hydro:205
 align 4
 ret_bool:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(e0: u64), align 16
             r_s1 := a0
             r_s2 := a1
+            r_s2:32 := r_s2:32
             r_s3 := a2
+        // @loc user/apps/code/plugins.hydro:206
             r_s0 = 0
+        // @loc user/apps/code/plugins.hydro:207
             if r_s3 ~= 0 then
             r_s0 = 1
             end
+        // @loc user/apps/code/plugins.hydro:208
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -664,6 +782,7 @@ ret_bool:
             a1 := t0
             a0 = mem64[stack + frame.e0]
             invoke klua.kahlua_val_set_bool
+        // @loc user/apps/code/plugins.hydro:209
             t0 = 1
             r0 := t0
         .ret:
@@ -671,17 +790,23 @@ ret_bool:
         ret
     end
 
+// @hydro-local ret_int vm_ptr *u8 user/apps/code/plugins.hydro 212 1 0 0 8 7
+// @hydro-local ret_int nargs u32 user/apps/code/plugins.hydro 212 1 1 0 4 7
+// @hydro-local ret_int v i64 user/apps/code/plugins.hydro 212 1 2 0 8 7
+// @loc user/apps/code/plugins.hydro:212
 align 4
 ret_int:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
         frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
             r_s2 := a2
+        // @loc user/apps/code/plugins.hydro:213
             a0 := r_s0
             a1 := r_s1
             a2 = 0
@@ -692,6 +817,7 @@ ret_int:
             a1 := t0
             a0 = mem64[stack + frame.e0]
             invoke klua.kahlua_val_set_int
+        // @loc user/apps/code/plugins.hydro:214
             t0 = 1
             r0 := t0
         .ret:
@@ -699,32 +825,44 @@ ret_int:
         ret
     end
 
+// @hydro-local ret_str vm_ptr *u8 user/apps/code/plugins.hydro 217 1 1 0 8 7
+// @hydro-local ret_str nargs u32 user/apps/code/plugins.hydro 217 1 3 0 4 7
+// @hydro-local ret_str p const*u8 user/apps/code/plugins.hydro 217 1 2 0 8 7
+// @hydro-local ret_str l u64 user/apps/code/plugins.hydro 217 1 4 0 8 7
+// @hydro-local ret_str dst *u8 user/apps/code/plugins.hydro 218 1 0 0 8 6
+// @loc user/apps/code/plugins.hydro:217
 align 4
 ret_str:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
             r_s1 := a0
             r_s3 := a1
+            r_s3:32 := r_s3:32
             r_s2 := a2
             r_s4 := a3
+        // @loc user/apps/code/plugins.hydro:218
             a0 := r_s1
             a1 := r_s3
             a2 = 0
             invoke arg_slot
             t0 := r0
             r_s0 := t0
+        // @loc user/apps/code/plugins.hydro:219
             t0 := r_s2
             if t0 == 0 then
+        // @loc user/apps/code/plugins.hydro:220
             a0 := r_s0
             invoke klua.kahlua_val_set_nil
+        // @loc user/apps/code/plugins.hydro:221
             t0 = 1
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:223
             a0 := r_s1
             a1 := r_s0
             a2 := r_s2
@@ -734,9 +872,11 @@ ret_str:
             if t0 ~= 0 then
                 goto .L5
             end
+        // @loc user/apps/code/plugins.hydro:224
             a0 := r_s0
             invoke klua.kahlua_val_set_nil
             .L5:
+        // @loc user/apps/code/plugins.hydro:226
             t0 = 1
             r0 := t0
         .ret:
@@ -744,16 +884,20 @@ ret_str:
         ret
     end
 
+// @hydro-local parse_event_name s const*u8 user/apps/code/plugins.hydro 229 1 0 0 8 7
+// @hydro-local parse_event_name len u64 user/apps/code/plugins.hydro 229 1 1 0 8 7
+// @loc user/apps/code/plugins.hydro:229
 align 4
 parse_event_name:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
+        // @loc user/apps/code/plugins.hydro:230
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_745
@@ -766,6 +910,7 @@ parse_event_name:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:231
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_755
@@ -778,6 +923,7 @@ parse_event_name:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:232
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_765
@@ -790,6 +936,7 @@ parse_event_name:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:233
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_775
@@ -802,6 +949,7 @@ parse_event_name:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:234
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_785
@@ -814,6 +962,7 @@ parse_event_name:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:235
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_795
@@ -826,6 +975,7 @@ parse_event_name:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:236
             t0 = 0
             r0 := t0
         .ret:
@@ -833,29 +983,38 @@ parse_event_name:
         ret
     end
 
+// @hydro-local clear_pending h *PluginHost user/apps/code/plugins.hydro 239 1 0 0 8 7
+// @loc user/apps/code/plugins.hydro:239
 align 4
 clear_pending:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+        // @loc user/apps/code/plugins.hydro:240
             t0 = 0
             mem8[r_s0 + 258] = t0
+        // @loc user/apps/code/plugins.hydro:241
             t0 = 0
             mem8[r_s0 + 259] = t0
+        // @loc user/apps/code/plugins.hydro:242
             t0 = 0
             mem8[r_s0 + 260] = t0
+        // @loc user/apps/code/plugins.hydro:243
             t0 = 0
             mem8[r_s0 + 261] = t0
+        // @loc user/apps/code/plugins.hydro:244
             t0 = 0
             mem8[r_s0 + 262] = t0
+        // @loc user/apps/code/plugins.hydro:245
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 264] = t0
+        // @loc user/apps/code/plugins.hydro:246
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
@@ -865,38 +1024,59 @@ clear_pending:
         ret
     end
 
+// @hydro-local init_host h *PluginHost user/apps/code/plugins.hydro 250 1 0 0 8 7
+// @hydro-local init_host heap_ptr *u8 user/apps/code/plugins.hydro 250 1 3 0 8 7
+// @hydro-local init_host heap_bytes u64 user/apps/code/plugins.hydro 250 1 4 0 8 7
+// @hydro-local init_host dispatch_fn u64 user/apps/code/plugins.hydro 250 0 0 0 8 3
+// @hydro-local init_host rc i32 user/apps/code/plugins.hydro 263 0 0 8 4 2
+// @hydro-local init_host prelude const*u8 user/apps/code/plugins.hydro 294 1 2 0 8 6
+// @hydro-local init_host plen u64 user/apps/code/plugins.hydro 295 1 1 0 8 6
+// @hydro-local init_host olen u64 user/apps/code/plugins.hydro 298 0 0 16 8 2
+// @hydro-local init_host err i32 user/apps/code/plugins.hydro 298 0 0 24 4 2
+// @loc user/apps/code/plugins.hydro:250
 align 4
 init_host:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l4: u64, l7: u64, l8: u64, e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l4: u64, l7: u64, l8: u64, e0: u64), outargs 48, align 16
             r_s0 := a0
             r_s3 := a1
             r_s4 := a2
             mem64[stack + frame.l3] = a3
+        // @loc user/apps/code/plugins.hydro:251
             t0 = 0
             mem8[r_s0 + 256] = t0
+        // @loc user/apps/code/plugins.hydro:252
             t0 = 0
             mem8[r_s0 + 257] = t0
+        // @loc user/apps/code/plugins.hydro:253
             t0 = 0
             mem32[r_s0 + 280] = t0
+        // @loc user/apps/code/plugins.hydro:254
             t0 = 0
             mem32[r_s0 + 284] = t0
+        // @loc user/apps/code/plugins.hydro:255
             t0 = 0
             mem32[r_s0 + 288] = t0
+        // @loc user/apps/code/plugins.hydro:256
             t0 = 0
             mem32[r_s0 + 292] = t0
+        // @loc user/apps/code/plugins.hydro:257
             t0 = 0
             mem32[r_s0 + 296] = t0
+        // @loc user/apps/code/plugins.hydro:258
             t0 = 0
             mem32[r_s0 + 300] = t0
+        // @loc user/apps/code/plugins.hydro:259
             t0 = 0
             mem64[r_s0 + 304] = t0
+        // @loc user/apps/code/plugins.hydro:260
             a0 := r_s0
             invoke clear_pending
+        // @loc user/apps/code/plugins.hydro:262
             t0 := r_s3
             if t0 == 0 then
                 goto .L7
@@ -910,6 +1090,7 @@ init_host:
             r0 := t0
             goto .ret
             .L6:
+        // @loc user/apps/code/plugins.hydro:263
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -920,13 +1101,16 @@ init_host:
             a2 := r_s4
             invoke klua.kahlua_init
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/plugins.hydro:264
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:266
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -935,6 +1119,7 @@ init_host:
             a0 := t0
             a1 = mem64[stack + frame.l3]
             invoke klua.kahlua_set_host_dispatch
+        // @loc user/apps/code/plugins.hydro:268
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -947,6 +1132,8 @@ init_host:
             a3 = 200
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:269
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -959,6 +1146,8 @@ init_host:
             a3 = 201
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:270
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -971,6 +1160,8 @@ init_host:
             a3 = 202
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:271
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -983,6 +1174,8 @@ init_host:
             a3 = 203
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:272
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -995,6 +1188,8 @@ init_host:
             a3 = 204
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:273
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1007,6 +1202,8 @@ init_host:
             a3 = 205
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:274
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1019,6 +1216,8 @@ init_host:
             a3 = 206
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:275
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1031,6 +1230,8 @@ init_host:
             a3 = 207
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:276
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1043,6 +1244,8 @@ init_host:
             a3 = 208
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:277
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1055,6 +1258,8 @@ init_host:
             a3 = 209
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:278
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1067,6 +1272,8 @@ init_host:
             a3 = 210
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:279
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1079,6 +1286,8 @@ init_host:
             a3 = 211
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:280
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1091,6 +1300,8 @@ init_host:
             a3 = 212
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:281
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1103,6 +1314,8 @@ init_host:
             a3 = 213
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:282
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1115,6 +1328,8 @@ init_host:
             a3 = 214
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:283
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1127,6 +1342,8 @@ init_host:
             a3 = 215
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:284
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1139,6 +1356,8 @@ init_host:
             a3 = 216
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:285
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1151,6 +1370,8 @@ init_host:
             a3 = 217
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:286
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1163,6 +1384,8 @@ init_host:
             a3 = 218
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:287
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1175,6 +1398,8 @@ init_host:
             a3 = 219
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:288
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1187,6 +1412,8 @@ init_host:
             a3 = 220
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:289
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1199,6 +1426,8 @@ init_host:
             a3 = 221
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:290
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1211,6 +1440,8 @@ init_host:
             a3 = 222
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:291
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1223,6 +1454,8 @@ init_host:
             a3 = 223
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:292
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1235,22 +1468,22 @@ init_host:
             a3 = 224
             invoke klua.kahlua_register_native
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:294
             addr.near @t0, _hstr_1239
             r_s2 := t0
+        // @loc user/apps/code/plugins.hydro:295
             r_s1 = 0
+        // @loc user/apps/code/plugins.hydro:296
             .L8:
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s1]
             if t0 == 0 then
                 goto .L9
             end
             r_s1 += 1
             goto .L8
             .L9:
+        // @loc user/apps/code/plugins.hydro:298
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1266,25 +1499,45 @@ init_host:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
-            a4 := t0
-            a5 = 255
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 255
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke klua.kahlua_eval
             mem64[stack + frame.l7] = r0
-            mem64[stack + frame.l8] = r1
+            t0 := r1
+            t0 = sext32(t0)
+            mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/plugins.hydro:299
             t0 = mem64[stack + frame.l7]
             t0:32 := t0:32
             mem32[r_s0 + 296] = t0
+        // @loc user/apps/code/plugins.hydro:300
             t0 = mem64[stack + frame.l8]
             t0 = zext8(t0)
             mem8[r_s0 + 257] = t0
+        // @loc user/apps/code/plugins.hydro:301
             t0 = mem64[stack + frame.l8]
             if t0 ~= 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:302
             t0 = 1
             mem8[r_s0 + 256] = t0
+        // @loc user/apps/code/plugins.hydro:303
             t0 = 1
             r0 := t0
         .ret:
@@ -1292,18 +1545,26 @@ init_host:
         ret
     end
 
+// @hydro-local eval_plugin h *PluginHost user/apps/code/plugins.hydro 306 1 0 0 8 7
+// @hydro-local eval_plugin ctx *PluginContext user/apps/code/plugins.hydro 306 1 4 0 8 7
+// @hydro-local eval_plugin src const*u8 user/apps/code/plugins.hydro 306 1 1 0 8 7
+// @hydro-local eval_plugin len u64 user/apps/code/plugins.hydro 306 1 2 0 8 7
+// @hydro-local eval_plugin olen u64 user/apps/code/plugins.hydro 309 0 0 0 8 2
+// @hydro-local eval_plugin err i32 user/apps/code/plugins.hydro 309 1 3 0 4 6
+// @loc user/apps/code/plugins.hydro:306
 align 4
 eval_plugin:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l4: u64, e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l4: u64, e0: u64), outargs 48, align 16
             r_s0 := a0
             r_s4 := a1
             r_s1 := a2
             r_s2 := a3
+        // @loc user/apps/code/plugins.hydro:307
             t0 = mem8[r_s0 + 256]
             if t0 == 0 then
                 goto .L11
@@ -1320,8 +1581,10 @@ eval_plugin:
             r0 := t0
             goto .ret
             .L10:
+        // @loc user/apps/code/plugins.hydro:308
             t0 := r_s4
             mem64[r_s0 + 304] = t0
+        // @loc user/apps/code/plugins.hydro:309
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1337,17 +1600,35 @@ eval_plugin:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
-            a4 := t0
-            a5 = 255
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 255
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke klua.kahlua_eval
             mem64[stack + frame.l4] = r0
-            r_s3 := r1
+            t0 := r1
+            t0 = sext32(t0)
+            r_s3 := t0
+        // @loc user/apps/code/plugins.hydro:310
             t0 = mem64[stack + frame.l4]
             t0:32 := t0:32
             mem32[r_s0 + 296] = t0
+        // @loc user/apps/code/plugins.hydro:311
             t0 := r_s3
             t0 = zext8(t0)
             mem8[r_s0 + 257] = t0
+        // @loc user/apps/code/plugins.hydro:312
             t0 := r_s3
             r0 := t0
         .ret:
@@ -1355,17 +1636,25 @@ eval_plugin:
         ret
     end
 
+// @hydro-local run_command h *PluginHost user/apps/code/plugins.hydro 315 1 0 0 8 7
+// @hydro-local run_command ctx *PluginContext user/apps/code/plugins.hydro 315 1 4 0 8 7
+// @hydro-local run_command cmd_idx u32 user/apps/code/plugins.hydro 315 1 1 0 4 7
+// @hydro-local run_command c const*PluginCommand user/apps/code/plugins.hydro 318 1 2 0 8 6
+// @hydro-local run_command err i32 user/apps/code/plugins.hydro 319 1 3 0 4 6
+// @loc user/apps/code/plugins.hydro:315
 align 4
 run_command:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), outargs 48, align 16
             r_s0 := a0
             r_s4 := a1
             r_s1 := a2
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/plugins.hydro:316
             t0 = mem8[r_s0 + 256]
             if t0 == 0 then
                 goto .L13
@@ -1379,8 +1668,10 @@ run_command:
             r0 := t0
             goto .ret
             .L12:
+        // @loc user/apps/code/plugins.hydro:317
             t0 := r_s4
             mem64[r_s0 + 304] = t0
+        // @loc user/apps/code/plugins.hydro:318
             t0 := r_s0
             t0 += 632
             mem64[stack + frame.e0] = t0
@@ -1390,6 +1681,7 @@ run_command:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s2 := t0
+        // @loc user/apps/code/plugins.hydro:319
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1407,14 +1699,31 @@ run_command:
             a2 := t0
             t0 = 0
             a3 := t0
-            a4 = 0
-            movi @a5, 250000
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            movi @t0, 250000
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke klua.kahlua_call_global
             t0 := r0
+            t0 = sext32(t0)
             r_s3 := t0
+        // @loc user/apps/code/plugins.hydro:320
             t0 := r_s3
             t0 = zext8(t0)
             mem8[r_s0 + 257] = t0
+        // @loc user/apps/code/plugins.hydro:321
             t0 := r_s3
             r0 := t0
         .ret:
@@ -1422,10 +1731,14 @@ run_command:
         ret
     end
 
+// @hydro-local prov_matches_lang p const*IntelProvider user/apps/code/plugins.hydro 324 1 0 0 8 7
+// @hydro-local prov_matches_lang lang_ptr const*u8 user/apps/code/plugins.hydro 324 1 1 0 8 7
+// @hydro-local prov_matches_lang lang_len u64 user/apps/code/plugins.hydro 324 1 2 0 8 7
+// @loc user/apps/code/plugins.hydro:324
 align 4
 prov_matches_lang:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
@@ -1433,6 +1746,7 @@ prov_matches_lang:
             r_s0 := a0
             r_s1 := a1
             r_s2 := a2
+        // @loc user/apps/code/plugins.hydro:325
             t0 = mem8[r_s0 + 1]
             if t0 ~= 1 then
                 goto .L14
@@ -1452,6 +1766,7 @@ prov_matches_lang:
             r0 := t0
             goto .ret
             .L14:
+        // @loc user/apps/code/plugins.hydro:326
             t0 := r_s0
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -1469,17 +1784,30 @@ prov_matches_lang:
         ret
     end
 
+// @hydro-local run_intel_providers h *PluginHost user/apps/code/plugins.hydro 331 1 0 0 8 7
+// @hydro-local run_intel_providers ctx *PluginContext user/apps/code/plugins.hydro 331 1 4 0 8 7
+// @hydro-local run_intel_providers prov_kind u8 user/apps/code/plugins.hydro 331 0 0 0 1 3
+// @hydro-local run_intel_providers lp const*u8 user/apps/code/plugins.hydro 333 0 0 8 8 2
+// @hydro-local run_intel_providers ll u64 user/apps/code/plugins.hydro 334 0 0 16 8 2
+// @hydro-local run_intel_providers ran u32 user/apps/code/plugins.hydro 340 0 0 24 4 2
+// @hydro-local run_intel_providers i u32 user/apps/code/plugins.hydro 341 1 2 0 4 6
+// @hydro-local run_intel_providers p const*IntelProvider user/apps/code/plugins.hydro 343 1 1 0 8 6
+// @hydro-local run_intel_providers err i32 user/apps/code/plugins.hydro 345 1 3 0 4 6
+// @loc user/apps/code/plugins.hydro:331
 align 4
 run_intel_providers:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l4: u64, l5: u64, e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l4: u64, l5: u64, e0: u64), outargs 48, align 16
             r_s0 := a0
             r_s4 := a1
-            mem64[stack + frame.l2] = a2
+            t0 := a2
+            t0 = zext8(t0)
+            mem64[stack + frame.l2] = t0
+        // @loc user/apps/code/plugins.hydro:332
             t0 = mem8[r_s0 + 256]
             if t0 == 0 then
                 goto .L16
@@ -1497,10 +1825,13 @@ run_intel_providers:
             r0 := t0
             goto .ret
             .L15:
+        // @loc user/apps/code/plugins.hydro:333
             addr.near @t0, _hstr_1513
             mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/plugins.hydro:334
             t0 = 5
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/plugins.hydro:335
             t0 = mem64[r_s4 + 8]
             if t0 == 0 then
                 goto .L17
@@ -1514,6 +1845,7 @@ run_intel_providers:
             if t0 >=u t1 then
                 goto .L17
             end
+        // @loc user/apps/code/plugins.hydro:336
             t0 = mem64[r_s4 + 8]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -1528,6 +1860,7 @@ run_intel_providers:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/plugins.hydro:337
             t0 = mem64[r_s4 + 8]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -1539,16 +1872,21 @@ run_intel_providers:
             t0 = mem8[t0]
             mem64[stack + frame.l4] = t0
             .L17:
+        // @loc user/apps/code/plugins.hydro:339
             t0 := r_s4
             mem64[r_s0 + 304] = t0
+        // @loc user/apps/code/plugins.hydro:340
             t0 = 0
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/plugins.hydro:341
             r_s2 = 0
+        // @loc user/apps/code/plugins.hydro:342
             .L18:
             t0 = mem32[r_s0 + 288]
             if r_s2 >=u t0 then
                 goto .L19
             end
+        // @loc user/apps/code/plugins.hydro:343
             t0 := r_s0
             t1 = 12408
             t0 += t1
@@ -1559,6 +1897,7 @@ run_intel_providers:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/plugins.hydro:344
             t0 = mem8[r_s1]
             t1 = mem64[stack + frame.l2]
             if t0 ~= t1 then
@@ -1572,6 +1911,7 @@ run_intel_providers:
             if t0 == 0 then
                 goto .L20
             end
+        // @loc user/apps/code/plugins.hydro:345
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1589,14 +1929,31 @@ run_intel_providers:
             a2 := t0
             t0 = 0
             a3 := t0
-            a4 = 0
-            movi @a5, 250000
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            movi @t0, 250000
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke klua.kahlua_call_global
             t0 := r0
+            t0 = sext32(t0)
             r_s3 := t0
+        // @loc user/apps/code/plugins.hydro:346
             t0 := r_s3
             t0 = zext8(t0)
             mem8[r_s0 + 257] = t0
+        // @loc user/apps/code/plugins.hydro:347
             if r_s3 == 0 then
             t0 = mem64[stack + frame.l5]
             t0 += 1
@@ -1604,10 +1961,12 @@ run_intel_providers:
             mem64[stack + frame.l5] = t0
             end
             .L20:
+        // @loc user/apps/code/plugins.hydro:349
             r_s2 += 1
             r_s2:32 := r_s2:32
             goto .L18
             .L19:
+        // @loc user/apps/code/plugins.hydro:351
             t0 = mem64[stack + frame.l5]
             r0 := t0
         .ret:
@@ -1615,17 +1974,25 @@ run_intel_providers:
         ret
     end
 
+// @hydro-local emit_event h *PluginHost user/apps/code/plugins.hydro 354 1 0 0 8 7
+// @hydro-local emit_event ctx *PluginContext user/apps/code/plugins.hydro 354 1 4 0 8 7
+// @hydro-local emit_event ev_kind u8 user/apps/code/plugins.hydro 354 1 3 0 1 7
+// @hydro-local emit_event i u32 user/apps/code/plugins.hydro 357 1 1 0 4 6
+// @hydro-local emit_event err i32 user/apps/code/plugins.hydro 360 1 2 0 4 6
+// @loc user/apps/code/plugins.hydro:354
 align 4
 emit_event:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), outargs 48, align 16
             r_s0 := a0
             r_s4 := a1
             r_s3 := a2
+            r_s3 = zext8(r_s3)
+        // @loc user/apps/code/plugins.hydro:355
             t0 = mem8[r_s0 + 256]
             if t0 == 0 then
                 goto .L22
@@ -1637,14 +2004,18 @@ emit_event:
             .L22:
             goto .ret
             .L21:
+        // @loc user/apps/code/plugins.hydro:356
             t0 := r_s4
             mem64[r_s0 + 304] = t0
+        // @loc user/apps/code/plugins.hydro:357
             r_s1 = 0
+        // @loc user/apps/code/plugins.hydro:358
             .L23:
             t0 = mem32[r_s0 + 284]
             if r_s1 >=u t0 then
                 goto .L24
             end
+        // @loc user/apps/code/plugins.hydro:359
             t0 := r_s0
             t1 = 9080
             t0 += t1
@@ -1656,6 +2027,7 @@ emit_event:
             t0 += t1
             t0 = mem8[t0]
             if t0 == r_s3 then
+        // @loc user/apps/code/plugins.hydro:360
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1690,15 +2062,32 @@ emit_event:
             a2 := t0
             t0 = 0
             a3 := t0
-            a4 = 0
-            movi @a5, 250000
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            movi @t0, 250000
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke klua.kahlua_call_global
             t0 := r0
+            t0 = sext32(t0)
             r_s2 := t0
+        // @loc user/apps/code/plugins.hydro:361
             t0 := r_s2
             t0 = zext8(t0)
             mem8[r_s0 + 257] = t0
             end
+        // @loc user/apps/code/plugins.hydro:363
             r_s1 += 1
             r_s1:32 := r_s1:32
             goto .L23
@@ -1708,22 +2097,128 @@ emit_event:
         ret
     end
 
+// @hydro-local handle_native h *PluginHost user/apps/code/plugins.hydro 368 1 4 0 8 7
+// @hydro-local handle_native vm_ptr *u8 user/apps/code/plugins.hydro 368 1 1 0 8 7
+// @hydro-local handle_native nat_id u32 user/apps/code/plugins.hydro 368 0 0 0 4 3
+// @hydro-local handle_native nargs u32 user/apps/code/plugins.hydro 368 1 2 0 4 7
+// @hydro-local handle_native ctx *PluginContext user/apps/code/plugins.hydro 369 1 0 0 8 6
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 375 0 0 8 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 375 0 0 16 8 2
+// @hydro-local handle_native td const*themes.ThemeDef user/apps/code/plugins.hydro 386 0 0 24 8 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 391 0 0 32 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 391 0 0 40 8 2
+// @hydro-local handle_native idx i32 user/apps/code/plugins.hydro 393 0 0 48 4 2
+// @hydro-local handle_native nseq u32 user/apps/code/plugins.hydro 401 0 0 56 4 2
+// @hydro-local handle_native tbl *u8 user/apps/code/plugins.hydro 403 0 0 64 8 2
+// @hydro-local handle_native dst *u8 user/apps/code/plugins.hydro 405 0 0 72 8 2
+// @hydro-local handle_native v [16]u8 user/apps/code/plugins.hydro 409 0 0 80 16 2
+// @hydro-local handle_native i u32 user/apps/code/plugins.hydro 410 0 0 96 4 2
+// @hydro-local handle_native td const*themes.ThemeDef user/apps/code/plugins.hydro 412 0 0 104 8 2
+// @hydro-local handle_native ep const*u8 user/apps/code/plugins.hydro 423 0 0 112 8 2
+// @hydro-local handle_native el u64 user/apps/code/plugins.hydro 423 0 0 120 8 2
+// @hydro-local handle_native fp const*u8 user/apps/code/plugins.hydro 424 0 0 128 8 2
+// @hydro-local handle_native fl u64 user/apps/code/plugins.hydro 424 0 0 136 8 2
+// @hydro-local handle_native evk u8 user/apps/code/plugins.hydro 425 0 0 144 1 2
+// @hydro-local handle_native hk *PluginHook user/apps/code/plugins.hydro 429 0 0 152 8 2
+// @hydro-local handle_native ip const*u8 user/apps/code/plugins.hydro 437 0 0 160 8 2
+// @hydro-local handle_native il u64 user/apps/code/plugins.hydro 437 0 0 168 8 2
+// @hydro-local handle_native tp const*u8 user/apps/code/plugins.hydro 438 0 0 176 8 2
+// @hydro-local handle_native tl u64 user/apps/code/plugins.hydro 438 0 0 184 8 2
+// @hydro-local handle_native fp const*u8 user/apps/code/plugins.hydro 439 0 0 192 8 2
+// @hydro-local handle_native fl u64 user/apps/code/plugins.hydro 439 0 0 200 8 2
+// @hydro-local handle_native target i32 user/apps/code/plugins.hydro 444 0 0 208 4 2
+// @hydro-local handle_native i u32 user/apps/code/plugins.hydro 445 0 0 216 4 2
+// @hydro-local handle_native c *PluginCommand user/apps/code/plugins.hydro 457 0 0 224 8 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 466 0 0 232 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 466 0 0 240 8 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 472 0 0 248 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 472 0 0 256 8 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 480 0 0 264 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 480 0 0 272 8 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 492 0 0 280 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 492 0 0 288 8 2
+// @hydro-local handle_native n u32 user/apps/code/plugins.hydro 494 0 0 296 4 2
+// @hydro-local handle_native i u32 user/apps/code/plugins.hydro 496 0 0 304 4 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 506 0 0 312 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 506 0 0 320 8 2
+// @hydro-local handle_native cur_len u32 user/apps/code/plugins.hydro 508 0 0 328 4 2
+// @hydro-local handle_native ins_n u32 user/apps/code/plugins.hydro 509 0 0 336 4 2
+// @hydro-local handle_native pos u32 user/apps/code/plugins.hydro 511 0 0 344 4 2
+// @hydro-local handle_native k u32 user/apps/code/plugins.hydro 513 0 0 352 4 2
+// @hydro-local handle_native j u32 user/apps/code/plugins.hydro 518 0 0 360 4 2
+// @hydro-local handle_native ln1 i64 user/apps/code/plugins.hydro 527 0 0 368 8 2
+// @hydro-local handle_native ln u32 user/apps/code/plugins.hydro 529 0 0 376 4 2
+// @hydro-local handle_native ls u32 user/apps/code/plugins.hydro 530 0 0 384 4 2
+// @hydro-local handle_native le u32 user/apps/code/plugins.hydro 531 0 0 392 4 2
+// @hydro-local handle_native ns u32 user/apps/code/plugins.hydro 533 0 0 400 4 2
+// @hydro-local handle_native g const*grammar.GrammarDef user/apps/code/plugins.hydro 551 0 0 408 8 2
+// @hydro-local handle_native p const*u8 user/apps/code/plugins.hydro 558 0 0 416 8 2
+// @hydro-local handle_native l u64 user/apps/code/plugins.hydro 558 0 0 424 8 2
+// @hydro-local handle_native gid i32 user/apps/code/plugins.hydro 560 0 0 432 4 2
+// @hydro-local handle_native ln i64 user/apps/code/plugins.hydro 579 0 0 440 8 2
+// @hydro-local handle_native col i64 user/apps/code/plugins.hydro 580 0 0 448 8 2
+// @hydro-local handle_native pkind i64 user/apps/code/plugins.hydro 595 0 0 456 8 2
+// @hydro-local handle_native lp const*u8 user/apps/code/plugins.hydro 596 0 0 464 8 2
+// @hydro-local handle_native ll u64 user/apps/code/plugins.hydro 596 0 0 472 8 2
+// @hydro-local handle_native fp const*u8 user/apps/code/plugins.hydro 597 0 0 480 8 2
+// @hydro-local handle_native fl u64 user/apps/code/plugins.hydro 597 0 0 488 8 2
+// @hydro-local handle_native pr *IntelProvider user/apps/code/plugins.hydro 601 0 0 496 8 2
+// @hydro-local handle_native dcnt u32 user/apps/code/plugins.hydro 613 0 0 504 4 2
+// @hydro-local handle_native ln i64 user/apps/code/plugins.hydro 615 0 0 512 8 2
+// @hydro-local handle_native col i64 user/apps/code/plugins.hydro 616 0 0 520 8 2
+// @hydro-local handle_native sp const*u8 user/apps/code/plugins.hydro 617 0 0 528 8 2
+// @hydro-local handle_native sl u64 user/apps/code/plugins.hydro 617 0 0 536 8 2
+// @hydro-local handle_native mp const*u8 user/apps/code/plugins.hydro 618 0 0 544 8 2
+// @hydro-local handle_native ml u64 user/apps/code/plugins.hydro 618 0 0 552 8 2
+// @hydro-local handle_native sev u8 user/apps/code/plugins.hydro 621 0 0 560 1 2
+// @hydro-local handle_native d *intel.Diagnostic user/apps/code/plugins.hydro 626 0 0 568 8 2
+// @hydro-local handle_native ccnt u32 user/apps/code/plugins.hydro 643 0 0 576 4 2
+// @hydro-local handle_native lp const*u8 user/apps/code/plugins.hydro 645 0 0 584 8 2
+// @hydro-local handle_native ll u64 user/apps/code/plugins.hydro 645 0 0 592 8 2
+// @hydro-local handle_native kp const*u8 user/apps/code/plugins.hydro 646 0 0 600 8 2
+// @hydro-local handle_native kl u64 user/apps/code/plugins.hydro 646 0 0 608 8 2
+// @hydro-local handle_native dp const*u8 user/apps/code/plugins.hydro 647 0 0 616 8 2
+// @hydro-local handle_native dl u64 user/apps/code/plugins.hydro 647 0 0 624 8 2
+// @hydro-local handle_native ck u8 user/apps/code/plugins.hydro 649 0 0 632 1 2
+// @hydro-local handle_native ci *intel.CompletionItem user/apps/code/plugins.hydro 656 0 0 640 8 2
+// @hydro-local handle_native qbuf [64]u8 user/apps/code/plugins.hydro 670 0 0 648 64 2
+// @hydro-local handle_native qlen u64 user/apps/code/plugins.hydro 671 0 0 712 8 2
+// @hydro-local handle_native qp const*u8 user/apps/code/plugins.hydro 672 0 0 720 8 2
+// @hydro-local handle_native ql u64 user/apps/code/plugins.hydro 672 0 0 728 8 2
+// @hydro-local handle_native qi u64 user/apps/code/plugins.hydro 676 0 0 736 8 2
+// @hydro-local handle_native tbl *u8 user/apps/code/plugins.hydro 679 0 0 744 8 2
+// @hydro-local handle_native v [16]u8 user/apps/code/plugins.hydro 683 0 0 752 16 2
+// @hydro-local handle_native out_i i64 user/apps/code/plugins.hydro 684 0 0 768 8 2
+// @hydro-local handle_native i u32 user/apps/code/plugins.hydro 685 0 0 776 4 2
+// @hydro-local handle_native sym const*intel.SymbolEntry user/apps/code/plugins.hydro 687 0 0 784 8 2
+// @hydro-local handle_native np const*u8 user/apps/code/plugins.hydro 689 0 0 792 8 2
+// @hydro-local handle_native nl u32 user/apps/code/plugins.hydro 690 0 0 800 4 2
+// @hydro-local handle_native ok_m bool user/apps/code/plugins.hydro 691 0 0 808 1 2
+// @hydro-local handle_native k u64 user/apps/code/plugins.hydro 695 1 3 0 8 6
+// @hydro-local handle_native dst *u8 user/apps/code/plugins.hydro 714 0 0 816 8 2
+// @loc user/apps/code/plugins.hydro:368
 align 4
 handle_native:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u8[16], l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u64, l59: u64, l60: u64, l61: u64, l62: u64, l63: u64, l64: u64, l65: u64, l66: u64, l67: u64, l68: u64, l69: u64, l70: u64, l71: u64, l72: u64, l73: u64, l74: u64, l75: u64, l76: u64, l77: u64, l78: u64, l79: u64, l80: u64, l81: u64, l82: u64, l83: u64, l84: u8[64], l85: u64, l86: u64, l87: u64, l88: u64, l89: u64, l90: u8[16], l91: u64, l92: u64, l93: u64, l94: u64, l95: u64, l96: u64, l98: u64, e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u8[16], l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u64, l59: u64, l60: u64, l61: u64, l62: u64, l63: u64, l64: u64, l65: u64, l66: u64, l67: u64, l68: u64, l69: u64, l70: u64, l71: u64, l72: u64, l73: u64, l74: u64, l75: u64, l76: u64, l77: u64, l78: u64, l79: u64, l80: u64, l81: u64, l82: u64, l83: u64, l84: u8[64], l85: u64, l86: u64, l87: u64, l88: u64, l89: u64, l90: u8[16], l91: u64, l92: u64, l93: u64, l94: u64, l95: u64, l96: u64, l98: u64, e0: u64, e1: u64), outargs 48, align 16
             r_s4 := a0
             r_s1 := a1
-            mem64[stack + frame.l2] = a2
+            t0 := a2
+            t0:32 := t0:32
+            mem64[stack + frame.l2] = t0
             r_s2 := a3
+            r_s2:32 := r_s2:32
+        // @loc user/apps/code/plugins.hydro:369
             t0 = mem64[r_s4 + 304]
             r_s0 := t0
+        // @loc user/apps/code/plugins.hydro:371
             t0 = mem64[stack + frame.l2]
             if t0 == 200 then
+        // @loc user/apps/code/plugins.hydro:372
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_1746
@@ -1732,14 +2227,17 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:374
             t0 = mem64[stack + frame.l2]
             if t0 == 201 then
+        // @loc user/apps/code/plugins.hydro:375
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l5] = r0
             mem64[stack + frame.l6] = r1
+        // @loc user/apps/code/plugins.hydro:376
             t0 = mem64[stack + frame.l5]
             if t0 == 0 then
                 goto .L25
@@ -1748,6 +2246,7 @@ handle_native:
             if t0 <=u 0 then
                 goto .L25
             end
+        // @loc user/apps/code/plugins.hydro:377
             t0 := r_s4
             t0 += 312
             mem64[stack + frame.e0] = t0
@@ -1760,18 +2259,23 @@ handle_native:
             a3 = mem64[stack + frame.l6]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t0:32 := t0:32
             mem32[r_s4 + 292] = t0
+        // @loc user/apps/code/plugins.hydro:378
             t0 = 1
             mem8[r_s4 + 258] = t0
             .L25:
+        // @loc user/apps/code/plugins.hydro:380
             a0 := r_s1
             a1 := r_s2
             invoke ret_nil
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:382
             t0 = mem64[stack + frame.l2]
             if t0 == 202 then
+        // @loc user/apps/code/plugins.hydro:383
             t0 := r_s0
             if t0 == 0 then
                 goto .L27
@@ -1790,11 +2294,13 @@ handle_native:
                 goto .L26
             end
             .L27:
+        // @loc user/apps/code/plugins.hydro:384
             a0 := r_s1
             a1 := r_s2
             invoke ret_nil
             goto .ret
             .L26:
+        // @loc user/apps/code/plugins.hydro:386
             t0 = mem64[r_s0]
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -1804,6 +2310,7 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/plugins.hydro:387
             a0 := r_s1
             a1 := r_s2
             t0 = mem64[stack + frame.l7]
@@ -1819,8 +2326,10 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:389
             t0 = mem64[stack + frame.l2]
             if t0 == 203 then
+        // @loc user/apps/code/plugins.hydro:390
             t0 := r_s0
             if t0 == 0 then
                 goto .L29
@@ -1836,12 +2345,14 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L28:
+        // @loc user/apps/code/plugins.hydro:391
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l8] = r0
             mem64[stack + frame.l9] = r1
+        // @loc user/apps/code/plugins.hydro:392
             t0 = mem64[stack + frame.l8]
             if t0 == 0 then
                 goto .L31
@@ -1857,6 +2368,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L30:
+        // @loc user/apps/code/plugins.hydro:393
             t0 = mem64[r_s0]
             a0 := t0
             a1 = mem64[stack + frame.l8]
@@ -1865,7 +2377,9 @@ handle_native:
             a2 := t0
             invoke themes.find_by_name_or_id
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/plugins.hydro:394
             t0 = mem64[stack + frame.l10]
             if t0 <s 0 then
             a0 := r_s1
@@ -1874,23 +2388,30 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:395
             t0 = mem64[stack + frame.l10]
             mem32[r_s4 + 264] = t0
+        // @loc user/apps/code/plugins.hydro:396
             t0 = 1
             mem8[r_s4 + 259] = t0
+        // @loc user/apps/code/plugins.hydro:397
             t0 = mem64[stack + frame.l10]
             t0:32 := t0:32
             mem32[r_s0 + 36] = t0
+        // @loc user/apps/code/plugins.hydro:398
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:400
             t0 = mem64[stack + frame.l2]
             if t0 == 204 then
+        // @loc user/apps/code/plugins.hydro:401
             t0 = 0
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/plugins.hydro:402
             t0 := r_s0
             if t0 == 0 then
                 goto .L32
@@ -1903,12 +2424,14 @@ handle_native:
             t0 = mem32[t0]
             mem64[stack + frame.l11] = t0
             .L32:
+        // @loc user/apps/code/plugins.hydro:403
             a0 := r_s1
             a1 = mem64[stack + frame.l11]
             a2 = 0
             invoke klua.kahlua_table_new
             t0 := r0
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/plugins.hydro:404
             t0 = mem64[stack + frame.l12]
             if t0 == 0 then
             a0 := r_s1
@@ -1916,15 +2439,18 @@ handle_native:
             invoke ret_nil
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:405
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke arg_slot
             t0 := r0
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/plugins.hydro:406
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l12]
             invoke klua.kahlua_val_set_table
+        // @loc user/apps/code/plugins.hydro:407
             t0 := r_s0
             if t0 == 0 then
                 goto .L33
@@ -1933,11 +2459,15 @@ handle_native:
             if t0 == 0 then
                 goto .L33
             end
+        // @loc user/apps/code/plugins.hydro:408
             a0 := r_s1
             a1 = mem64[stack + frame.l12]
             invoke klua.kahlua_gc_push_root
+        // @loc user/apps/code/plugins.hydro:409
+        // @loc user/apps/code/plugins.hydro:410
             t0 = 0
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/plugins.hydro:411
             .L34:
             t0 = mem64[stack + frame.l15]
             mem64[stack + frame.e0] = t0
@@ -1948,6 +2478,7 @@ handle_native:
             if t0 >=u t1 then
                 goto .L35
             end
+        // @loc user/apps/code/plugins.hydro:412
             t0 = mem64[r_s0]
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -1957,6 +2488,7 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l16] = t0
+        // @loc user/apps/code/plugins.hydro:413
             a0 := r_s1
             addr_stack @t0, frame.l14
             mem64[stack + frame.e0] = t0
@@ -1977,6 +2509,7 @@ handle_native:
             invoke klua.kahlua_val_set_str
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/plugins.hydro:414
             a0 := r_s1
             a1 = mem64[stack + frame.l12]
             t0 = mem64[stack + frame.l15]
@@ -1991,40 +2524,50 @@ handle_native:
             a3 := t0
             invoke klua.kahlua_table_set_int
             t0 := r0
+            t0 = sext32(t0)
             end
+        // @loc user/apps/code/plugins.hydro:416
             t0 = mem64[stack + frame.l15]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
             goto .L34
             .L35:
+        // @loc user/apps/code/plugins.hydro:418
             a0 := r_s1
             a1 = 1
             invoke klua.kahlua_gc_pop_roots
             .L33:
+        // @loc user/apps/code/plugins.hydro:420
             t0 = 1
             r0 := t0
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:422
             t0 = mem64[stack + frame.l2]
             if t0 == 205 then
+        // @loc user/apps/code/plugins.hydro:423
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l17] = r0
             mem64[stack + frame.l18] = r1
+        // @loc user/apps/code/plugins.hydro:424
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke get_str_arg
             mem64[stack + frame.l19] = r0
             mem64[stack + frame.l20] = r1
+        // @loc user/apps/code/plugins.hydro:425
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
             invoke parse_event_name
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l21] = t0
+        // @loc user/apps/code/plugins.hydro:426
             t0 = mem64[stack + frame.l21]
             if t0 == 0 then
                 goto .L37
@@ -2042,12 +2585,14 @@ handle_native:
                 goto .L36
             end
             .L37:
+        // @loc user/apps/code/plugins.hydro:427
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L36:
+        // @loc user/apps/code/plugins.hydro:429
             t0 := r_s4
             t1 = 9080
             t0 += t1
@@ -2058,11 +2603,13 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l22] = t0
+        // @loc user/apps/code/plugins.hydro:430
             t0 = mem64[stack + frame.l22]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l21]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:431
             t0 = mem64[stack + frame.l22]
             t0 += 1
             mem64[stack + frame.e0] = t0
@@ -2078,14 +2625,17 @@ handle_native:
             a3 = mem64[stack + frame.l20]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:432
             t0 = mem64[stack + frame.l22]
             t0 += 2
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/plugins.hydro:433
             t0 := r_s4
             t0 += 284
             mem64[stack + frame.e0] = t0
@@ -2094,32 +2644,38 @@ handle_native:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:434
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:436
             t0 = mem64[stack + frame.l2]
             if t0 == 206 then
+        // @loc user/apps/code/plugins.hydro:437
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l23] = r0
             mem64[stack + frame.l24] = r1
+        // @loc user/apps/code/plugins.hydro:438
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke get_str_arg
             mem64[stack + frame.l25] = r0
             mem64[stack + frame.l26] = r1
+        // @loc user/apps/code/plugins.hydro:439
             a0 := r_s1
             a1 := r_s2
             a2 = 2
             invoke get_str_arg
             mem64[stack + frame.l27] = r0
             mem64[stack + frame.l28] = r1
+        // @loc user/apps/code/plugins.hydro:440
             t0 = mem64[stack + frame.l23]
             if t0 == 0 then
                 goto .L39
@@ -2145,18 +2701,22 @@ handle_native:
                 goto .L38
             end
             .L39:
+        // @loc user/apps/code/plugins.hydro:441
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L38:
+        // @loc user/apps/code/plugins.hydro:444
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l29] = t0
+        // @loc user/apps/code/plugins.hydro:445
             t0 = 0
             mem64[stack + frame.l30] = t0
+        // @loc user/apps/code/plugins.hydro:446
             .L40:
             t0 = mem64[stack + frame.l30]
             mem64[stack + frame.e0] = t0
@@ -2166,6 +2726,7 @@ handle_native:
             if t0 >=u t1 then
                 goto .L41
             end
+        // @loc user/apps/code/plugins.hydro:447
             t0 := r_s4
             t0 += 632
             mem64[stack + frame.e0] = t0
@@ -2195,19 +2756,23 @@ handle_native:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/plugins.hydro:448
             t0 = mem64[stack + frame.l30]
             t0 = sext32(t0)
             mem64[stack + frame.l29] = t0
             goto .L41
             end
+        // @loc user/apps/code/plugins.hydro:450
             t0 = mem64[stack + frame.l30]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l30] = t0
             goto .L40
             .L41:
+        // @loc user/apps/code/plugins.hydro:452
             t0 = mem64[stack + frame.l29]
             if t0 <s 0 then
+        // @loc user/apps/code/plugins.hydro:453
             t0 = mem32[r_s4 + 280]
             if t0 >=u 64 then
             a0 := r_s1
@@ -2216,9 +2781,11 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:454
             t0 = mem32[r_s4 + 280]
             t0 = sext32(t0)
             mem64[stack + frame.l29] = t0
+        // @loc user/apps/code/plugins.hydro:455
             t0 := r_s4
             t0 += 280
             mem64[stack + frame.e0] = t0
@@ -2228,6 +2795,7 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
+        // @loc user/apps/code/plugins.hydro:457
             t0 := r_s4
             t0 += 632
             mem64[stack + frame.e0] = t0
@@ -2238,6 +2806,7 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l31] = t0
+        // @loc user/apps/code/plugins.hydro:458
             t0 = mem64[stack + frame.l31]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l31]
@@ -2252,8 +2821,10 @@ handle_native:
             a3 = mem64[stack + frame.l24]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:459
             t0 = mem64[stack + frame.l31]
             t0 += 1
             mem64[stack + frame.e0] = t0
@@ -2269,8 +2840,10 @@ handle_native:
             a3 = mem64[stack + frame.l26]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:460
             t0 = mem64[stack + frame.l31]
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -2286,22 +2859,27 @@ handle_native:
             a3 = mem64[stack + frame.l28]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:461
             t0 = mem64[stack + frame.l31]
             t0 += 3
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:462
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:464
             t0 = mem64[stack + frame.l2]
             if t0 == 207 then
+        // @loc user/apps/code/plugins.hydro:465
             t0 := r_s0
             if t0 == 0 then
                 goto .L43
@@ -2317,12 +2895,14 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L42:
+        // @loc user/apps/code/plugins.hydro:466
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l32] = r0
             mem64[stack + frame.l33] = r1
+        // @loc user/apps/code/plugins.hydro:467
             t0 = mem64[stack + frame.l32]
             if t0 == 0 then
                 goto .L45
@@ -2338,6 +2918,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L44:
+        // @loc user/apps/code/plugins.hydro:468
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2348,6 +2929,7 @@ handle_native:
             a2 = mem64[stack + frame.l33]
             invoke themes.load_toml
             t0 := r0
+            t0 = sext32(t0)
             t1 = 0
             if t0 >=s t1 then
                 t0 = 1
@@ -2360,8 +2942,10 @@ handle_native:
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:470
             t0 = mem64[stack + frame.l2]
             if t0 == 208 then
+        // @loc user/apps/code/plugins.hydro:471
             t0 := r_s0
             if t0 == 0 then
                 goto .L47
@@ -2377,12 +2961,14 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L46:
+        // @loc user/apps/code/plugins.hydro:472
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l34] = r0
             mem64[stack + frame.l35] = r1
+        // @loc user/apps/code/plugins.hydro:473
             t0 = mem64[stack + frame.l34]
             if t0 == 0 then
                 goto .L49
@@ -2398,6 +2984,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L48:
+        // @loc user/apps/code/plugins.hydro:474
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2408,6 +2995,7 @@ handle_native:
             a2 = mem64[stack + frame.l35]
             invoke grammar.load_ruby_toml
             t0 := r0
+            t0 = sext32(t0)
             t1 = 0
             if t0 >=s t1 then
                 t0 = 1
@@ -2420,8 +3008,10 @@ handle_native:
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:476
             t0 = mem64[stack + frame.l2]
             if t0 == 209 then
+        // @loc user/apps/code/plugins.hydro:477
             t0 := r_s0
             if t0 == 0 then
                 goto .L51
@@ -2435,18 +3025,21 @@ handle_native:
                 goto .L50
             end
             .L51:
+        // @loc user/apps/code/plugins.hydro:478
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L50:
+        // @loc user/apps/code/plugins.hydro:480
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l36] = r0
             mem64[stack + frame.l37] = r1
+        // @loc user/apps/code/plugins.hydro:481
             t0 = mem64[stack + frame.l36]
             if t0 == 0 then
                 goto .L53
@@ -2462,6 +3055,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L52:
+        // @loc user/apps/code/plugins.hydro:482
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2473,9 +3067,16 @@ handle_native:
             t0 = mem64[r_s0 + 24]
             a3 := t0
             t0 = mem32[r_s0 + 32]
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke grammar.load_textmate_json
             t0 := r0
+            t0 = sext32(t0)
             t1 = 0
             if t0 >=s t1 then
                 t0 = 1
@@ -2488,8 +3089,10 @@ handle_native:
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:484
             t0 = mem64[stack + frame.l2]
             if t0 == 210 then
+        // @loc user/apps/code/plugins.hydro:485
             t0 := r_s0
             if t0 == 0 then
                 goto .L55
@@ -2508,6 +3111,7 @@ handle_native:
             invoke ret_nil
             goto .ret
             .L54:
+        // @loc user/apps/code/plugins.hydro:486
             a0 := r_s1
             a1 := r_s2
             t0 = mem64[r_s0 + 48]
@@ -2518,8 +3122,10 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:488
             t0 = mem64[stack + frame.l2]
             if t0 == 211 then
+        // @loc user/apps/code/plugins.hydro:489
             t0 := r_s0
             if t0 == 0 then
                 goto .L57
@@ -2537,18 +3143,21 @@ handle_native:
                 goto .L56
             end
             .L57:
+        // @loc user/apps/code/plugins.hydro:490
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L56:
+        // @loc user/apps/code/plugins.hydro:492
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l38] = r0
             mem64[stack + frame.l39] = r1
+        // @loc user/apps/code/plugins.hydro:493
             t0 = mem64[stack + frame.l38]
             if t0 == 0 then
             a0 := r_s1
@@ -2557,9 +3166,11 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:494
             t0 = mem64[stack + frame.l39]
             t0:32 := t0:32
             mem64[stack + frame.l40] = t0
+        // @loc user/apps/code/plugins.hydro:495
             t0 = mem64[stack + frame.l40]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 44]
@@ -2571,8 +3182,10 @@ handle_native:
             t0:32 := t0:32
             mem64[stack + frame.l40] = t0
             end
+        // @loc user/apps/code/plugins.hydro:496
             t0 = 0
             mem64[stack + frame.l41] = t0
+        // @loc user/apps/code/plugins.hydro:497
             .L58:
             t0 = mem64[stack + frame.l41]
             t1 = mem64[stack + frame.l40]
@@ -2585,12 +3198,10 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l38]
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l41]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.l38]
+            t0 = mem8[t1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l41]
@@ -2599,6 +3210,7 @@ handle_native:
             mem64[stack + frame.l41] = t0
             goto .L58
             .L59:
+        // @loc user/apps/code/plugins.hydro:498
             t0 = mem64[r_s0 + 56]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2609,16 +3221,20 @@ handle_native:
             t0 = mem64[stack + frame.l40]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:499
             t0 = 1
             mem8[r_s4 + 261] = t0
+        // @loc user/apps/code/plugins.hydro:500
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:502
             t0 = mem64[stack + frame.l2]
             if t0 == 212 then
+        // @loc user/apps/code/plugins.hydro:503
             t0 := r_s0
             if t0 == 0 then
                 goto .L61
@@ -2636,18 +3252,21 @@ handle_native:
                 goto .L60
             end
             .L61:
+        // @loc user/apps/code/plugins.hydro:504
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L60:
+        // @loc user/apps/code/plugins.hydro:506
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l42] = r0
             mem64[stack + frame.l43] = r1
+        // @loc user/apps/code/plugins.hydro:507
             t0 = mem64[stack + frame.l42]
             if t0 == 0 then
                 goto .L63
@@ -2663,12 +3282,15 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L62:
+        // @loc user/apps/code/plugins.hydro:508
             t0 = mem64[r_s0 + 56]
             t0 = mem32[t0]
             mem64[stack + frame.l44] = t0
+        // @loc user/apps/code/plugins.hydro:509
             t0 = mem64[stack + frame.l43]
             t0:32 := t0:32
             mem64[stack + frame.l45] = t0
+        // @loc user/apps/code/plugins.hydro:510
             t0 = mem64[stack + frame.l44]
             t1 = mem64[stack + frame.l45]
             t0 += t1
@@ -2684,26 +3306,32 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:511
             t0 = mem32[r_s0 + 92]
             mem64[stack + frame.l46] = t0
+        // @loc user/apps/code/plugins.hydro:512
             t0 = mem64[stack + frame.l46]
             t1 = mem64[stack + frame.l44]
             if t0 >u t1 then
             t0 = mem64[stack + frame.l44]
             mem64[stack + frame.l46] = t0
             end
+        // @loc user/apps/code/plugins.hydro:513
             t0 = mem64[stack + frame.l44]
             mem64[stack + frame.l47] = t0
+        // @loc user/apps/code/plugins.hydro:514
             .L64:
             t0 = mem64[stack + frame.l47]
             t1 = mem64[stack + frame.l46]
             if t0 <=u t1 then
                 goto .L65
             end
+        // @loc user/apps/code/plugins.hydro:515
             t0 = mem64[stack + frame.l47]
             t0 -= 1
             t0:32 := t0:32
             mem64[stack + frame.l47] = t0
+        // @loc user/apps/code/plugins.hydro:516
             t0 = mem64[r_s0 + 48]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -2723,8 +3351,10 @@ handle_native:
             mem8[t1] = t0
             goto .L64
             .L65:
+        // @loc user/apps/code/plugins.hydro:518
             t0 = 0
             mem64[stack + frame.l48] = t0
+        // @loc user/apps/code/plugins.hydro:519
             .L66:
             t0 = mem64[stack + frame.l48]
             t1 = mem64[stack + frame.l45]
@@ -2740,12 +3370,10 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l42]
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l48]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.l42]
+            t0 = mem8[t1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l48]
@@ -2754,6 +3382,7 @@ handle_native:
             mem64[stack + frame.l48] = t0
             goto .L66
             .L67:
+        // @loc user/apps/code/plugins.hydro:520
             t0 = mem64[r_s0 + 56]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2767,21 +3396,26 @@ handle_native:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:521
             t0 = mem64[stack + frame.l46]
             t1 = mem64[stack + frame.l45]
             t0 += t1
             t0:32 := t0:32
             mem32[r_s0 + 92] = t0
+        // @loc user/apps/code/plugins.hydro:522
             t0 = 1
             mem8[r_s4 + 261] = t0
+        // @loc user/apps/code/plugins.hydro:523
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:525
             t0 = mem64[stack + frame.l2]
             if t0 == 213 then
+        // @loc user/apps/code/plugins.hydro:526
             t0 := r_s0
             if t0 == 0 then
                 goto .L69
@@ -2800,6 +3434,7 @@ handle_native:
             invoke ret_nil
             goto .ret
             .L68:
+        // @loc user/apps/code/plugins.hydro:527
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -2807,6 +3442,7 @@ handle_native:
             invoke get_int_arg
             t0 := r0
             mem64[stack + frame.l49] = t0
+        // @loc user/apps/code/plugins.hydro:528
             t0 = mem64[stack + frame.l49]
             if t0 <s 1 then
                 goto .L71
@@ -2826,10 +3462,12 @@ handle_native:
             invoke ret_nil
             goto .ret
             .L70:
+        // @loc user/apps/code/plugins.hydro:529
             t0 = mem64[stack + frame.l49]
             t0 -= 1
             t0:32 := t0:32
             mem64[stack + frame.l50] = t0
+        // @loc user/apps/code/plugins.hydro:530
             t0 = mem64[r_s0 + 64]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l50]
@@ -2838,9 +3476,11 @@ handle_native:
             t0 += t1
             t0 = mem32[t0]
             mem64[stack + frame.l51] = t0
+        // @loc user/apps/code/plugins.hydro:531
             t0 = mem64[r_s0 + 56]
             t0 = mem32[t0]
             mem64[stack + frame.l52] = t0
+        // @loc user/apps/code/plugins.hydro:532
             t0 = mem64[stack + frame.l50]
             t0 += 1
             t0:32 := t0:32
@@ -2849,6 +3489,7 @@ handle_native:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
+        // @loc user/apps/code/plugins.hydro:533
             t0 = mem64[r_s0 + 64]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l50]
@@ -2859,6 +3500,7 @@ handle_native:
             t0 += t1
             t0 = mem32[t0]
             mem64[stack + frame.l53] = t0
+        // @loc user/apps/code/plugins.hydro:534
             t0 = mem64[stack + frame.l53]
             if t0 <=u 0 then
                 goto .L72
@@ -2884,6 +3526,7 @@ handle_native:
             mem64[stack + frame.l52] = t0
             .L73:
             end
+        // @loc user/apps/code/plugins.hydro:536
             t0 = mem64[stack + frame.l52]
             t1 = mem64[stack + frame.l51]
             if t0 <=u t1 then
@@ -2905,6 +3548,7 @@ handle_native:
             t0:32 := t0:32
             mem64[stack + frame.l52] = t0
             .L74:
+        // @loc user/apps/code/plugins.hydro:537
             a0 := r_s1
             a1 := r_s2
             t0 = mem64[r_s0 + 48]
@@ -2921,8 +3565,10 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:539
             t0 = mem64[stack + frame.l2]
             if t0 == 214 then
+        // @loc user/apps/code/plugins.hydro:540
             t0 := r_s0
             if t0 == 0 then
                 goto .L76
@@ -2938,6 +3584,7 @@ handle_native:
             invoke ret_int
             goto .ret
             .L75:
+        // @loc user/apps/code/plugins.hydro:541
             a0 := r_s1
             a1 := r_s2
             t0 = mem32[r_s0 + 72]
@@ -2945,8 +3592,10 @@ handle_native:
             invoke ret_int
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:543
             t0 = mem64[stack + frame.l2]
             if t0 == 215 then
+        // @loc user/apps/code/plugins.hydro:544
             t0 := r_s0
             if t0 == 0 then
                 goto .L78
@@ -2961,6 +3610,7 @@ handle_native:
             invoke ret_nil
             goto .ret
             .L77:
+        // @loc user/apps/code/plugins.hydro:545
             a0 := r_s1
             a1 := r_s2
             t0 = mem64[r_s0 + 80]
@@ -2970,8 +3620,10 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:547
             t0 = mem64[stack + frame.l2]
             if t0 == 216 then
+        // @loc user/apps/code/plugins.hydro:548
             t0 := r_s0
             if t0 == 0 then
                 goto .L80
@@ -2994,6 +3646,7 @@ handle_native:
                 goto .L79
             end
             .L80:
+        // @loc user/apps/code/plugins.hydro:549
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_3116
@@ -3002,6 +3655,7 @@ handle_native:
             invoke ret_str
             goto .ret
             .L79:
+        // @loc user/apps/code/plugins.hydro:551
             t0 = mem64[r_s0 + 8]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -3011,6 +3665,7 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l54] = t0
+        // @loc user/apps/code/plugins.hydro:552
             a0 := r_s1
             a1 := r_s2
             t0 = mem64[stack + frame.l54]
@@ -3026,8 +3681,10 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:554
             t0 = mem64[stack + frame.l2]
             if t0 == 217 then
+        // @loc user/apps/code/plugins.hydro:555
             t0 := r_s0
             if t0 == 0 then
                 goto .L82
@@ -3041,18 +3698,21 @@ handle_native:
                 goto .L81
             end
             .L82:
+        // @loc user/apps/code/plugins.hydro:556
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L81:
+        // @loc user/apps/code/plugins.hydro:558
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l55] = r0
             mem64[stack + frame.l56] = r1
+        // @loc user/apps/code/plugins.hydro:559
             t0 = mem64[stack + frame.l55]
             if t0 == 0 then
                 goto .L84
@@ -3068,6 +3728,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L83:
+        // @loc user/apps/code/plugins.hydro:560
             t0 = mem64[r_s0 + 8]
             a0 := t0
             a1 = mem64[stack + frame.l55]
@@ -3076,7 +3737,9 @@ handle_native:
             a2 := t0
             invoke grammar.find_by_id
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l57] = t0
+        // @loc user/apps/code/plugins.hydro:561
             t0 = mem64[stack + frame.l57]
             if t0 <s 0 then
             a0 := r_s1
@@ -3085,21 +3748,27 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:562
             t0 = mem64[stack + frame.l57]
             mem32[r_s4 + 268] = t0
+        // @loc user/apps/code/plugins.hydro:563
             t0 = 1
             mem8[r_s4 + 260] = t0
+        // @loc user/apps/code/plugins.hydro:564
             t0 = mem64[stack + frame.l57]
             t0:32 := t0:32
             mem32[r_s0 + 76] = t0
+        // @loc user/apps/code/plugins.hydro:565
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:567
             t0 = mem64[stack + frame.l2]
             if t0 == 218 then
+        // @loc user/apps/code/plugins.hydro:568
             t0 := r_s0
             if t0 == 0 then
                 goto .L86
@@ -3109,6 +3778,7 @@ handle_native:
                 goto .L85
             end
             .L86:
+        // @loc user/apps/code/plugins.hydro:569
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -3118,6 +3788,7 @@ handle_native:
             a1 = 1
             a0 = mem64[stack + frame.e0]
             invoke klua.kahlua_val_set_int
+        // @loc user/apps/code/plugins.hydro:570
             a0 := r_s1
             a1 := r_s2
             a2 = 1
@@ -3127,10 +3798,12 @@ handle_native:
             a1 = 1
             a0 = mem64[stack + frame.e0]
             invoke klua.kahlua_val_set_int
+        // @loc user/apps/code/plugins.hydro:571
             t0 = 2
             r0 := t0
             goto .ret
             .L85:
+        // @loc user/apps/code/plugins.hydro:573
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -3143,6 +3816,7 @@ handle_native:
             a1 := t0
             a0 = mem64[stack + frame.e0]
             invoke klua.kahlua_val_set_int
+        // @loc user/apps/code/plugins.hydro:574
             a0 := r_s1
             a1 := r_s2
             a2 = 1
@@ -3155,12 +3829,15 @@ handle_native:
             a1 := t0
             a0 = mem64[stack + frame.e0]
             invoke klua.kahlua_val_set_int
+        // @loc user/apps/code/plugins.hydro:575
             t0 = 2
             r0 := t0
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:577
             t0 = mem64[stack + frame.l2]
             if t0 == 219 then
+        // @loc user/apps/code/plugins.hydro:578
             t0 := r_s0
             if t0 == 0 then
                 goto .L88
@@ -3176,6 +3853,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L87:
+        // @loc user/apps/code/plugins.hydro:579
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -3183,6 +3861,7 @@ handle_native:
             invoke get_int_arg
             t0 := r0
             mem64[stack + frame.l58] = t0
+        // @loc user/apps/code/plugins.hydro:580
             a0 := r_s1
             a1 := r_s2
             a2 = 1
@@ -3190,32 +3869,40 @@ handle_native:
             invoke get_int_arg
             t0 := r0
             mem64[stack + frame.l59] = t0
+        // @loc user/apps/code/plugins.hydro:581
             t0 = mem64[stack + frame.l58]
             if t0 <s 1 then
             t0 = 1
             mem64[stack + frame.l58] = t0
             end
+        // @loc user/apps/code/plugins.hydro:582
             t0 = mem64[stack + frame.l59]
             if t0 <s 1 then
             t0 = 1
             mem64[stack + frame.l59] = t0
             end
+        // @loc user/apps/code/plugins.hydro:583
             t0 = mem64[stack + frame.l58]
             t0:32 := t0:32
             mem32[r_s4 + 272] = t0
+        // @loc user/apps/code/plugins.hydro:584
             t0 = mem64[stack + frame.l59]
             t0:32 := t0:32
             mem32[r_s4 + 276] = t0
+        // @loc user/apps/code/plugins.hydro:585
             t0 = 1
             mem8[r_s4 + 262] = t0
+        // @loc user/apps/code/plugins.hydro:586
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:588
             t0 = mem64[stack + frame.l2]
             if t0 == 220 then
+        // @loc user/apps/code/plugins.hydro:589
             t0 := r_s0
             if t0 == 0 then
                 goto .L90
@@ -3237,6 +3924,7 @@ handle_native:
                 goto .L89
             end
             .L90:
+        // @loc user/apps/code/plugins.hydro:590
             a0 := r_s1
             a1 := r_s2
             addr.near @t0, _hstr_3418
@@ -3245,6 +3933,7 @@ handle_native:
             invoke ret_str
             goto .ret
             .L89:
+        // @loc user/apps/code/plugins.hydro:592
             a0 := r_s1
             a1 := r_s2
             t0 = mem64[r_s0 + 48]
@@ -3264,8 +3953,10 @@ handle_native:
             invoke ret_str
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:594
             t0 = mem64[stack + frame.l2]
             if t0 == 221 then
+        // @loc user/apps/code/plugins.hydro:595
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -3273,18 +3964,21 @@ handle_native:
             invoke get_int_arg
             t0 := r0
             mem64[stack + frame.l60] = t0
+        // @loc user/apps/code/plugins.hydro:596
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke get_str_arg
             mem64[stack + frame.l61] = r0
             mem64[stack + frame.l62] = r1
+        // @loc user/apps/code/plugins.hydro:597
             a0 := r_s1
             a1 := r_s2
             a2 = 2
             invoke get_str_arg
             mem64[stack + frame.l63] = r0
             mem64[stack + frame.l64] = r1
+        // @loc user/apps/code/plugins.hydro:598
             t0 = mem64[stack + frame.l60]
             if t0 <s 1 then
                 goto .L92
@@ -3314,12 +4008,14 @@ handle_native:
                 goto .L91
             end
             .L92:
+        // @loc user/apps/code/plugins.hydro:599
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L91:
+        // @loc user/apps/code/plugins.hydro:601
             t0 := r_s4
             t1 = 12408
             t0 += t1
@@ -3330,12 +4026,14 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l65] = t0
+        // @loc user/apps/code/plugins.hydro:602
             t0 = mem64[stack + frame.l65]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l60]
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:603
             t0 = mem64[stack + frame.l65]
             t0 += 1
             mem64[stack + frame.e0] = t0
@@ -3351,8 +4049,10 @@ handle_native:
             a3 = mem64[stack + frame.l62]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:604
             t0 = mem64[stack + frame.l65]
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -3368,14 +4068,17 @@ handle_native:
             a3 = mem64[stack + frame.l64]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:605
             t0 = mem64[stack + frame.l65]
             t0 += 3
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:606
             t0 := r_s4
             t0 += 288
             mem64[stack + frame.e0] = t0
@@ -3384,14 +4087,17 @@ handle_native:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:607
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:609
             t0 = mem64[stack + frame.l2]
             if t0 == 222 then
+        // @loc user/apps/code/plugins.hydro:610
             t0 := r_s0
             if t0 == 0 then
                 goto .L94
@@ -3405,15 +4111,18 @@ handle_native:
                 goto .L93
             end
             .L94:
+        // @loc user/apps/code/plugins.hydro:611
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L93:
+        // @loc user/apps/code/plugins.hydro:613
             t0 = mem64[r_s0 + 120]
             t0 = mem32[t0]
             mem64[stack + frame.l66] = t0
+        // @loc user/apps/code/plugins.hydro:614
             t0 = mem64[stack + frame.l66]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 128]
@@ -3426,6 +4135,7 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:615
             a0 := r_s1
             a1 := r_s2
             a2 = 0
@@ -3433,6 +4143,7 @@ handle_native:
             invoke get_int_arg
             t0 := r0
             mem64[stack + frame.l67] = t0
+        // @loc user/apps/code/plugins.hydro:616
             a0 := r_s1
             a1 := r_s2
             a2 = 1
@@ -3440,32 +4151,39 @@ handle_native:
             invoke get_int_arg
             t0 := r0
             mem64[stack + frame.l68] = t0
+        // @loc user/apps/code/plugins.hydro:617
             a0 := r_s1
             a1 := r_s2
             a2 = 2
             invoke get_str_arg
             mem64[stack + frame.l69] = r0
             mem64[stack + frame.l70] = r1
+        // @loc user/apps/code/plugins.hydro:618
             a0 := r_s1
             a1 := r_s2
             a2 = 3
             invoke get_str_arg
             mem64[stack + frame.l71] = r0
             mem64[stack + frame.l72] = r1
+        // @loc user/apps/code/plugins.hydro:619
             t0 = mem64[stack + frame.l67]
             if t0 <s 1 then
             t0 = 1
             mem64[stack + frame.l67] = t0
             end
+        // @loc user/apps/code/plugins.hydro:620
             t0 = mem64[stack + frame.l68]
             if t0 <s 1 then
             t0 = 1
             mem64[stack + frame.l68] = t0
             end
+        // @loc user/apps/code/plugins.hydro:621
             t0 = 2
             mem64[stack + frame.l73] = t0
+        // @loc user/apps/code/plugins.hydro:622
             t0 = mem64[stack + frame.l69]
             if t0 ~= 0 then
+        // @loc user/apps/code/plugins.hydro:623
             a0 = mem64[stack + frame.l69]
             a1 = mem64[stack + frame.l70]
             addr.near @t0, _hstr_3670
@@ -3477,6 +4195,7 @@ handle_native:
             t0 = 1
             mem64[stack + frame.l73] = t0
             else
+        // @loc user/apps/code/plugins.hydro:624
             a0 = mem64[stack + frame.l69]
             a1 = mem64[stack + frame.l70]
             addr.near @t0, _hstr_3681
@@ -3490,6 +4209,7 @@ handle_native:
             end
             end
             end
+        // @loc user/apps/code/plugins.hydro:626
             t0 = mem64[r_s0 + 112]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l66]
@@ -3498,12 +4218,14 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l74] = t0
+        // @loc user/apps/code/plugins.hydro:627
             t0 = mem64[stack + frame.l74]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l67]
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:628
             t0 = mem64[stack + frame.l74]
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -3511,18 +4233,21 @@ handle_native:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:629
             t0 = mem64[stack + frame.l74]
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/plugins.hydro:630
             t0 = mem64[stack + frame.l74]
             t0 += 10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l73]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:631
             t0 = mem64[stack + frame.l71]
             if t0 == 0 then
                 goto .L95
@@ -3531,6 +4256,7 @@ handle_native:
             if t0 <=u 0 then
                 goto .L95
             end
+        // @loc user/apps/code/plugins.hydro:632
             t0 = mem64[stack + frame.l74]
             t0 += 11
             mem64[stack + frame.e0] = t0
@@ -3546,10 +4272,12 @@ handle_native:
             a3 = mem64[stack + frame.l72]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             goto .L96
             .L95:
+        // @loc user/apps/code/plugins.hydro:634
             t0 = mem64[stack + frame.l74]
             t0 += 11
             mem64[stack + frame.e0] = t0
@@ -3566,9 +4294,11 @@ handle_native:
             a3 = 17
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             .L96:
+        // @loc user/apps/code/plugins.hydro:636
             t0 = mem64[r_s0 + 120]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -3581,14 +4311,17 @@ handle_native:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:637
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:639
             t0 = mem64[stack + frame.l2]
             if t0 == 223 then
+        // @loc user/apps/code/plugins.hydro:640
             t0 := r_s0
             if t0 == 0 then
                 goto .L98
@@ -3602,15 +4335,18 @@ handle_native:
                 goto .L97
             end
             .L98:
+        // @loc user/apps/code/plugins.hydro:641
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke ret_bool
             goto .ret
             .L97:
+        // @loc user/apps/code/plugins.hydro:643
             t0 = mem64[r_s0 + 144]
             t0 = mem32[t0]
             mem64[stack + frame.l75] = t0
+        // @loc user/apps/code/plugins.hydro:644
             t0 = mem64[stack + frame.l75]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 132]
@@ -3623,24 +4359,28 @@ handle_native:
             invoke ret_bool
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:645
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l76] = r0
             mem64[stack + frame.l77] = r1
+        // @loc user/apps/code/plugins.hydro:646
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke get_str_arg
             mem64[stack + frame.l78] = r0
             mem64[stack + frame.l79] = r1
+        // @loc user/apps/code/plugins.hydro:647
             a0 := r_s1
             a1 := r_s2
             a2 = 2
             invoke get_str_arg
             mem64[stack + frame.l80] = r0
             mem64[stack + frame.l81] = r1
+        // @loc user/apps/code/plugins.hydro:648
             t0 = mem64[stack + frame.l76]
             if t0 == 0 then
                 goto .L100
@@ -3656,10 +4396,13 @@ handle_native:
             invoke ret_bool
             goto .ret
             .L99:
+        // @loc user/apps/code/plugins.hydro:649
             t0 = 1
             mem64[stack + frame.l82] = t0
+        // @loc user/apps/code/plugins.hydro:650
             t0 = mem64[stack + frame.l78]
             if t0 ~= 0 then
+        // @loc user/apps/code/plugins.hydro:651
             a0 = mem64[stack + frame.l78]
             a1 = mem64[stack + frame.l79]
             addr.near @t0, _hstr_3873
@@ -3671,6 +4414,7 @@ handle_native:
             t0 = 2
             mem64[stack + frame.l82] = t0
             else
+        // @loc user/apps/code/plugins.hydro:652
             a0 = mem64[stack + frame.l78]
             a1 = mem64[stack + frame.l79]
             addr.near @t0, _hstr_3884
@@ -3682,6 +4426,7 @@ handle_native:
             t0 = 3
             mem64[stack + frame.l82] = t0
             else
+        // @loc user/apps/code/plugins.hydro:653
             a0 = mem64[stack + frame.l78]
             a1 = mem64[stack + frame.l79]
             addr.near @t0, _hstr_3895
@@ -3693,6 +4438,7 @@ handle_native:
             t0 = 4
             mem64[stack + frame.l82] = t0
             else
+        // @loc user/apps/code/plugins.hydro:654
             a0 = mem64[stack + frame.l78]
             a1 = mem64[stack + frame.l79]
             addr.near @t0, _hstr_3906
@@ -3708,6 +4454,7 @@ handle_native:
             end
             end
             end
+        // @loc user/apps/code/plugins.hydro:656
             t0 = mem64[r_s0 + 136]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l75]
@@ -3716,23 +4463,27 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l83] = t0
+        // @loc user/apps/code/plugins.hydro:657
             t0 = mem64[stack + frame.l83]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l82]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:658
             t0 = mem64[stack + frame.l83]
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 150
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:659
             t0 = mem64[stack + frame.l83]
             t0 += 3
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:660
             t0 = mem64[stack + frame.l83]
             t0 += 1
             mem64[stack + frame.e0] = t0
@@ -3748,8 +4499,10 @@ handle_native:
             a3 = mem64[stack + frame.l77]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/plugins.hydro:661
             t0 = mem64[stack + frame.l80]
             if t0 == 0 then
                 goto .L101
@@ -3758,6 +4511,7 @@ handle_native:
             if t0 <=u 0 then
                 goto .L101
             end
+        // @loc user/apps/code/plugins.hydro:662
             t0 = mem64[stack + frame.l83]
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -3773,10 +4527,12 @@ handle_native:
             a3 = mem64[stack + frame.l81]
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             goto .L102
             .L101:
+        // @loc user/apps/code/plugins.hydro:664
             t0 = mem64[stack + frame.l83]
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -3794,6 +4550,7 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             .L102:
+        // @loc user/apps/code/plugins.hydro:666
             t0 = mem64[r_s0 + 144]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -3806,22 +4563,28 @@ handle_native:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/plugins.hydro:667
             a0 := r_s1
             a1 := r_s2
             a2 = 1
             invoke ret_bool
             goto .ret
             else
+        // @loc user/apps/code/plugins.hydro:669
             t0 = mem64[stack + frame.l2]
             if t0 == 224 then
+        // @loc user/apps/code/plugins.hydro:670
+        // @loc user/apps/code/plugins.hydro:671
             t0 = 0
             mem64[stack + frame.l85] = t0
+        // @loc user/apps/code/plugins.hydro:672
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke get_str_arg
             mem64[stack + frame.l86] = r0
             mem64[stack + frame.l87] = r1
+        // @loc user/apps/code/plugins.hydro:673
             t0 = mem64[stack + frame.l86]
             if t0 == 0 then
                 goto .L103
@@ -3830,15 +4593,19 @@ handle_native:
             if t0 <=u 0 then
                 goto .L103
             end
+        // @loc user/apps/code/plugins.hydro:674
             t0 = mem64[stack + frame.l87]
             mem64[stack + frame.l85] = t0
+        // @loc user/apps/code/plugins.hydro:675
             t0 = mem64[stack + frame.l85]
             if t0 >u 64 then
             t0 = 64
             mem64[stack + frame.l85] = t0
             end
+        // @loc user/apps/code/plugins.hydro:676
             t0 = 0
             mem64[stack + frame.l88] = t0
+        // @loc user/apps/code/plugins.hydro:677
             .L104:
             t0 = mem64[stack + frame.l88]
             t1 = mem64[stack + frame.l85]
@@ -3851,12 +4618,9 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l86]
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l88]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l86]
+            t0 = mem8[t1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l88]
@@ -3865,12 +4629,14 @@ handle_native:
             goto .L104
             .L105:
             .L103:
+        // @loc user/apps/code/plugins.hydro:679
             a0 := r_s1
             a1 = 16
             a2 = 0
             invoke klua.kahlua_table_new
             t0 := r0
             mem64[stack + frame.l89] = t0
+        // @loc user/apps/code/plugins.hydro:680
             t0 = mem64[stack + frame.l89]
             if t0 == 0 then
             a0 := r_s1
@@ -3878,6 +4644,7 @@ handle_native:
             invoke ret_nil
             goto .ret
             end
+        // @loc user/apps/code/plugins.hydro:681
             t0 := r_s0
             if t0 == 0 then
                 goto .L106
@@ -3891,13 +4658,18 @@ handle_native:
             if t0 == 0 then
                 goto .L106
             end
+        // @loc user/apps/code/plugins.hydro:682
             a0 := r_s1
             a1 = mem64[stack + frame.l89]
             invoke klua.kahlua_gc_push_root
+        // @loc user/apps/code/plugins.hydro:683
+        // @loc user/apps/code/plugins.hydro:684
             t0 = 1
             mem64[stack + frame.l91] = t0
+        // @loc user/apps/code/plugins.hydro:685
             t0 = 0
             mem64[stack + frame.l92] = t0
+        // @loc user/apps/code/plugins.hydro:686
             .L107:
             t0 = mem64[stack + frame.l92]
             mem64[stack + frame.e0] = t0
@@ -3908,6 +4680,7 @@ handle_native:
             if t0 >=u t1 then
                 goto .L108
             end
+        // @loc user/apps/code/plugins.hydro:687
             t0 = mem64[r_s0 + 16]
             t0 = mem64[t0 + 32]
             mem64[stack + frame.e0] = t0
@@ -3917,10 +4690,12 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l93] = t0
+        // @loc user/apps/code/plugins.hydro:688
             t0 = mem64[stack + frame.l93]
             t0 = mem16[t0 + 18]
             t1 = 65535
             if t0 ~= t1 then
+        // @loc user/apps/code/plugins.hydro:689
             t0 = mem64[r_s0 + 16]
             t0 = mem64[t0 + 96]
             mem64[stack + frame.e0] = t0
@@ -3929,46 +4704,49 @@ handle_native:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l94] = t0
+        // @loc user/apps/code/plugins.hydro:690
             t0 = mem64[stack + frame.l93]
             t0 = mem8[t0 + 20]
             t0:32 := t0:32
             mem64[stack + frame.l95] = t0
+        // @loc user/apps/code/plugins.hydro:691
             t0 = 1
             mem64[stack + frame.l96] = t0
+        // @loc user/apps/code/plugins.hydro:692
             t0 = mem64[stack + frame.l85]
             if t0 >u 0 then
+        // @loc user/apps/code/plugins.hydro:693
             t0 = 0
             mem64[stack + frame.l96] = t0
+        // @loc user/apps/code/plugins.hydro:694
             t0 = mem64[stack + frame.l95]
             t1 = mem64[stack + frame.l85]
             if t0 >=u t1 then
+        // @loc user/apps/code/plugins.hydro:695
             r_s3 = 0
+        // @loc user/apps/code/plugins.hydro:696
             t0 = 1
             mem64[stack + frame.l96] = t0
+        // @loc user/apps/code/plugins.hydro:697
             .L109:
             t0 = mem64[stack + frame.l85]
             if r_s3 >=u t0 then
                 goto .L110
             end
-            t0 = mem64[stack + frame.l94]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/plugins.hydro:698
+            t1 = mem64[stack + frame.l94]
+            t0 = mem8[t1 + r_s3]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l84
-            mem64[stack + frame.e1] = t0
-            t0 := r_s3
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            addr_stack @t1, frame.l84
+            t0 = mem8[t1 + r_s3]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -3976,13 +4754,16 @@ handle_native:
             mem64[stack + frame.l96] = t0
             goto .L110
             end
+        // @loc user/apps/code/plugins.hydro:699
             r_s3 += 1
             goto .L109
             .L110:
             end
             end
+        // @loc user/apps/code/plugins.hydro:703
             t0 = mem64[stack + frame.l96]
             if t0 ~= 0 then
+        // @loc user/apps/code/plugins.hydro:704
             a0 := r_s1
             addr_stack @t0, frame.l90
             mem64[stack + frame.e0] = t0
@@ -3996,6 +4777,7 @@ handle_native:
             invoke klua.kahlua_val_set_str
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/plugins.hydro:705
             a0 := r_s1
             a1 = mem64[stack + frame.l89]
             a2 = mem64[stack + frame.l91]
@@ -4007,31 +4789,38 @@ handle_native:
             a3 := t0
             invoke klua.kahlua_table_set_int
             t0 := r0
+            t0 = sext32(t0)
+        // @loc user/apps/code/plugins.hydro:706
             t0 = mem64[stack + frame.l91]
             t0 += 1
             mem64[stack + frame.l91] = t0
             end
             end
             end
+        // @loc user/apps/code/plugins.hydro:710
             t0 = mem64[stack + frame.l92]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l92] = t0
             goto .L107
             .L108:
+        // @loc user/apps/code/plugins.hydro:712
             a0 := r_s1
             a1 = 1
             invoke klua.kahlua_gc_pop_roots
             .L106:
+        // @loc user/apps/code/plugins.hydro:714
             a0 := r_s1
             a1 := r_s2
             a2 = 0
             invoke arg_slot
             t0 := r0
             mem64[stack + frame.l98] = t0
+        // @loc user/apps/code/plugins.hydro:715
             a0 = mem64[stack + frame.l98]
             a1 = mem64[stack + frame.l89]
             invoke klua.kahlua_val_set_table
+        // @loc user/apps/code/plugins.hydro:716
             t0 = 1
             r0 := t0
             goto .ret
@@ -4060,6 +4849,7 @@ handle_native:
             end
             end
             end
+        // @loc user/apps/code/plugins.hydro:719
             a0 := r_s1
             a1 := r_s2
             invoke ret_nil
@@ -4159,7 +4949,7 @@ _hstr_3906:
     byte "keyword", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=422c841dcd3f3912f40b39f06df6c5f2949eeb40a6deadd611cc2d8aa8c863bd target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=64ed5b7d66cdfdefcba19731f70d4ca7559f0a6f5c009ce5bfe1850316ab23cf target=portable
 // @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=fd489b442e3c868fb69edaa9446daf1a9de727bd3bbaa6e0a670523cf282080c
 // @hydro-input kind=hydro path=intel.hydro ver=0.0.0 blake3=bd3ff6aa0b954f8181b40e40807af64b60d593896bcfab4480811a38afdca6fc
 // @hydro-input kind=asm path=kahlua/comp.asm ver=0.0.0 blake3=6a1c18e47b80a43d0836a5ab0fa61634aab14d4c1f18e5118505201f4835407c
@@ -4173,9 +4963,9 @@ end
 // @hydro-input kind=asm path=kahlua/vm_loop.asm ver=0.0.0 blake3=dc1d364d809bb313b869a3c7cebcdbbb195517995c6b00b72a6d68b207a29e37
 // @hydro-input kind=hydro path=plugins.hydro ver=0.0.0 blake3=9841abfea71e86400d2f9614f518bc768539603581dc13413748568eb479a37b
 // @hydro-input kind=asm path=std/fmt_float.asm ver=1.0.0 blake3=2fa394ed2d5b742426a8fb791a8f6dd1a424abdb21f50b7c8c422313984d8c43
-// @hydro-input kind=asm path=std/json.asm ver=1.0.0 blake3=b38c6adee8f21efb0e13748777ad13231fa14c54528a939859a18fca1b5aced6
+// @hydro-input kind=asm path=std/json.asm ver=1.0.0 blake3=a93772d28fee6d6d39a0c447a3fea958fa6fdf9ff6a2d977e50d996eb7c66a48
 // @hydro-input kind=asm path=std/parse.asm ver=1.0.0 blake3=36cc28a9042243f4292129a1d21504cf468a97901525d5f41ecc967527bf40e1
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=bf07d1d9768195a1c508f657652ea82e6594c76cb0fea253dada9e33710b1bfe
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=f61f53083a7fa4c5d40024d22c0775e3cae52ffce8278def50b32f0524f0ac21
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end

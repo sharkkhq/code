@@ -327,259 +327,619 @@ assert BtFrame.ci == 8
 assert BtFrame._pad0 == 9
 assert BtFrame._pad1 == 10
 
+if_abi win64_x64
+    contract lower_b
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract lower_b
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract str_eq
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract str_eq
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract str_eq_ci
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract str_eq_ci
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract starts_with_ci
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract starts_with_ci
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract copy_clamped
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract copy_clamped
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract is_alpha
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_alpha
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract is_digit
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_digit
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract is_hex
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_hex
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract is_word_ch
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_word_ch
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract is_space_ch
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_space_ch
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract parse_tok_role
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract parse_tok_role
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function map_textmate_scope(s: *const u8, len: u64): u8
+if_abi win64_x64
+    contract map_textmate_scope
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract map_textmate_scope
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function token_color(tc: *const themes.ThemeColors, tok: u8): u32
+if_abi win64_x64
+    contract token_color
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract token_color
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract hash_word
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract hash_word
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract add_word
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract add_word
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract add_word_intel_flag
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract add_word_intel_flag
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function lookup_word_intel(reg: *const GrammarRegistry, lang_id: u32, w: *const u8, wlen: u32): u8
+if_abi win64_x64
+    contract lookup_word_intel
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract lookup_word_intel
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function word_bucket_head(reg: *const GrammarRegistry, lang_id: u32, bucket: u32): u16
+if_abi win64_x64
+    contract word_bucket_head
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract word_bucket_head
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function word_entry_get(reg: *const GrammarRegistry, idx: u16, out_len: *u8, out_tok: *u8, out_next: *u16): *const u8
+if_abi win64_x64
+    contract word_entry_get
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract word_entry_get
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract lookup_word
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract lookup_word
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract add_ext
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract add_ext
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_emit
+        inputs    abi.arg0, abi.arg1
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_emit
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_patch_i16
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_patch_i16
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_read_i16
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_read_i16
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_parse_escape
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_parse_escape
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_compile_class
+        inputs    abi.arg0
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_compile_class
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_compile_alt
+        inputs    abi.arg0, abi.arg1
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_compile_alt
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract rx_compile_seq
+        inputs    abi.arg0, abi.arg1
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract rx_compile_seq
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function compile_regex(src: *const u8, len: u32, out_bc: *u8, cap: u32): i32
+if_abi win64_x64
+    contract compile_regex
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract compile_regex
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract match_builtin
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract match_builtin
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function regex_exec_at(bc: *const u8, bc_len: u32, line: *const u8, line_len: u32, start_pos: u32, default_ci: u8): i32
+if_abi win64_x64
+    contract regex_exec_at
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract regex_exec_at
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract init_grammar_def
+        inputs    abi.arg0
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract init_grammar_def
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function init_registry(reg: *GrammarRegistry)
+if_abi win64_x64
+    contract init_registry
+        inputs    abi.arg0
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract init_registry
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function find_by_id(reg: *const GrammarRegistry, id: *const u8, len: u32): i32
+if_abi win64_x64
+    contract find_by_id
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract find_by_id
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function is_vex_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+if_abi win64_x64
+    contract is_vex_lang
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_vex_lang
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function is_asm_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+if_abi win64_x64
+    contract is_asm_lang
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_asm_lang
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function is_hydro_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+if_abi win64_x64
+    contract is_hydro_lang
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_hydro_lang
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function is_uiml_lang(reg: *const GrammarRegistry, lang_id: u32): bool
+if_abi win64_x64
+    contract is_uiml_lang
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_uiml_lang
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function detect_for_filename(reg: *const GrammarRegistry, name: *const u8, nlen: u32): u32
+if_abi win64_x64
+    contract detect_for_filename
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract detect_for_filename
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract add_pattern_rule
+        inputs    abi.arg0, abi.arg1, abi.arg2
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract add_pattern_rule
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
+end
 end
 GSEC_ROOT = 0
 GSEC_COMMENTS = 1
@@ -593,77 +953,162 @@ GSEC_INTEL = 7
 contract load_ruby_toml
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
-    clobbers  abi.volatile_gp, flags
+    clobbers  abi.volatile, flags
     stack_net 0
 end
+if_abi win64_x64
+    contract tm_collect_patterns
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract tm_collect_patterns
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   none
     clobbers  abi.volatile_gp, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract tm_compile_one_obj
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract tm_compile_one_obj
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   none
     clobbers  abi.volatile_gp, flags
     stack_net 0
 end
+end
 // hydro: function load_textmate_json(reg: *GrammarRegistry, src: *const u8, len: u64, tok_scratch: *json.JsonToken, tok_cap: u32): i32
+if_abi win64_x64
+    contract load_textmate_json
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile, flags
+        stack_net 0
+    end
+else
 contract load_textmate_json
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   abi.ret0
-    clobbers  abi.volatile_gp, flags
+    clobbers  abi.volatile, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract is_gram_ident_ch
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract is_gram_ident_ch
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract match_literal_at
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract match_literal_at
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
+if_abi win64_x64
+    contract emit_span
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract emit_span
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function tokenize_line(reg: *const GrammarRegistry, inp: *const TokenizeInput): (u32, u8)
+if_abi win64_x64
+    contract tokenize_line
+        inputs    abi.arg0, abi.arg1
+        outputs   abi.ret0, abi.ret1
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract tokenize_line
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0, abi.ret1
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function compute_line_states(reg: *const GrammarRegistry, inp: *const LineStateInput)
+if_abi win64_x64
+    contract compute_line_states
+        inputs    abi.arg0, abi.arg1
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract compute_line_states
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 // hydro: function get_comment_delims(reg: *const GrammarRegistry, lang_id: u32, out_pfx: *u8, out_plen: *u32, out_sfx: *u8, out_slen: *u32): bool
+if_abi win64_x64
+    contract get_comment_delims
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
 contract get_comment_delims
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
+end
 region text
+// @hydro-local lower_b ch u8 user/apps/code/grammar.hydro 236 1 0 0 1 7
+// @loc user/apps/code/grammar.hydro:236
 align 4
 lower_b:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/grammar.hydro:237
             t0 = 65
             t0 = zext8(t0)
             if r_s0 <u t0 then
@@ -680,6 +1125,7 @@ lower_b:
             r0 := t0
             goto .ret
             .L0:
+        // @loc user/apps/code/grammar.hydro:238
             t0 := r_s0
             r0 := t0
         .ret:
@@ -687,41 +1133,41 @@ lower_b:
         ret
     end
 
+// @hydro-local str_eq a const*u8 user/apps/code/grammar.hydro 241 1 2 0 8 7
+// @hydro-local str_eq alen u64 user/apps/code/grammar.hydro 241 1 1 0 8 7
+// @hydro-local str_eq b const*u8 user/apps/code/grammar.hydro 241 1 3 0 8 7
+// @hydro-local str_eq blen u64 user/apps/code/grammar.hydro 241 1 4 0 8 7
+// @hydro-local str_eq i u64 user/apps/code/grammar.hydro 243 1 0 0 8 6
+// @loc user/apps/code/grammar.hydro:241
 align 4
 str_eq:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64, e1: u64), align 16
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s2 := a0
             r_s1 := a1
             r_s3 := a2
             r_s4 := a3
+        // @loc user/apps/code/grammar.hydro:242
             if r_s1 ~= r_s4 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:243
             r_s0 = 0
+        // @loc user/apps/code/grammar.hydro:244
             .L1:
             if r_s0 >=u r_s1 then
                 goto .L2
             end
-            t0 := r_s2
+        // @loc user/apps/code/grammar.hydro:245
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s3 + r_s0]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -729,9 +1175,11 @@ str_eq:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:246
             r_s0 += 1
             goto .L1
             .L2:
+        // @loc user/apps/code/grammar.hydro:248
             t0 = 1
             r0 := t0
         .ret:
@@ -739,47 +1187,49 @@ str_eq:
         ret
     end
 
+// @hydro-local str_eq_ci a const*u8 user/apps/code/grammar.hydro 251 1 2 0 8 7
+// @hydro-local str_eq_ci alen u64 user/apps/code/grammar.hydro 251 1 1 0 8 7
+// @hydro-local str_eq_ci b const*u8 user/apps/code/grammar.hydro 251 1 3 0 8 7
+// @hydro-local str_eq_ci blen u64 user/apps/code/grammar.hydro 251 1 4 0 8 7
+// @hydro-local str_eq_ci i u64 user/apps/code/grammar.hydro 253 1 0 0 8 6
+// @loc user/apps/code/grammar.hydro:251
 align 4
 str_eq_ci:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s2 := a0
             r_s1 := a1
             r_s3 := a2
             r_s4 := a3
+        // @loc user/apps/code/grammar.hydro:252
             if r_s1 ~= r_s4 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:253
             r_s0 = 0
+        // @loc user/apps/code/grammar.hydro:254
             .L3:
             if r_s0 >=u r_s1 then
                 goto .L4
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:255
+            t0 = mem8[r_s2 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s3 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -787,9 +1237,11 @@ str_eq_ci:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:256
             r_s0 += 1
             goto .L3
             .L4:
+        // @loc user/apps/code/grammar.hydro:258
             t0 = 1
             r0 := t0
         .ret:
@@ -797,47 +1249,49 @@ str_eq_ci:
         ret
     end
 
+// @hydro-local starts_with_ci s const*u8 user/apps/code/grammar.hydro 261 1 2 0 8 7
+// @hydro-local starts_with_ci slen u64 user/apps/code/grammar.hydro 261 1 4 0 8 7
+// @hydro-local starts_with_ci pfx const*u8 user/apps/code/grammar.hydro 261 1 3 0 8 7
+// @hydro-local starts_with_ci plen u64 user/apps/code/grammar.hydro 261 1 1 0 8 7
+// @hydro-local starts_with_ci i u64 user/apps/code/grammar.hydro 263 1 0 0 8 6
+// @loc user/apps/code/grammar.hydro:261
 align 4
 starts_with_ci:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s2 := a0
             r_s4 := a1
             r_s3 := a2
             r_s1 := a3
+        // @loc user/apps/code/grammar.hydro:262
             if r_s4 <u r_s1 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:263
             r_s0 = 0
+        // @loc user/apps/code/grammar.hydro:264
             .L5:
             if r_s0 >=u r_s1 then
                 goto .L6
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:265
+            t0 = mem8[r_s2 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s3 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -845,9 +1299,11 @@ starts_with_ci:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:266
             r_s0 += 1
             goto .L5
             .L6:
+        // @loc user/apps/code/grammar.hydro:268
             t0 = 1
             r0 := t0
         .ret:
@@ -855,19 +1311,29 @@ starts_with_ci:
         ret
     end
 
+// @hydro-local copy_clamped dst *u8 user/apps/code/grammar.hydro 271 1 2 0 8 7
+// @hydro-local copy_clamped cap u32 user/apps/code/grammar.hydro 271 1 4 0 4 7
+// @hydro-local copy_clamped src const*u8 user/apps/code/grammar.hydro 271 1 3 0 8 7
+// @hydro-local copy_clamped slen u64 user/apps/code/grammar.hydro 271 0 0 0 8 3
+// @hydro-local copy_clamped n u64 user/apps/code/grammar.hydro 272 1 1 0 8 6
+// @hydro-local copy_clamped i u64 user/apps/code/grammar.hydro 274 1 0 0 8 6
+// @loc user/apps/code/grammar.hydro:271
 align 4
 copy_clamped:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64, e1: u64), align 16
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, e0: u64), align 16
             r_s2 := a0
             r_s4 := a1
+            r_s4:32 := r_s4:32
             r_s3 := a2
             mem64[stack + frame.l3] = a3
+        // @loc user/apps/code/grammar.hydro:272
             r_s1 = mem64[stack + frame.l3]
+        // @loc user/apps/code/grammar.hydro:273
             t0 := r_s4
             t0 -= 1
             t0:32 := t0:32
@@ -877,37 +1343,24 @@ copy_clamped:
             t0:32 := t0:32
             r_s1 := t0
             end
+        // @loc user/apps/code/grammar.hydro:274
             r_s0 = 0
+        // @loc user/apps/code/grammar.hydro:275
             .L7:
             if r_s0 >=u r_s1 then
                 goto .L8
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:276
+            t0 = mem8[r_s3 + r_s0]
+            mem8[r_s2 + r_s0] = t0
+        // @loc user/apps/code/grammar.hydro:277
             r_s0 += 1
             goto .L7
             .L8:
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:279
             t0 = 0
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s2 + r_s1] = t0
+        // @loc user/apps/code/grammar.hydro:280
             t0 := r_s1
             t0 = zext8(t0)
             r0 := t0
@@ -916,15 +1369,19 @@ copy_clamped:
         ret
     end
 
+// @hydro-local is_alpha ch u8 user/apps/code/grammar.hydro 283 1 0 0 1 7
+// @loc user/apps/code/grammar.hydro:283
 align 4
 is_alpha:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/grammar.hydro:284
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 97
@@ -987,15 +1444,19 @@ is_alpha:
         ret
     end
 
+// @hydro-local is_digit ch u8 user/apps/code/grammar.hydro 287 1 0 0 1 7
+// @loc user/apps/code/grammar.hydro:287
 align 4
 is_digit:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/grammar.hydro:288
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 48
@@ -1028,18 +1489,45 @@ is_digit:
         ret
     end
 
+// @hydro-local is_hex ch u8 user/apps/code/grammar.hydro 291 1 0 0 1 7
+// @loc user/apps/code/grammar.hydro:291
 align 4
 is_hex:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, locals(e0: u64), align 16
             r_s0 := a0
-            a0 := r_s0
-            invoke is_digit
-            t0 := r0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/grammar.hydro:292
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 == 0 then
+                goto .L15
+            end
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L15:
             if t0 ~= 0 then
                 goto .L14
             end
@@ -1055,7 +1543,7 @@ is_hex:
                 t0 = 0
             end
             if t0 == 0 then
-                goto .L15
+                goto .L16
             end
             t0 := r_s0
             mem64[stack + frame.e0] = t0
@@ -1068,7 +1556,7 @@ is_hex:
             else
                 t0 = 0
             end
-            .L15:
+            .L16:
             .L14:
             if t0 ~= 0 then
                 goto .L13
@@ -1085,7 +1573,7 @@ is_hex:
                 t0 = 0
             end
             if t0 == 0 then
-                goto .L16
+                goto .L17
             end
             t0 := r_s0
             mem64[stack + frame.e0] = t0
@@ -1098,7 +1586,7 @@ is_hex:
             else
                 t0 = 0
             end
-            .L16:
+            .L17:
             .L13:
             r0 := t0
         .ret:
@@ -1106,27 +1594,107 @@ is_hex:
         ret
     end
 
+// @hydro-local is_word_ch ch u8 user/apps/code/grammar.hydro 295 1 0 0 1 7
+// @loc user/apps/code/grammar.hydro:295
 align 4
 is_word_ch:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, locals(e0: u64), align 16
             r_s0 := a0
-            a0 := r_s0
-            invoke is_alpha
-            t0 := r0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/grammar.hydro:296
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 97
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 == 0 then
+                goto .L21
+            end
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 122
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L21:
+            if t0 ~= 0 then
+                goto .L20
+            end
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 65
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 == 0 then
+                goto .L22
+            end
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 90
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L22:
+            .L20:
+            if t0 ~= 0 then
+                goto .L19
+            end
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 == 0 then
+                goto .L23
+            end
+            t0 := r_s0
+            mem64[stack + frame.e0] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L23:
+            .L19:
             if t0 ~= 0 then
                 goto .L18
-            end
-            a0 := r_s0
-            invoke is_digit
-            t0 := r0
-            .L18:
-            if t0 ~= 0 then
-                goto .L17
             end
             t0 := r_s0
             mem64[stack + frame.e0] = t0
@@ -1139,22 +1707,26 @@ is_word_ch:
             else
                 t0 = 0
             end
-            .L17:
+            .L18:
             r0 := t0
         .ret:
         end
         ret
     end
 
+// @hydro-local is_space_ch ch u8 user/apps/code/grammar.hydro 299 1 0 0 1 7
+// @loc user/apps/code/grammar.hydro:299
 align 4
 is_space_ch:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
+        // @loc user/apps/code/grammar.hydro:300
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 32
@@ -1167,7 +1739,7 @@ is_space_ch:
                 t0 = 0
             end
             if t0 ~= 0 then
-                goto .L21
+                goto .L26
             end
             t0 := r_s0
             t1 = 9
@@ -1176,9 +1748,9 @@ is_space_ch:
             else
                 t0 = 0
             end
-            .L21:
+            .L26:
             if t0 ~= 0 then
-                goto .L20
+                goto .L25
             end
             t0 := r_s0
             t1 = 10
@@ -1187,9 +1759,9 @@ is_space_ch:
             else
                 t0 = 0
             end
-            .L20:
+            .L25:
             if t0 ~= 0 then
-                goto .L19
+                goto .L24
             end
             t0 := r_s0
             t1 = 13
@@ -1198,23 +1770,27 @@ is_space_ch:
             else
                 t0 = 0
             end
-            .L19:
+            .L24:
             r0 := t0
         .ret:
         end
         ret
     end
 
+// @hydro-local parse_tok_role s const*u8 user/apps/code/grammar.hydro 303 1 0 0 8 7
+// @hydro-local parse_tok_role len u64 user/apps/code/grammar.hydro 303 1 1 0 8 7
+// @loc user/apps/code/grammar.hydro:303
 align 4
 parse_tok_role:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
+        // @loc user/apps/code/grammar.hydro:304
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_825
@@ -1227,6 +1803,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:305
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_835
@@ -1239,6 +1816,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:306
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_845
@@ -1251,6 +1829,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:307
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_855
@@ -1259,7 +1838,7 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L23
+                goto .L28
             end
             a0 := r_s0
             a1 := r_s1
@@ -1269,13 +1848,14 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L22
+                goto .L27
             end
-            .L23:
+            .L28:
             t0 = 4
             r0 := t0
             goto .ret
-            .L22:
+            .L27:
+        // @loc user/apps/code/grammar.hydro:308
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_872
@@ -1288,6 +1868,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:309
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_882
@@ -1296,7 +1877,7 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L25
+                goto .L30
             end
             a0 := r_s0
             a1 := r_s1
@@ -1306,7 +1887,7 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L25
+                goto .L30
             end
             a0 := r_s0
             a1 := r_s1
@@ -1316,13 +1897,14 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L24
+                goto .L29
             end
-            .L25:
+            .L30:
             t0 = 6
             r0 := t0
             goto .ret
-            .L24:
+            .L29:
+        // @loc user/apps/code/grammar.hydro:310
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_906
@@ -1335,6 +1917,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:311
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_916
@@ -1347,6 +1930,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:312
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_926
@@ -1355,7 +1939,7 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L27
+                goto .L32
             end
             a0 := r_s0
             a1 := r_s1
@@ -1365,7 +1949,7 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L27
+                goto .L32
             end
             a0 := r_s0
             a1 := r_s1
@@ -1375,13 +1959,14 @@ parse_tok_role:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L26
+                goto .L31
             end
-            .L27:
+            .L32:
             t0 = 9
             r0 := t0
             goto .ret
-            .L26:
+            .L31:
+        // @loc user/apps/code/grammar.hydro:313
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_950
@@ -1394,6 +1979,7 @@ parse_tok_role:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:314
             t0 = 0
             r0 := t0
         .ret:
@@ -1401,21 +1987,26 @@ parse_tok_role:
         ret
     end
 
+// @hydro-local map_textmate_scope s const*u8 user/apps/code/grammar.hydro 318 1 1 0 8 7
+// @hydro-local map_textmate_scope len u64 user/apps/code/grammar.hydro 318 1 0 0 8 7
+// @loc user/apps/code/grammar.hydro:318
 align 4
 map_textmate_scope:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s1 := a0
             r_s0 := a1
+        // @loc user/apps/code/grammar.hydro:319
             if r_s0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:320
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_977
@@ -1428,6 +2019,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:321
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_987
@@ -1440,6 +2032,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:322
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_997
@@ -1452,6 +2045,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:323
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1007
@@ -1464,6 +2058,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:324
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1017
@@ -1476,6 +2071,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:325
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1027
@@ -1484,7 +2080,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L29
+                goto .L34
             end
             a0 := r_s1
             a1 := r_s0
@@ -1494,13 +2090,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L28
+                goto .L33
             end
-            .L29:
+            .L34:
             t0 = 3
             r0 := t0
             goto .ret
-            .L28:
+            .L33:
+        // @loc user/apps/code/grammar.hydro:326
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1044
@@ -1509,7 +2106,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L31
+                goto .L36
             end
             a0 := r_s1
             a1 := r_s0
@@ -1519,13 +2116,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L30
+                goto .L35
             end
-            .L31:
+            .L36:
             t0 = 5
             r0 := t0
             goto .ret
-            .L30:
+            .L35:
+        // @loc user/apps/code/grammar.hydro:327
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1061
@@ -1538,6 +2136,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:328
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1071
@@ -1550,6 +2149,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:329
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1081
@@ -1558,7 +2158,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L33
+                goto .L38
             end
             a0 := r_s1
             a1 := r_s0
@@ -1568,7 +2168,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L33
+                goto .L38
             end
             a0 := r_s1
             a1 := r_s0
@@ -1578,13 +2178,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L32
+                goto .L37
             end
-            .L33:
+            .L38:
             t0 = 6
             r0 := t0
             goto .ret
-            .L32:
+            .L37:
+        // @loc user/apps/code/grammar.hydro:330
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1105
@@ -1593,7 +2194,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L35
+                goto .L40
             end
             a0 := r_s1
             a1 := r_s0
@@ -1603,7 +2204,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L35
+                goto .L40
             end
             a0 := r_s1
             a1 := r_s0
@@ -1613,7 +2214,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L35
+                goto .L40
             end
             a0 := r_s1
             a1 := r_s0
@@ -1623,7 +2224,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L35
+                goto .L40
             end
             a0 := r_s1
             a1 := r_s0
@@ -1633,13 +2234,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L34
+                goto .L39
             end
-            .L35:
+            .L40:
             t0 = 5
             r0 := t0
             goto .ret
-            .L34:
+            .L39:
+        // @loc user/apps/code/grammar.hydro:331
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1143
@@ -1648,7 +2250,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L37
+                goto .L42
             end
             a0 := r_s1
             a1 := r_s0
@@ -1658,7 +2260,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L37
+                goto .L42
             end
             a0 := r_s1
             a1 := r_s0
@@ -1668,7 +2270,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L37
+                goto .L42
             end
             a0 := r_s1
             a1 := r_s0
@@ -1678,7 +2280,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L37
+                goto .L42
             end
             a0 := r_s1
             a1 := r_s0
@@ -1688,13 +2290,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L36
+                goto .L41
             end
-            .L37:
+            .L42:
             t0 = 9
             r0 := t0
             goto .ret
-            .L36:
+            .L41:
+        // @loc user/apps/code/grammar.hydro:332
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1181
@@ -1703,7 +2306,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L39
+                goto .L44
             end
             a0 := r_s1
             a1 := r_s0
@@ -1713,13 +2316,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L38
+                goto .L43
             end
-            .L39:
+            .L44:
             t0 = 2
             r0 := t0
             goto .ret
-            .L38:
+            .L43:
+        // @loc user/apps/code/grammar.hydro:333
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1198
@@ -1728,7 +2332,7 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 ~= 0 then
-                goto .L41
+                goto .L46
             end
             a0 := r_s1
             a1 := r_s0
@@ -1738,13 +2342,14 @@ map_textmate_scope:
             invoke starts_with_ci
             t0 := r0
             if t0 == 0 then
-                goto .L40
+                goto .L45
             end
-            .L41:
+            .L46:
             t0 = 5
             r0 := t0
             goto .ret
-            .L40:
+            .L45:
+        // @loc user/apps/code/grammar.hydro:334
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1215
@@ -1757,6 +2362,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:335
             a0 := r_s1
             a1 := r_s0
             addr.near @t0, _hstr_1225
@@ -1769,6 +2375,7 @@ map_textmate_scope:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:336
             t0 = 0
             r0 := t0
         .ret:
@@ -1776,66 +2383,81 @@ map_textmate_scope:
         ret
     end
 
+// @hydro-local token_color tc const*themes.ThemeColors user/apps/code/grammar.hydro 339 1 0 0 8 7
+// @hydro-local token_color tok u8 user/apps/code/grammar.hydro 339 1 1 0 1 7
+// @loc user/apps/code/grammar.hydro:339
 align 4
 token_color:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1 = zext8(r_s1)
+        // @loc user/apps/code/grammar.hydro:340
             if r_s1 == 1 then
             t0 = mem32[r_s0 + 144]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:341
             if r_s1 == 2 then
             t0 = mem32[r_s0 + 148]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:342
             if r_s1 == 3 then
             t0 = mem32[r_s0 + 152]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:343
             if r_s1 == 4 then
             t0 = mem32[r_s0 + 156]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:344
             if r_s1 == 5 then
             t0 = mem32[r_s0 + 160]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:345
             if r_s1 == 6 then
             t0 = mem32[r_s0 + 164]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:346
             if r_s1 == 7 then
             t0 = mem32[r_s0 + 168]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:347
             if r_s1 == 8 then
             t0 = mem32[r_s0 + 172]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:348
             if r_s1 == 9 then
             t0 = mem32[r_s0 + 176]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:349
             if r_s1 == 10 then
             t0 = mem32[r_s0 + 180]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:350
             t0 = mem32[r_s0 + 80]
             r0 := t0
         .ret:
@@ -1843,47 +2465,62 @@ token_color:
         ret
     end
 
+// @hydro-local hash_word s const*u8 user/apps/code/grammar.hydro 357 1 3 0 8 7
+// @hydro-local hash_word len u32 user/apps/code/grammar.hydro 357 1 4 0 4 7
+// @hydro-local hash_word case_sens u8 user/apps/code/grammar.hydro 357 0 0 0 1 3
+// @hydro-local hash_word h u32 user/apps/code/grammar.hydro 358 1 0 0 4 6
+// @hydro-local hash_word i u32 user/apps/code/grammar.hydro 359 1 1 0 4 6
+// @hydro-local hash_word ch u8 user/apps/code/grammar.hydro 361 1 2 0 1 6
+// @loc user/apps/code/grammar.hydro:357
 align 4
 hash_word:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, e0: u64), align 16
             r_s3 := a0
             r_s4 := a1
-            mem64[stack + frame.l2] = a2
+            r_s4:32 := r_s4:32
+            t0 := a2
+            t0 = zext8(t0)
+            mem64[stack + frame.l2] = t0
+        // @loc user/apps/code/grammar.hydro:358
             movi @r_s0, 2166136261
+        // @loc user/apps/code/grammar.hydro:359
             r_s1 = 0
-            .L42:
+        // @loc user/apps/code/grammar.hydro:360
+            .L47:
             if r_s1 >=u r_s4 then
-                goto .L43
+                goto .L48
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:361
+            t0 = mem8[r_s3 + r_s1]
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:362
             t0 = mem64[stack + frame.l2]
             if t0 == 0 then
             a0 := r_s2
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             r_s2 := t0
             end
+        // @loc user/apps/code/grammar.hydro:363
             t0 := r_s2
             t0:32 := t0:32
             r_s0 ~= t0
+        // @loc user/apps/code/grammar.hydro:364
             movi @t0, 16777619
             r_s0 *= t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:365
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L42
-            .L43:
+            goto .L47
+            .L48:
+        // @loc user/apps/code/grammar.hydro:367
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 32
@@ -1898,28 +2535,53 @@ hash_word:
         ret
     end
 
+// @hydro-local add_word reg *GrammarRegistry user/apps/code/grammar.hydro 370 1 1 0 8 7
+// @hydro-local add_word gram *GrammarDef user/apps/code/grammar.hydro 370 0 0 0 8 3
+// @hydro-local add_word w const*u8 user/apps/code/grammar.hydro 370 0 0 8 8 3
+// @hydro-local add_word wlen u32 user/apps/code/grammar.hydro 370 1 0 0 4 7
+// @hydro-local add_word tok u8 user/apps/code/grammar.hydro 370 0 0 16 1 3
+// @hydro-local add_word b u32 user/apps/code/grammar.hydro 372 0 0 24 4 2
+// @hydro-local add_word cur u16 user/apps/code/grammar.hydro 374 0 0 32 2 2
+// @hydro-local add_word e *WordEntry user/apps/code/grammar.hydro 376 1 3 0 8 6
+// @hydro-local add_word wp const*u8 user/apps/code/grammar.hydro 378 0 0 40 8 2
+// @hydro-local add_word eq bool user/apps/code/grammar.hydro 379 1 4 0 1 6
+// @hydro-local add_word off u32 user/apps/code/grammar.hydro 390 0 0 48 4 2
+// @hydro-local add_word i u32 user/apps/code/grammar.hydro 391 1 2 0 4 6
+// @hydro-local add_word idx u32 user/apps/code/grammar.hydro 397 0 0 56 4 2
+// @loc user/apps/code/grammar.hydro:370
 align 4
 add_word:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l4: u64, l5: u64, l6: u64, l8: u64, l10: u64, l12: u64, e0: u64, e1: u64), align 16
+            t0 = zext8(t0)
+            mem64[stack + frame.l4] = t0
             r_s1 := a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             r_s0 := a3
-            mem64[stack + frame.l4] = a4
+            r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:371
             if r_s0 == 0 then
-                goto .L45
+                goto .L50
             end
             if r_s0 <=u 63 then
-                goto .L44
+                goto .L49
             end
-            .L45:
+            .L50:
             goto .ret
-            .L44:
+            .L49:
+        // @loc user/apps/code/grammar.hydro:372
             a0 = mem64[stack + frame.l2]
             a1 := r_s0
             t0 = mem64[stack + frame.l1]
@@ -1927,7 +2589,9 @@ add_word:
             a2 := t0
             invoke hash_word
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/grammar.hydro:374
             t0 = mem64[stack + frame.l1]
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -1937,12 +2601,14 @@ add_word:
             t0 += t1
             t0 = mem16[t0]
             mem64[stack + frame.l6] = t0
-            .L46:
+        // @loc user/apps/code/grammar.hydro:375
+            .L51:
             t0 = mem64[stack + frame.l6]
             t1 = 65535
             if t0 == t1 then
-                goto .L47
+                goto .L52
             end
+        // @loc user/apps/code/grammar.hydro:376
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -1954,9 +2620,11 @@ add_word:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:377
             t0 = mem8[r_s3 + 4]
             t0:32 := t0:32
             if t0 == r_s0 then
+        // @loc user/apps/code/grammar.hydro:378
             t0 := r_s1
             movi @t1, 70688
             t0 += t1
@@ -1965,7 +2633,9 @@ add_word:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:379
             r_s4 = 0
+        // @loc user/apps/code/grammar.hydro:380
             t0 = mem64[stack + frame.l1]
             t0 = mem8[t0 + 2]
             if t0 ~= 0 then
@@ -1979,6 +2649,7 @@ add_word:
             t0 := r0
             r_s4 := t0
             else
+        // @loc user/apps/code/grammar.hydro:381
             a0 = mem64[stack + frame.l8]
             t0 := r_s0
             a1 := t0
@@ -1989,41 +2660,50 @@ add_word:
             t0 := r0
             r_s4 := t0
             end
+        // @loc user/apps/code/grammar.hydro:382
             if r_s4 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:383
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l4]
             mem8[r_s3 + 5] = t0
             end
+        // @loc user/apps/code/grammar.hydro:384
             goto .ret
             end
             end
+        // @loc user/apps/code/grammar.hydro:387
             t0 = mem16[r_s3 + 8]
             mem64[stack + frame.l6] = t0
-            goto .L46
-            .L47:
+            goto .L51
+            .L52:
+        // @loc user/apps/code/grammar.hydro:389
             t0 = mem32[r_s1 + 4]
             t1 = 4096
             if t0 >=u t1 then
-                goto .L49
+                goto .L54
             end
             t0 = mem32[r_s1 + 8]
             t0 += r_s0
             t0:32 := t0:32
             t1 = 49152
             if t0 <=u t1 then
-                goto .L48
+                goto .L53
             end
-            .L49:
+            .L54:
             goto .ret
-            .L48:
+            .L53:
+        // @loc user/apps/code/grammar.hydro:390
             t0 = mem32[r_s1 + 8]
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:391
             r_s2 = 0
-            .L50:
+        // @loc user/apps/code/grammar.hydro:392
+            .L55:
             if r_s2 >=u r_s0 then
-                goto .L51
+                goto .L56
             end
+        // @loc user/apps/code/grammar.hydro:393
             t0 := r_s1
             movi @t1, 70688
             t0 += t1
@@ -2034,18 +2714,16 @@ add_word:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e1] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:394
             r_s2 += 1
             r_s2:32 := r_s2:32
-            goto .L50
-            .L51:
+            goto .L55
+            .L56:
+        // @loc user/apps/code/grammar.hydro:396
             t0 := r_s1
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -2055,8 +2733,10 @@ add_word:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:397
             t0 = mem32[r_s1 + 4]
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:398
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2070,6 +2750,7 @@ add_word:
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:399
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2085,6 +2766,7 @@ add_word:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:400
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2099,6 +2781,7 @@ add_word:
             t0 = mem64[stack + frame.l4]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:401
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2113,6 +2796,7 @@ add_word:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:402
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2127,6 +2811,7 @@ add_word:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:403
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2148,6 +2833,7 @@ add_word:
             t0 = mem16[t0]
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:404
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2162,6 +2848,7 @@ add_word:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:405
             t0 = mem64[stack + frame.l1]
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -2174,6 +2861,7 @@ add_word:
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:406
             t0 := r_s1
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -2187,32 +2875,54 @@ add_word:
         ret
     end
 
+// @hydro-local add_word_intel_flag reg *GrammarRegistry user/apps/code/grammar.hydro 409 0 0 0 8 3
+// @hydro-local add_word_intel_flag gram *GrammarDef user/apps/code/grammar.hydro 409 0 0 8 8 3
+// @hydro-local add_word_intel_flag w const*u8 user/apps/code/grammar.hydro 409 0 0 16 8 3
+// @hydro-local add_word_intel_flag wlen u32 user/apps/code/grammar.hydro 409 1 0 0 4 7
+// @hydro-local add_word_intel_flag flag u8 user/apps/code/grammar.hydro 409 0 0 24 1 3
+// @hydro-local add_word_intel_flag b u32 user/apps/code/grammar.hydro 411 0 0 32 4 2
+// @hydro-local add_word_intel_flag cur u16 user/apps/code/grammar.hydro 412 1 2 0 2 6
+// @hydro-local add_word_intel_flag e *WordEntry user/apps/code/grammar.hydro 414 1 1 0 8 6
+// @hydro-local add_word_intel_flag wp const*u8 user/apps/code/grammar.hydro 416 1 4 0 8 6
+// @hydro-local add_word_intel_flag eq bool user/apps/code/grammar.hydro 417 1 3 0 1 6
+// @loc user/apps/code/grammar.hydro:409
 align 4
 add_word_intel_flag:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l4: u64, l5: u64, e0: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l4: u64, l5: u64, e0: u64), outargs 48, align 16
+            t0 = zext8(t0)
+            mem64[stack + frame.l4] = t0
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             r_s0 := a3
-            mem64[stack + frame.l4] = a4
+            r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:410
             if r_s0 == 0 then
-                goto .L53
+                goto .L58
             end
             if r_s0 >u 63 then
-                goto .L53
+                goto .L58
             end
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
-                goto .L52
+                goto .L57
             end
-            .L53:
+            .L58:
             goto .ret
-            .L52:
+            .L57:
+        // @loc user/apps/code/grammar.hydro:411
             a0 = mem64[stack + frame.l2]
             a1 := r_s0
             t0 = mem64[stack + frame.l1]
@@ -2220,7 +2930,9 @@ add_word_intel_flag:
             a2 := t0
             invoke hash_word
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/grammar.hydro:412
             t0 = mem64[stack + frame.l1]
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -2230,11 +2942,13 @@ add_word_intel_flag:
             t0 += t1
             t0 = mem16[t0]
             r_s2 := t0
-            .L54:
+        // @loc user/apps/code/grammar.hydro:413
+            .L59:
             t0 = 65535
             if r_s2 == t0 then
-                goto .L55
+                goto .L60
             end
+        // @loc user/apps/code/grammar.hydro:414
             t0 = mem64[stack + frame.l0]
             t1 = 21536
             t0 += t1
@@ -2246,9 +2960,11 @@ add_word_intel_flag:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:415
             t0 = mem8[r_s1 + 4]
             t0:32 := t0:32
             if t0 == r_s0 then
+        // @loc user/apps/code/grammar.hydro:416
             t0 = mem64[stack + frame.l0]
             movi @t1, 70688
             t0 += t1
@@ -2257,7 +2973,9 @@ add_word_intel_flag:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:417
             r_s3 = 0
+        // @loc user/apps/code/grammar.hydro:418
             t0 = mem64[stack + frame.l1]
             t0 = mem8[t0 + 2]
             if t0 ~= 0 then
@@ -2271,6 +2989,7 @@ add_word_intel_flag:
             t0 := r0
             r_s3 := t0
             else
+        // @loc user/apps/code/grammar.hydro:419
             a0 := r_s4
             t0 := r_s0
             a1 := t0
@@ -2281,7 +3000,9 @@ add_word_intel_flag:
             t0 := r0
             r_s3 := t0
             end
+        // @loc user/apps/code/grammar.hydro:420
             if r_s3 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:421
             t0 := r_s1
             t0 += 6
             mem64[stack + frame.e0] = t0
@@ -2290,19 +3011,30 @@ add_word_intel_flag:
             t0 |= t1
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:422
             goto .ret
             end
             end
+        // @loc user/apps/code/grammar.hydro:425
             t0 = mem16[r_s1 + 8]
             r_s2 := t0
-            goto .L54
-            .L55:
+            goto .L59
+            .L60:
+        // @loc user/apps/code/grammar.hydro:428
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l1]
             a2 = mem64[stack + frame.l2]
             a3 := r_s0
-            a4 = 0
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_word
+        // @loc user/apps/code/grammar.hydro:429
             t0 = mem64[stack + frame.l1]
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -2312,8 +3044,10 @@ add_word_intel_flag:
             t0 += t1
             t0 = mem16[t0]
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:430
             t0 = 65535
             if r_s2 ~= t0 then
+        // @loc user/apps/code/grammar.hydro:431
             t0 = mem64[stack + frame.l0]
             t1 = 21536
             t0 += t1
@@ -2337,21 +3071,35 @@ add_word_intel_flag:
         ret
     end
 
+// @hydro-local lookup_word_intel reg const*GrammarRegistry user/apps/code/grammar.hydro 435 1 4 0 8 7
+// @hydro-local lookup_word_intel lang_id u32 user/apps/code/grammar.hydro 435 0 0 0 4 3
+// @hydro-local lookup_word_intel w const*u8 user/apps/code/grammar.hydro 435 0 0 8 8 3
+// @hydro-local lookup_word_intel wlen u32 user/apps/code/grammar.hydro 435 1 0 0 4 7
+// @hydro-local lookup_word_intel gram const*GrammarDef user/apps/code/grammar.hydro 437 0 0 16 8 2
+// @hydro-local lookup_word_intel b u32 user/apps/code/grammar.hydro 438 0 0 24 4 2
+// @hydro-local lookup_word_intel cur u16 user/apps/code/grammar.hydro 439 1 2 0 2 6
+// @hydro-local lookup_word_intel e const*WordEntry user/apps/code/grammar.hydro 441 1 1 0 8 6
+// @hydro-local lookup_word_intel wp const*u8 user/apps/code/grammar.hydro 443 1 3 0 8 6
+// @loc user/apps/code/grammar.hydro:435
 align 4
 lookup_word_intel:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l4: u64, l5: u64, e0: u64), align 16
             r_s4 := a0
-            mem64[stack + frame.l1] = a1
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
             mem64[stack + frame.l2] = a2
             r_s0 := a3
+            r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:436
             t0 = mem64[stack + frame.l1]
             if t0 == 0 then
-                goto .L57
+                goto .L62
             end
             t0 = mem64[stack + frame.l1]
             mem64[stack + frame.e0] = t0
@@ -2359,19 +3107,20 @@ lookup_word_intel:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L57
+                goto .L62
             end
             if r_s0 == 0 then
-                goto .L57
+                goto .L62
             end
             if r_s0 <=u 63 then
-                goto .L56
+                goto .L61
             end
-            .L57:
+            .L62:
             t0 = 0
             r0 := t0
             goto .ret
-            .L56:
+            .L61:
+        // @loc user/apps/code/grammar.hydro:437
             t0 := r_s4
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -2381,6 +3130,7 @@ lookup_word_intel:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/grammar.hydro:438
             a0 = mem64[stack + frame.l2]
             a1 := r_s0
             t0 = mem64[stack + frame.l4]
@@ -2388,7 +3138,9 @@ lookup_word_intel:
             a2 := t0
             invoke hash_word
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/grammar.hydro:439
             t0 = mem64[stack + frame.l4]
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -2398,11 +3150,13 @@ lookup_word_intel:
             t0 += t1
             t0 = mem16[t0]
             r_s2 := t0
-            .L58:
+        // @loc user/apps/code/grammar.hydro:440
+            .L63:
             t0 = 65535
             if r_s2 == t0 then
-                goto .L59
+                goto .L64
             end
+        // @loc user/apps/code/grammar.hydro:441
             t0 := r_s4
             t1 = 21536
             t0 += t1
@@ -2414,9 +3168,11 @@ lookup_word_intel:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:442
             t0 = mem8[r_s1 + 4]
             t0:32 := t0:32
             if t0 == r_s0 then
+        // @loc user/apps/code/grammar.hydro:443
             t0 := r_s4
             movi @t1, 70688
             t0 += t1
@@ -2425,9 +3181,11 @@ lookup_word_intel:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:444
             t0 = mem64[stack + frame.l4]
             t0 = mem8[t0 + 2]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:445
             a0 := r_s3
             t0 := r_s0
             a1 := t0
@@ -2442,6 +3200,7 @@ lookup_word_intel:
             goto .ret
             end
             else
+        // @loc user/apps/code/grammar.hydro:447
             a0 := r_s3
             t0 := r_s0
             a1 := t0
@@ -2457,10 +3216,12 @@ lookup_word_intel:
             end
             end
             end
+        // @loc user/apps/code/grammar.hydro:450
             t0 = mem16[r_s1 + 8]
             r_s2 := t0
-            goto .L58
-            .L59:
+            goto .L63
+            .L64:
+        // @loc user/apps/code/grammar.hydro:452
             t0 = 0
             r0 := t0
         .ret:
@@ -2468,29 +3229,37 @@ lookup_word_intel:
         ret
     end
 
+// @hydro-local word_bucket_head reg const*GrammarRegistry user/apps/code/grammar.hydro 456 1 0 0 8 7
+// @hydro-local word_bucket_head lang_id u32 user/apps/code/grammar.hydro 456 1 1 0 4 7
+// @hydro-local word_bucket_head bucket u32 user/apps/code/grammar.hydro 456 1 2 0 4 7
+// @loc user/apps/code/grammar.hydro:456
 align 4
 word_bucket_head:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
         frame save abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
             r_s2 := a2
+            r_s2:32 := r_s2:32
+        // @loc user/apps/code/grammar.hydro:457
             t0 = mem32[r_s0]
             if r_s1 >=u t0 then
-                goto .L61
+                goto .L66
             end
             if r_s2 <u 32 then
-                goto .L60
+                goto .L65
             end
-            .L61:
+            .L66:
             t0 = 65535
             r0 := t0
             goto .ret
-            .L60:
+            .L65:
+        // @loc user/apps/code/grammar.hydro:458
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -2512,19 +3281,35 @@ word_bucket_head:
         ret
     end
 
+// @hydro-local word_entry_get reg const*GrammarRegistry user/apps/code/grammar.hydro 461 1 1 0 8 7
+// @hydro-local word_entry_get idx u16 user/apps/code/grammar.hydro 461 1 2 0 2 7
+// @hydro-local word_entry_get out_len *u8 user/apps/code/grammar.hydro 461 1 3 0 8 7
+// @hydro-local word_entry_get out_tok *u8 user/apps/code/grammar.hydro 461 1 4 0 8 7
+// @hydro-local word_entry_get out_next *u16 user/apps/code/grammar.hydro 461 0 0 0 8 3
+// @hydro-local word_entry_get e const*WordEntry user/apps/code/grammar.hydro 466 1 0 0 8 6
+// @loc user/apps/code/grammar.hydro:461
 align 4
 word_entry_get:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
         frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l4: u64, e0: u64), align 16
+            mem64[stack + frame.l4] = t0
             r_s1 := a0
             r_s2 := a1
+            r_s2 = zext16(r_s2)
             r_s3 := a2
             r_s4 := a3
-            mem64[stack + frame.l4] = a4
+        // @loc user/apps/code/grammar.hydro:462
             t0 := r_s2
             t0:32 := t0:32
             mem64[stack + frame.e0] = t0
@@ -2532,6 +3317,7 @@ word_entry_get:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
+        // @loc user/apps/code/grammar.hydro:463
             t0 = 0
             mem8[r_s3] = t0
             t0 = 0
@@ -2546,10 +3332,12 @@ word_entry_get:
             t0 = 65535
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:464
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:466
             t0 := r_s1
             t1 = 21536
             t0 += t1
@@ -2561,10 +3349,13 @@ word_entry_get:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:467
             t0 = mem8[r_s0 + 4]
             mem8[r_s3] = t0
+        // @loc user/apps/code/grammar.hydro:468
             t0 = mem8[r_s0 + 5]
             mem8[r_s4] = t0
+        // @loc user/apps/code/grammar.hydro:469
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2575,6 +3366,7 @@ word_entry_get:
             t0 = mem16[r_s0 + 8]
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:470
             t0 := r_s1
             movi @t1, 70688
             t0 += t1
@@ -2588,10 +3380,19 @@ word_entry_get:
         ret
     end
 
+// @hydro-local lookup_word reg const*GrammarRegistry user/apps/code/grammar.hydro 473 0 0 0 8 3
+// @hydro-local lookup_word gram const*GrammarDef user/apps/code/grammar.hydro 473 0 0 8 8 3
+// @hydro-local lookup_word w const*u8 user/apps/code/grammar.hydro 473 1 4 0 8 7
+// @hydro-local lookup_word wlen u32 user/apps/code/grammar.hydro 473 1 0 0 4 7
+// @hydro-local lookup_word b u32 user/apps/code/grammar.hydro 475 0 0 16 4 2
+// @hydro-local lookup_word cur u16 user/apps/code/grammar.hydro 476 1 2 0 2 6
+// @hydro-local lookup_word e const*WordEntry user/apps/code/grammar.hydro 478 1 1 0 8 6
+// @hydro-local lookup_word wp const*u8 user/apps/code/grammar.hydro 480 1 3 0 8 6
+// @loc user/apps/code/grammar.hydro:473
 align 4
 lookup_word:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
@@ -2600,17 +3401,20 @@ lookup_word:
             mem64[stack + frame.l1] = a1
             r_s4 := a2
             r_s0 := a3
+            r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:474
             if r_s0 == 0 then
-                goto .L63
+                goto .L68
             end
             if r_s0 <=u 63 then
-                goto .L62
+                goto .L67
             end
-            .L63:
+            .L68:
             t0 = 0
             r0 := t0
             goto .ret
-            .L62:
+            .L67:
+        // @loc user/apps/code/grammar.hydro:475
             a0 := r_s4
             a1 := r_s0
             t0 = mem64[stack + frame.l1]
@@ -2618,7 +3422,9 @@ lookup_word:
             a2 := t0
             invoke hash_word
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/grammar.hydro:476
             t0 = mem64[stack + frame.l1]
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -2628,11 +3434,13 @@ lookup_word:
             t0 += t1
             t0 = mem16[t0]
             r_s2 := t0
-            .L64:
+        // @loc user/apps/code/grammar.hydro:477
+            .L69:
             t0 = 65535
             if r_s2 == t0 then
-                goto .L65
+                goto .L70
             end
+        // @loc user/apps/code/grammar.hydro:478
             t0 = mem64[stack + frame.l0]
             t1 = 21536
             t0 += t1
@@ -2644,9 +3452,11 @@ lookup_word:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:479
             t0 = mem8[r_s1 + 4]
             t0:32 := t0:32
             if t0 == r_s0 then
+        // @loc user/apps/code/grammar.hydro:480
             t0 = mem64[stack + frame.l0]
             movi @t1, 70688
             t0 += t1
@@ -2655,9 +3465,11 @@ lookup_word:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:481
             t0 = mem64[stack + frame.l1]
             t0 = mem8[t0 + 2]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:482
             a0 := r_s3
             t0 := r_s0
             a1 := t0
@@ -2672,6 +3484,7 @@ lookup_word:
             goto .ret
             end
             else
+        // @loc user/apps/code/grammar.hydro:484
             a0 := r_s3
             t0 := r_s0
             a1 := t0
@@ -2687,10 +3500,12 @@ lookup_word:
             end
             end
             end
+        // @loc user/apps/code/grammar.hydro:487
             t0 = mem16[r_s1 + 8]
             r_s2 := t0
-            goto .L64
-            .L65:
+            goto .L69
+            .L70:
+        // @loc user/apps/code/grammar.hydro:489
             t0 = 0
             r0 := t0
         .ret:
@@ -2698,49 +3513,76 @@ lookup_word:
         ret
     end
 
+// @hydro-local add_ext reg *GrammarRegistry user/apps/code/grammar.hydro 492 1 1 0 8 7
+// @hydro-local add_ext gram_id u32 user/apps/code/grammar.hydro 492 0 0 0 4 3
+// @hydro-local add_ext is_exact u8 user/apps/code/grammar.hydro 492 0 0 8 1 3
+// @hydro-local add_ext s const*u8 user/apps/code/grammar.hydro 492 0 0 16 8 3
+// @hydro-local add_ext slen u32 user/apps/code/grammar.hydro 492 1 2 0 4 7
+// @hydro-local add_ext off u32 user/apps/code/grammar.hydro 495 1 4 0 4 6
+// @hydro-local add_ext i u32 user/apps/code/grammar.hydro 496 1 0 0 4 6
+// @hydro-local add_ext e *ExtEntry user/apps/code/grammar.hydro 502 1 3 0 8 6
+// @loc user/apps/code/grammar.hydro:492
 align 4
 add_ext:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, e0: u64, e1: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, e0: u64), align 16
+            t0:32 := t0:32
+            r_s2 := t0
             r_s1 := a0
-            mem64[stack + frame.l1] = a1
-            mem64[stack + frame.l2] = a2
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
+            t0 := a2
+            t0 = zext8(t0)
+            mem64[stack + frame.l2] = t0
             mem64[stack + frame.l3] = a3
-            r_s2 := a4
+        // @loc user/apps/code/grammar.hydro:493
             if r_s2 == 0 then
-                goto .L67
+                goto .L72
             end
             if r_s2 <=u 32 then
-                goto .L66
+                goto .L71
             end
-            .L67:
+            .L72:
             goto .ret
-            .L66:
+            .L71:
+        // @loc user/apps/code/grammar.hydro:494
             t0 = mem32[r_s1 + 20]
             if t0 >=u 256 then
-                goto .L69
+                goto .L74
             end
             t0 = mem32[r_s1 + 24]
             t0 += r_s2
             t0:32 := t0:32
             t1 = 4096
             if t0 <=u t1 then
-                goto .L68
+                goto .L73
             end
-            .L69:
+            .L74:
             goto .ret
-            .L68:
+            .L73:
+        // @loc user/apps/code/grammar.hydro:495
             t0 = mem32[r_s1 + 24]
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:496
             r_s0 = 0
-            .L70:
+        // @loc user/apps/code/grammar.hydro:497
+            .L75:
             if r_s0 >=u r_s2 then
-                goto .L71
+                goto .L76
             end
+        // @loc user/apps/code/grammar.hydro:498
             t0 := r_s1
             movi @t1, 187424
             t0 += t1
@@ -2751,21 +3593,20 @@ add_ext:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l3]
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l3]
+            t0 = mem8[t1 + r_s0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:499
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L70
-            .L71:
+            goto .L75
+            .L76:
+        // @loc user/apps/code/grammar.hydro:501
             t0 := r_s1
             t0 += 24
             mem64[stack + frame.e0] = t0
@@ -2775,6 +3616,7 @@ add_ext:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:502
             t0 := r_s1
             movi @t1, 185376
             t0 += t1
@@ -2784,21 +3626,28 @@ add_ext:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:503
             t0 = mem64[stack + frame.l1]
             t0 = zext8(t0)
             mem8[r_s3] = t0
+        // @loc user/apps/code/grammar.hydro:504
             t0 = mem64[stack + frame.l2]
             mem8[r_s3 + 1] = t0
+        // @loc user/apps/code/grammar.hydro:505
             t0 := r_s2
             t0 = zext8(t0)
             mem8[r_s3 + 2] = t0
+        // @loc user/apps/code/grammar.hydro:506
             t0 = 0
             mem8[r_s3 + 3] = t0
+        // @loc user/apps/code/grammar.hydro:507
             t0 := r_s4
             t0 = zext16(t0)
             mem16[r_s3 + 4] = t0
+        // @loc user/apps/code/grammar.hydro:508
             t0 = 0
             mem16[r_s3 + 6] = t0
+        // @loc user/apps/code/grammar.hydro:509
             t0 := r_s1
             t0 += 20
             mem64[stack + frame.e0] = t0
@@ -2812,20 +3661,26 @@ add_ext:
         ret
     end
 
+// @hydro-local rx_emit c *RxComp user/apps/code/grammar.hydro 516 1 0 0 8 7
+// @hydro-local rx_emit b u8 user/apps/code/grammar.hydro 516 1 1 0 1 7
+// @loc user/apps/code/grammar.hydro:516
 align 4
 rx_emit:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1 = zext8(r_s1)
+        // @loc user/apps/code/grammar.hydro:517
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:518
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 24]
@@ -2836,6 +3691,7 @@ rx_emit:
             mem8[r_s0 + 32] = t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:519
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 28]
@@ -2845,6 +3701,7 @@ rx_emit:
             t0 := r_s1
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:520
             t0 := r_s0
             t0 += 28
             mem64[stack + frame.e0] = t0
@@ -2858,20 +3715,27 @@ rx_emit:
         ret
     end
 
+// @hydro-local rx_patch_i16 c *RxComp user/apps/code/grammar.hydro 523 1 0 0 8 7
+// @hydro-local rx_patch_i16 at u32 user/apps/code/grammar.hydro 523 1 1 0 4 7
+// @hydro-local rx_patch_i16 val i32 user/apps/code/grammar.hydro 523 1 2 0 4 7
+// @loc user/apps/code/grammar.hydro:523
 align 4
 rx_patch_i16:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
         frame save abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
             r_s2 := a2
+            r_s2 = sext32(r_s2)
+        // @loc user/apps/code/grammar.hydro:524
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L73
+                goto .L78
             end
             t0 := r_s1
             t0 += 2
@@ -2881,11 +3745,12 @@ rx_patch_i16:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <=u t1 then
-                goto .L72
+                goto .L77
             end
-            .L73:
+            .L78:
             goto .ret
-            .L72:
+            .L77:
+        // @loc user/apps/code/grammar.hydro:525
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -2898,6 +3763,7 @@ rx_patch_i16:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:526
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -2918,34 +3784,36 @@ rx_patch_i16:
         ret
     end
 
+// @hydro-local rx_read_i16 bc const*u8 user/apps/code/grammar.hydro 529 1 1 0 8 7
+// @hydro-local rx_read_i16 at u32 user/apps/code/grammar.hydro 529 1 2 0 4 7
+// @hydro-local rx_read_i16 lo u32 user/apps/code/grammar.hydro 530 1 3 0 4 6
+// @hydro-local rx_read_i16 hi u32 user/apps/code/grammar.hydro 531 1 4 0 4 6
+// @hydro-local rx_read_i16 v u32 user/apps/code/grammar.hydro 532 1 0 0 4 6
+// @loc user/apps/code/grammar.hydro:529
 align 4
 rx_read_i16:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s1 := a0
             r_s2 := a1
-            t0 := r_s1
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            r_s2:32 := r_s2:32
+        // @loc user/apps/code/grammar.hydro:530
+            t0 = mem8[r_s1 + r_s2]
             t0:32 := t0:32
             r_s3 := t0
-            t0 := r_s1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:531
             t0 := r_s2
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s1 + t0]
             t0:32 := t0:32
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:532
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -2955,10 +3823,12 @@ rx_read_i16:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:533
             t0 := r_s0
             t1 = 32768
             t0 &= t1
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:534
             t0 := r_s0
             movi @t1, 4294901760
             t0 |= t1
@@ -2966,6 +3836,7 @@ rx_read_i16:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:536
             t0 := r_s0
             t0 = sext32(t0)
             r0 := t0
@@ -2974,10 +3845,15 @@ rx_read_i16:
         ret
     end
 
+// @hydro-local rx_parse_escape c *RxComp user/apps/code/grammar.hydro 539 1 1 0 8 7
+// @hydro-local rx_parse_escape out_kind *u8 user/apps/code/grammar.hydro 539 1 2 0 8 7
+// @hydro-local rx_parse_escape out_val *u8 user/apps/code/grammar.hydro 539 1 3 0 8 7
+// @hydro-local rx_parse_escape ch u8 user/apps/code/grammar.hydro 541 1 0 0 1 6
+// @loc user/apps/code/grammar.hydro:539
 align 4
 rx_parse_escape:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3
@@ -2985,6 +3861,7 @@ rx_parse_escape:
             r_s1 := a0
             r_s2 := a1
             r_s3 := a2
+        // @loc user/apps/code/grammar.hydro:540
             t0 = mem32[r_s1 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s1 + 8]
@@ -2997,6 +3874,7 @@ rx_parse_escape:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:541
             t0 = mem64[r_s1]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s1 + 12]
@@ -3004,6 +3882,7 @@ rx_parse_escape:
             t0 += t1
             t0 = mem8[t0]
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:542
             t0 := r_s1
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3012,64 +3891,73 @@ rx_parse_escape:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:543
             t0 = 100
             t0 = zext8(t0)
             if r_s0 == t0 then
-                goto .L75
+                goto .L80
             end
             t0 = 68
             t0 = zext8(t0)
             if r_s0 == t0 then
-                goto .L75
+                goto .L80
             end
             t0 = 119
             t0 = zext8(t0)
             if r_s0 == t0 then
-                goto .L75
+                goto .L80
             end
             t0 = 87
             t0 = zext8(t0)
             if r_s0 == t0 then
-                goto .L75
+                goto .L80
             end
             t0 = 115
             t0 = zext8(t0)
             if r_s0 == t0 then
-                goto .L75
+                goto .L80
             end
             t0 = 83
             t0 = zext8(t0)
             if r_s0 ~= t0 then
-                goto .L74
+                goto .L79
             end
-            .L75:
+            .L80:
+        // @loc user/apps/code/grammar.hydro:544
             t0 = 2
             mem8[r_s2] = t0
+        // @loc user/apps/code/grammar.hydro:545
             t0 := r_s0
             mem8[r_s3] = t0
+        // @loc user/apps/code/grammar.hydro:546
             t0 = 1
             r0 := t0
-            goto .L76
-            .L74:
+            goto .L81
+            .L79:
+        // @loc user/apps/code/grammar.hydro:547
             t0 = 98
             t0 = zext8(t0)
             if r_s0 == t0 then
-                goto .L78
+                goto .L83
             end
             t0 = 66
             t0 = zext8(t0)
             if r_s0 ~= t0 then
-                goto .L77
+                goto .L82
             end
-            .L78:
+            .L83:
+        // @loc user/apps/code/grammar.hydro:548
             t0 = 3
             mem8[r_s2] = t0
+        // @loc user/apps/code/grammar.hydro:549
             t0 := r_s0
             mem8[r_s3] = t0
+        // @loc user/apps/code/grammar.hydro:550
             t0 = 1
             r0 := t0
-            goto .L79
-            .L77:
+            goto .L84
+            .L82:
+        // @loc user/apps/code/grammar.hydro:551
             t0 = 110
             t0 = zext8(t0)
             if r_s0 == t0 then
@@ -3080,6 +3968,7 @@ rx_parse_escape:
             t0 = 1
             r0 := t0
             else
+        // @loc user/apps/code/grammar.hydro:552
             t0 = 114
             t0 = zext8(t0)
             if r_s0 == t0 then
@@ -3090,6 +3979,7 @@ rx_parse_escape:
             t0 = 1
             r0 := t0
             else
+        // @loc user/apps/code/grammar.hydro:553
             t0 = 116
             t0 = zext8(t0)
             if r_s0 == t0 then
@@ -3100,40 +3990,56 @@ rx_parse_escape:
             t0 = 1
             r0 := t0
             else
+        // @loc user/apps/code/grammar.hydro:555
             t0 = 1
             mem8[r_s2] = t0
+        // @loc user/apps/code/grammar.hydro:556
             t0 := r_s0
             mem8[r_s3] = t0
+        // @loc user/apps/code/grammar.hydro:557
             t0 = 1
             r0 := t0
             end
             end
             end
-            .L79:
-            .L76:
+            .L84:
+            .L81:
         .ret:
         end
         ret
     end
 
+// @hydro-local rx_compile_class c *RxComp user/apps/code/grammar.hydro 561 1 0 0 8 7
+// @hydro-local rx_compile_class neg u8 user/apps/code/grammar.hydro 563 0 0 0 1 2
+// @hydro-local rx_compile_class cnt_at u32 user/apps/code/grammar.hydro 570 1 3 0 4 6
+// @hydro-local rx_compile_class cnt u32 user/apps/code/grammar.hydro 572 1 1 0 4 6
+// @hydro-local rx_compile_class first bool user/apps/code/grammar.hydro 573 1 4 0 1 6
+// @hydro-local rx_compile_class ch u8 user/apps/code/grammar.hydro 575 1 2 0 1 6
+// @hydro-local rx_compile_class ek u8 user/apps/code/grammar.hydro 582 0 0 8 1 2
+// @hydro-local rx_compile_class ev u8 user/apps/code/grammar.hydro 583 0 0 16 1 2
+// @hydro-local rx_compile_class hi u8 user/apps/code/grammar.hydro 599 0 0 24 1 2
+// @hydro-local rx_compile_class hk u8 user/apps/code/grammar.hydro 602 0 0 32 1 2
+// @loc user/apps/code/grammar.hydro:561
 align 4
 rx_compile_class:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l6: u64, l7: u64, l8: u64, l9: u64, e0: u64), align 16
             r_s0 := a0
+        // @loc user/apps/code/grammar.hydro:563
             t0 = 0
             mem64[stack + frame.l1] = t0
+        // @loc user/apps/code/grammar.hydro:564
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L80
+                goto .L85
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -3147,10 +4053,12 @@ rx_compile_class:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L80
+                goto .L85
             end
+        // @loc user/apps/code/grammar.hydro:565
             t0 = 1
             mem64[stack + frame.l1] = t0
+        // @loc user/apps/code/grammar.hydro:566
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3159,33 +4067,41 @@ rx_compile_class:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            .L80:
+            .L85:
+        // @loc user/apps/code/grammar.hydro:568
             a0 := r_s0
             a1 = 7
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:569
             a0 := r_s0
             a1 = mem64[stack + frame.l1]
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:570
             t0 = mem32[r_s0 + 28]
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:571
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:572
             r_s1 = 0
+        // @loc user/apps/code/grammar.hydro:573
             r_s4 = 1
-            .L81:
+        // @loc user/apps/code/grammar.hydro:574
+            .L86:
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L82
+                goto .L87
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L82
+                goto .L87
             end
+        // @loc user/apps/code/grammar.hydro:575
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 12]
@@ -3193,14 +4109,16 @@ rx_compile_class:
             t0 += t1
             t0 = mem8[t0]
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:576
             t0 = 93
             t0 = zext8(t0)
             if r_s2 ~= t0 then
-                goto .L83
+                goto .L88
             end
             if r_s4 ~= 0 then
-                goto .L83
+                goto .L88
             end
+        // @loc user/apps/code/grammar.hydro:577
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3209,6 +4127,7 @@ rx_compile_class:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:578
             t0 = mem32[r_s0 + 24]
             if r_s3 <u t0 then
             t0 = mem64[r_s0 + 16]
@@ -3222,16 +4141,22 @@ rx_compile_class:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             end
+        // @loc user/apps/code/grammar.hydro:579
             goto .ret
-            .L83:
+            .L88:
+        // @loc user/apps/code/grammar.hydro:581
             r_s4 = 0
+        // @loc user/apps/code/grammar.hydro:582
             t0 = 1
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/grammar.hydro:583
             t0 := r_s2
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/grammar.hydro:584
             t0 = 92
             t0 = zext8(t0)
             if r_s2 == t0 then
+        // @loc user/apps/code/grammar.hydro:585
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3240,6 +4165,7 @@ rx_compile_class:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:586
             a0 := r_s0
             addr_stack @t0, frame.l6
             a1 := t0
@@ -3248,6 +4174,7 @@ rx_compile_class:
             invoke rx_parse_escape
             t0 := r0
             else
+        // @loc user/apps/code/grammar.hydro:588
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3257,9 +4184,12 @@ rx_compile_class:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
+        // @loc user/apps/code/grammar.hydro:590
             t0 = mem64[stack + frame.l6]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:591
             if r_s1 <u 80 then
+        // @loc user/apps/code/grammar.hydro:592
             a0 := r_s0
             a1 = 2
             invoke rx_emit
@@ -3269,10 +4199,12 @@ rx_compile_class:
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:593
             r_s1 += 1
             r_s1:32 := r_s1:32
             end
             else
+        // @loc user/apps/code/grammar.hydro:597
             t0 = mem32[r_s0 + 12]
             t0 += 1
             t0:32 := t0:32
@@ -3281,7 +4213,7 @@ rx_compile_class:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L84
+                goto .L89
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -3295,7 +4227,7 @@ rx_compile_class:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L84
+                goto .L89
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -3311,8 +4243,9 @@ rx_compile_class:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L84
+                goto .L89
             end
+        // @loc user/apps/code/grammar.hydro:598
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3321,6 +4254,7 @@ rx_compile_class:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:599
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 12]
@@ -3328,6 +4262,7 @@ rx_compile_class:
             t0 += t1
             t0 = mem8[t0]
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:600
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
             t0 = 92
@@ -3335,6 +4270,7 @@ rx_compile_class:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:601
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3343,8 +4279,10 @@ rx_compile_class:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:602
             t0 = 0
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:603
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
@@ -3353,6 +4291,7 @@ rx_compile_class:
             invoke rx_parse_escape
             t0 := r0
             else
+        // @loc user/apps/code/grammar.hydro:605
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3362,7 +4301,9 @@ rx_compile_class:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
+        // @loc user/apps/code/grammar.hydro:607
             if r_s1 <u 80 then
+        // @loc user/apps/code/grammar.hydro:608
             a0 := r_s0
             a1 = 1
             invoke rx_emit
@@ -3372,12 +4313,15 @@ rx_compile_class:
             a0 := r_s0
             a1 = mem64[stack + frame.l8]
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:609
             r_s1 += 1
             r_s1:32 := r_s1:32
             end
-            goto .L85
-            .L84:
+            goto .L90
+            .L89:
+        // @loc user/apps/code/grammar.hydro:612
             if r_s1 <u 80 then
+        // @loc user/apps/code/grammar.hydro:613
             a0 := r_s0
             a1 = 0
             invoke rx_emit
@@ -3387,13 +4331,15 @@ rx_compile_class:
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:614
             r_s1 += 1
             r_s1:32 := r_s1:32
             end
-            .L85:
+            .L90:
             end
-            goto .L81
-            .L82:
+            goto .L86
+            .L87:
+        // @loc user/apps/code/grammar.hydro:619
             t0 = 1
             mem8[r_s0 + 32] = t0
         .ret:
@@ -3401,58 +4347,82 @@ rx_compile_class:
         ret
     end
 
+// @hydro-local rx_compile_alt c *RxComp user/apps/code/grammar.hydro 623 1 0 0 8 7
+// @hydro-local rx_compile_alt depth u32 user/apps/code/grammar.hydro 623 0 0 0 4 3
+// @hydro-local rx_compile_alt branch_jmps [16]u32 user/apps/code/grammar.hydro 625 0 0 8 64 2
+// @hydro-local rx_compile_alt njmps u32 user/apps/code/grammar.hydro 626 0 0 72 4 2
+// @hydro-local rx_compile_alt has_more bool user/apps/code/grammar.hydro 630 0 0 80 1 2
+// @hydro-local rx_compile_alt scan u32 user/apps/code/grammar.hydro 631 1 1 0 4 6
+// @hydro-local rx_compile_alt pd u32 user/apps/code/grammar.hydro 632 1 3 0 4 6
+// @hydro-local rx_compile_alt in_cls bool user/apps/code/grammar.hydro 633 1 4 0 1 6
+// @hydro-local rx_compile_alt sc u8 user/apps/code/grammar.hydro 635 1 2 0 1 6
+// @hydro-local rx_compile_alt split_at u32 user/apps/code/grammar.hydro 654 0 0 88 4 2
+// @hydro-local rx_compile_alt target_off i32 user/apps/code/grammar.hydro 674 0 0 96 4 2
+// @hydro-local rx_compile_alt end_pc u32 user/apps/code/grammar.hydro 681 0 0 104 4 2
+// @hydro-local rx_compile_alt k u32 user/apps/code/grammar.hydro 682 0 0 112 4 2
+// @hydro-local rx_compile_alt jat u32 user/apps/code/grammar.hydro 684 0 0 120 4 2
+// @loc user/apps/code/grammar.hydro:623
 align 4
 rx_compile_alt:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u8[64], l3: u64, l4: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, e0: u64), align 16
             r_s0 := a0
-            mem64[stack + frame.l1] = a1
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
+        // @loc user/apps/code/grammar.hydro:624
             t0 = mem64[stack + frame.l1]
             if t0 >u 12 then
-                goto .L87
+                goto .L92
             end
             t0 = mem8[r_s0 + 32]
             if t0 == 0 then
-                goto .L86
+                goto .L91
             end
-            .L87:
+            .L92:
             t0 = 1
             mem8[r_s0 + 32] = t0
             goto .ret
-            .L86:
+            .L91:
+        // @loc user/apps/code/grammar.hydro:625
+        // @loc user/apps/code/grammar.hydro:626
             t0 = 0
             mem64[stack + frame.l3] = t0
-            .L88:
+        // @loc user/apps/code/grammar.hydro:628
+            .L93:
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L89
+                goto .L94
             end
+        // @loc user/apps/code/grammar.hydro:630
             t0 = 0
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/grammar.hydro:631
             t0 = mem32[r_s0 + 12]
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:632
             r_s3 = 0
+        // @loc user/apps/code/grammar.hydro:633
             r_s4 = 0
-            .L90:
+        // @loc user/apps/code/grammar.hydro:634
+            .L95:
             t0 = mem32[r_s0 + 8]
             if r_s1 >=u t0 then
-                goto .L91
+                goto .L96
             end
+        // @loc user/apps/code/grammar.hydro:635
             t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[t0 + r_s1]
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:636
             t0 = 92
             t0 = zext8(t0)
             if r_s2 ~= t0 then
-                goto .L92
+                goto .L97
             end
             t0 := r_s1
             t0 += 1
@@ -3462,70 +4432,89 @@ rx_compile_alt:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L92
+                goto .L97
             end
+        // @loc user/apps/code/grammar.hydro:637
             r_s1 += 2
             r_s1:32 := r_s1:32
-            goto .L90
-            goto .L93
-            .L92:
+            goto .L95
+            goto .L98
+            .L97:
+        // @loc user/apps/code/grammar.hydro:638
             if r_s4 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:639
             t0 = 93
             t0 = zext8(t0)
             if r_s2 == t0 then
             r_s4 = 0
             end
             else
+        // @loc user/apps/code/grammar.hydro:640
             t0 = 91
             t0 = zext8(t0)
             if r_s2 == t0 then
+        // @loc user/apps/code/grammar.hydro:641
             r_s4 = 1
             else
+        // @loc user/apps/code/grammar.hydro:642
             t0 = 40
             t0 = zext8(t0)
             if r_s2 == t0 then
+        // @loc user/apps/code/grammar.hydro:643
             r_s3 += 1
             r_s3:32 := r_s3:32
             else
+        // @loc user/apps/code/grammar.hydro:644
             t0 = 41
             t0 = zext8(t0)
             if r_s2 == t0 then
+        // @loc user/apps/code/grammar.hydro:645
             if r_s3 == 0 then
-            goto .L91
+            goto .L96
             end
+        // @loc user/apps/code/grammar.hydro:646
             r_s3 -= 1
             r_s3:32 := r_s3:32
             else
+        // @loc user/apps/code/grammar.hydro:647
             t0 = 124
             t0 = zext8(t0)
             if r_s2 ~= t0 then
-                goto .L94
+                goto .L99
             end
             if r_s3 ~= 0 then
-                goto .L94
+                goto .L99
             end
+        // @loc user/apps/code/grammar.hydro:648
             t0 = 1
             mem64[stack + frame.l4] = t0
-            goto .L91
-            .L94:
+        // @loc user/apps/code/grammar.hydro:649
+            goto .L96
+            .L99:
             end
             end
             end
             end
-            .L93:
+            .L98:
+        // @loc user/apps/code/grammar.hydro:651
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L90
-            .L91:
+            goto .L95
+            .L96:
+        // @loc user/apps/code/grammar.hydro:654
             t0 = 0
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:655
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:656
             a0 := r_s0
             a1 = 9
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:657
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:658
             a0 := r_s0
             a1 = 0
             invoke rx_emit
@@ -3533,18 +4522,21 @@ rx_compile_alt:
             a1 = 0
             invoke rx_emit
             end
+        // @loc user/apps/code/grammar.hydro:661
             a0 := r_s0
             a1 = mem64[stack + frame.l1]
             invoke rx_compile_seq
+        // @loc user/apps/code/grammar.hydro:663
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:664
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L95
+                goto .L100
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -3558,8 +4550,9 @@ rx_compile_alt:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L95
+                goto .L100
             end
+        // @loc user/apps/code/grammar.hydro:665
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3568,12 +4561,15 @@ rx_compile_alt:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            .L95:
+            .L100:
+        // @loc user/apps/code/grammar.hydro:667
             a0 := r_s0
             a1 = 8
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:668
             t0 = mem64[stack + frame.l3]
             if t0 <u 16 then
+        // @loc user/apps/code/grammar.hydro:669
             addr_stack @t0, frame.l2
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l3]
@@ -3584,17 +4580,20 @@ rx_compile_alt:
             t0 = mem32[r_s0 + 28]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:670
             t0 = mem64[stack + frame.l3]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l3] = t0
             end
+        // @loc user/apps/code/grammar.hydro:672
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:674
             t0 = mem32[r_s0 + 28]
             t0 = sext32(t0)
             mem64[stack + frame.e0] = t0
@@ -3607,33 +4606,37 @@ rx_compile_alt:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:675
             a0 := r_s0
             a1 = mem64[stack + frame.l9]
             a2 = mem64[stack + frame.l10]
             invoke rx_patch_i16
             else
-            goto .L89
+        // @loc user/apps/code/grammar.hydro:677
+            goto .L94
             end
-            goto .L88
-            .L89:
+            goto .L93
+            .L94:
+        // @loc user/apps/code/grammar.hydro:681
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:682
             t0 = 0
             mem64[stack + frame.l12] = t0
-            .L96:
+        // @loc user/apps/code/grammar.hydro:683
+            .L101:
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.l3]
             if t0 >=u t1 then
-                goto .L97
+                goto .L102
             end
-            addr_stack @t0, frame.l2
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:684
             t0 = mem64[stack + frame.l12]
-            t0 <<= 2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem32[t0]
+            t0:32 := t0:32
+            addr_stack @t1, frame.l2
+            t0 = mem32[t1 + t0 * 4]
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:685
             a0 := r_s0
             a1 = mem64[stack + frame.l13]
             t0 = mem64[stack + frame.l11]
@@ -3649,53 +4652,98 @@ rx_compile_alt:
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:686
             t0 = mem64[stack + frame.l12]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-            goto .L96
-            .L97:
+            goto .L101
+            .L102:
         .ret:
         end
         ret
     end
 
+// @hydro-local rx_compile_seq c *RxComp user/apps/code/grammar.hydro 690 1 0 0 8 7
+// @hydro-local rx_compile_seq depth u32 user/apps/code/grammar.hydro 690 0 0 0 4 3
+// @hydro-local rx_compile_seq ch u8 user/apps/code/grammar.hydro 693 0 0 8 1 2
+// @hydro-local rx_compile_seq atom_start u32 user/apps/code/grammar.hydro 697 1 1 0 4 6
+// @hydro-local rx_compile_seq can_quant bool user/apps/code/grammar.hydro 698 0 0 16 1 2
+// @hydro-local rx_compile_seq ek u8 user/apps/code/grammar.hydro 716 0 0 24 1 2
+// @hydro-local rx_compile_seq ev u8 user/apps/code/grammar.hydro 717 0 0 32 1 2
+// @hydro-local rx_compile_seq neg_la u8 user/apps/code/grammar.hydro 739 0 0 40 1 2
+// @hydro-local rx_compile_seq len_at u32 user/apps/code/grammar.hydro 744 0 0 48 4 2
+// @hydro-local rx_compile_seq sub_start u32 user/apps/code/grammar.hydro 746 0 0 56 4 2
+// @hydro-local rx_compile_seq ci_v u8 user/apps/code/grammar.hydro 754 0 0 64 1 2
+// @hydro-local rx_compile_seq q u8 user/apps/code/grammar.hydro 790 0 0 72 1 2
+// @hydro-local rx_compile_seq lazy bool user/apps/code/grammar.hydro 793 0 0 80 1 2
+// @hydro-local rx_compile_seq atom_len u32 user/apps/code/grammar.hydro 798 0 0 88 4 2
+// @hydro-local rx_compile_seq k u32 user/apps/code/grammar.hydro 803 0 0 96 4 2
+// @hydro-local rx_compile_seq sat u32 user/apps/code/grammar.hydro 823 0 0 104 4 2
+// @hydro-local rx_compile_seq sat u32 user/apps/code/grammar.hydro 828 0 0 112 4 2
+// @hydro-local rx_compile_seq jat u32 user/apps/code/grammar.hydro 831 0 0 120 4 2
+// @hydro-local rx_compile_seq k u32 user/apps/code/grammar.hydro 839 0 0 128 4 2
+// @hydro-local rx_compile_seq jat u32 user/apps/code/grammar.hydro 848 0 0 136 4 2
+// @hydro-local rx_compile_seq save_p u32 user/apps/code/grammar.hydro 855 0 0 144 4 2
+// @hydro-local rx_compile_seq qmin u32 user/apps/code/grammar.hydro 857 0 0 152 4 2
+// @hydro-local rx_compile_seq has_min bool user/apps/code/grammar.hydro 858 0 0 160 1 2
+// @hydro-local rx_compile_seq qmax u32 user/apps/code/grammar.hydro 864 0 0 168 4 2
+// @hydro-local rx_compile_seq unbounded bool user/apps/code/grammar.hydro 865 0 0 176 1 2
+// @hydro-local rx_compile_seq atom_len u32 user/apps/code/grammar.hydro 883 0 0 184 4 2
+// @hydro-local rx_compile_seq k u32 user/apps/code/grammar.hydro 888 0 0 192 4 2
+// @hydro-local rx_compile_seq r u32 user/apps/code/grammar.hydro 894 0 0 200 4 2
+// @hydro-local rx_compile_seq sat u32 user/apps/code/grammar.hydro 897 0 0 208 4 2
+// @hydro-local rx_compile_seq b u32 user/apps/code/grammar.hydro 900 1 2 0 4 6
+// @hydro-local rx_compile_seq r u32 user/apps/code/grammar.hydro 906 0 0 216 4 2
+// @hydro-local rx_compile_seq b u32 user/apps/code/grammar.hydro 908 1 3 0 4 6
+// @hydro-local rx_compile_seq sat u32 user/apps/code/grammar.hydro 915 0 0 224 4 2
+// @hydro-local rx_compile_seq b u32 user/apps/code/grammar.hydro 918 1 4 0 4 6
+// @hydro-local rx_compile_seq lp u32 user/apps/code/grammar.hydro 925 0 0 232 4 2
+// @hydro-local rx_compile_seq sat u32 user/apps/code/grammar.hydro 927 0 0 240 4 2
+// @hydro-local rx_compile_seq b u32 user/apps/code/grammar.hydro 930 0 0 248 4 2
+// @hydro-local rx_compile_seq jat u32 user/apps/code/grammar.hydro 933 0 0 256 4 2
+// @loc user/apps/code/grammar.hydro:690
 align 4
 rx_compile_seq:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l30: u64, l32: u64, l34: u64, l35: u64, l36: u64, l37: u64, e0: u64, e1: u64), align 16
             r_s0 := a0
-            mem64[stack + frame.l1] = a1
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
+        // @loc user/apps/code/grammar.hydro:691
             t0 = mem64[stack + frame.l1]
             if t0 >u 12 then
-                goto .L99
+                goto .L104
             end
             t0 = mem8[r_s0 + 32]
             if t0 == 0 then
-                goto .L98
+                goto .L103
             end
-            .L99:
+            .L104:
             t0 = 1
             mem8[r_s0 + 32] = t0
             goto .ret
-            .L98:
-            .L100:
+            .L103:
+        // @loc user/apps/code/grammar.hydro:692
+            .L105:
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L101
+                goto .L106
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L101
+                goto .L106
             end
+        // @loc user/apps/code/grammar.hydro:693
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 12]
@@ -3703,6 +4751,7 @@ rx_compile_seq:
             t0 += t1
             t0 = mem8[t0]
             mem64[stack + frame.l2] = t0
+        // @loc user/apps/code/grammar.hydro:694
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 41
@@ -3710,7 +4759,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L103
+                goto .L108
             end
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
@@ -3719,15 +4768,18 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L102
+                goto .L107
             end
-            .L103:
-            goto .L101
-            .L102:
+            .L108:
+            goto .L106
+            .L107:
+        // @loc user/apps/code/grammar.hydro:697
             t0 = mem32[r_s0 + 28]
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:698
             t0 = 1
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/grammar.hydro:700
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 94
@@ -3735,6 +4787,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:701
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3743,12 +4796,15 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:702
             a0 := r_s0
             a1 = 5
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:703
             t0 = 0
             mem64[stack + frame.l4] = t0
             else
+        // @loc user/apps/code/grammar.hydro:704
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 36
@@ -3756,6 +4812,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:705
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3764,12 +4821,15 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:706
             a0 := r_s0
             a1 = 6
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:707
             t0 = 0
             mem64[stack + frame.l4] = t0
             else
+        // @loc user/apps/code/grammar.hydro:708
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 46
@@ -3777,6 +4837,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:709
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3785,10 +4846,12 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:710
             a0 := r_s0
             a1 = 2
             invoke rx_emit
             else
+        // @loc user/apps/code/grammar.hydro:711
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 91
@@ -3796,6 +4859,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:712
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3804,9 +4868,11 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:713
             a0 := r_s0
             invoke rx_compile_class
             else
+        // @loc user/apps/code/grammar.hydro:714
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 92
@@ -3814,6 +4880,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:715
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3822,10 +4889,13 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:716
             t0 = 0
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/grammar.hydro:717
             t0 = 0
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/grammar.hydro:718
             a0 := r_s0
             addr_stack @t0, frame.l5
             a1 := t0
@@ -3833,8 +4903,10 @@ rx_compile_seq:
             a2 := t0
             invoke rx_parse_escape
             t0 := r0
+        // @loc user/apps/code/grammar.hydro:719
             t0 = mem64[stack + frame.l5]
             if t0 == 1 then
+        // @loc user/apps/code/grammar.hydro:720
             a0 := r_s0
             a1 = 1
             invoke rx_emit
@@ -3842,8 +4914,10 @@ rx_compile_seq:
             a1 = mem64[stack + frame.l6]
             invoke rx_emit
             else
+        // @loc user/apps/code/grammar.hydro:721
             t0 = mem64[stack + frame.l5]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:722
             a0 := r_s0
             a1 = 3
             invoke rx_emit
@@ -3851,11 +4925,14 @@ rx_compile_seq:
             a1 = mem64[stack + frame.l6]
             invoke rx_emit
             else
+        // @loc user/apps/code/grammar.hydro:723
             t0 = mem64[stack + frame.l5]
             if t0 == 3 then
+        // @loc user/apps/code/grammar.hydro:724
             a0 := r_s0
             a1 = 4
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:725
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 66
@@ -3871,12 +4948,14 @@ rx_compile_seq:
             a1 = 0
             invoke rx_emit
             end
+        // @loc user/apps/code/grammar.hydro:726
             t0 = 0
             mem64[stack + frame.l4] = t0
             end
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:728
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = 40
@@ -3884,6 +4963,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:729
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3892,13 +4972,14 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:730
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L104
+                goto .L109
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -3912,8 +4993,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L104
+                goto .L109
             end
+        // @loc user/apps/code/grammar.hydro:731
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -3922,13 +5004,14 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:732
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L105
+                goto .L110
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -3942,113 +5025,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L105
-            end
-            t0 := r_s0
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            a0 := r_s0
-            t0 = mem64[stack + frame.l1]
-            t0 += 1
-            t0:32 := t0:32
-            a1 := t0
-            invoke rx_compile_alt
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L106
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 41
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L106
-            end
-            t0 := r_s0
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            goto .L107
-            .L106:
-            t0 = 1
-            mem8[r_s0 + 32] = t0
-            .L107:
-            goto .L108
-            .L105:
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L109
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 61
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 == t1 then
                 goto .L110
             end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 33
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L109
-            end
-            .L110:
-            t0 = 0
-            mem64[stack + frame.l7] = t0
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 33
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 == t1 then
-            t0 = 1
-            mem64[stack + frame.l7] = t0
-            end
+        // @loc user/apps/code/grammar.hydro:734
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4057,31 +5036,14 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            a0 := r_s0
-            a1 = 11
-            invoke rx_emit
-            a0 := r_s0
-            a1 = mem64[stack + frame.l7]
-            invoke rx_emit
-            t0 = mem32[r_s0 + 28]
-            mem64[stack + frame.l8] = t0
-            a0 := r_s0
-            a1 = 0
-            invoke rx_emit
-            a0 := r_s0
-            a1 = 0
-            invoke rx_emit
-            t0 = mem32[r_s0 + 28]
-            mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:735
             a0 := r_s0
             t0 = mem64[stack + frame.l1]
             t0 += 1
             t0:32 := t0:32
             a1 := t0
             invoke rx_compile_alt
-            a0 := r_s0
-            a1 = 0
-            invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:736
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
@@ -4117,19 +5079,9 @@ rx_compile_seq:
             t0 = 1
             mem8[r_s0 + 32] = t0
             .L112:
-            a0 := r_s0
-            a1 = mem64[stack + frame.l8]
-            t0 = mem32[r_s0 + 28]
-            t1 = mem64[stack + frame.l9]
-            t0 -= t1
-            t0:32 := t0:32
-            t0 = sext32(t0)
-            a2 := t0
-            invoke rx_patch_i16
-            t0 = 0
-            mem64[stack + frame.l4] = t0
             goto .L113
-            .L109:
+            .L110:
+        // @loc user/apps/code/grammar.hydro:737
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
@@ -4145,7 +5097,7 @@ rx_compile_seq:
             t0 += t1
             t0 = mem8[t0]
             mem64[stack + frame.e0] = t0
-            t0 = 105
+            t0 = 61
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -4159,7 +5111,7 @@ rx_compile_seq:
             t0 += t1
             t0 = mem8[t0]
             mem64[stack + frame.e0] = t0
-            t0 = 45
+            t0 = 33
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -4167,8 +5119,159 @@ rx_compile_seq:
                 goto .L114
             end
             .L115:
+        // @loc user/apps/code/grammar.hydro:739
+            t0 = 0
+            mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/grammar.hydro:740
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 33
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 == t1 then
+            t0 = 1
+            mem64[stack + frame.l7] = t0
+            end
+        // @loc user/apps/code/grammar.hydro:741
+            t0 := r_s0
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 1
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:742
+            a0 := r_s0
+            a1 = 11
+            invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:743
+            a0 := r_s0
+            a1 = mem64[stack + frame.l7]
+            invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:744
+            t0 = mem32[r_s0 + 28]
+            mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:745
+            a0 := r_s0
+            a1 = 0
+            invoke rx_emit
+            a0 := r_s0
+            a1 = 0
+            invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:746
+            t0 = mem32[r_s0 + 28]
+            mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:747
+            a0 := r_s0
+            t0 = mem64[stack + frame.l1]
+            t0 += 1
+            t0:32 := t0:32
+            a1 := t0
+            invoke rx_compile_alt
+        // @loc user/apps/code/grammar.hydro:748
+            a0 := r_s0
+            a1 = 0
+            invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:749
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L116
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 41
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L116
+            end
+            t0 := r_s0
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 1
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            goto .L117
+            .L116:
+            t0 = 1
+            mem8[r_s0 + 32] = t0
+            .L117:
+        // @loc user/apps/code/grammar.hydro:750
+            a0 := r_s0
+            a1 = mem64[stack + frame.l8]
+            t0 = mem32[r_s0 + 28]
+            t1 = mem64[stack + frame.l9]
+            t0 -= t1
+            t0:32 := t0:32
+            t0 = sext32(t0)
+            a2 := t0
+            invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:751
+            t0 = 0
+            mem64[stack + frame.l4] = t0
+            goto .L118
+            .L114:
+        // @loc user/apps/code/grammar.hydro:752
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L119
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 105
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 == t1 then
+                goto .L120
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 45
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L119
+            end
+            .L120:
+        // @loc user/apps/code/grammar.hydro:754
             t0 = 1
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:755
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 12]
@@ -4181,8 +5284,10 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:756
             t0 = 0
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:757
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4192,14 +5297,15 @@ rx_compile_seq:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-            .L116:
+        // @loc user/apps/code/grammar.hydro:759
+            .L121:
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L117
+                goto .L122
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -4213,7 +5319,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L117
+                goto .L122
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -4227,8 +5333,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L117
+                goto .L122
             end
+        // @loc user/apps/code/grammar.hydro:760
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4237,21 +5344,23 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            goto .L116
-            .L117:
+            goto .L121
+            .L122:
+        // @loc user/apps/code/grammar.hydro:762
             a0 := r_s0
             a1 = 10
             invoke rx_emit
             a0 := r_s0
             a1 = mem64[stack + frame.l10]
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:763
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L118
+                goto .L123
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -4265,8 +5374,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L118
+                goto .L123
             end
+        // @loc user/apps/code/grammar.hydro:764
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4275,19 +5385,21 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:765
             a0 := r_s0
             t0 = mem64[stack + frame.l1]
             t0 += 1
             t0:32 := t0:32
             a1 := t0
             invoke rx_compile_alt
+        // @loc user/apps/code/grammar.hydro:766
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L119
+                goto .L124
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -4301,7 +5413,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L119
+                goto .L124
             end
             t0 := r_s0
             t0 += 12
@@ -4311,26 +5423,28 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            goto .L120
-            .L119:
+            goto .L125
+            .L124:
             t0 = 1
             mem8[r_s0 + 32] = t0
-            .L120:
+            .L125:
+        // @loc user/apps/code/grammar.hydro:767
             a0 := r_s0
             a1 = 10
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
-            goto .L121
-            .L118:
+            goto .L126
+            .L123:
+        // @loc user/apps/code/grammar.hydro:768
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L122
+                goto .L127
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -4344,8 +5458,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L122
+                goto .L127
             end
+        // @loc user/apps/code/grammar.hydro:769
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4354,105 +5469,48 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            goto .L123
-            .L122:
+            goto .L128
+            .L127:
+        // @loc user/apps/code/grammar.hydro:771
             t0 = 1
             mem8[r_s0 + 32] = t0
-            .L123:
-            .L121:
+            .L128:
+            .L126:
+        // @loc user/apps/code/grammar.hydro:773
             t0 = 0
             mem64[stack + frame.l4] = t0
-            goto .L124
-            .L114:
-            a0 := r_s0
-            t0 = mem64[stack + frame.l1]
-            t0 += 1
-            t0:32 := t0:32
-            a1 := t0
-            invoke rx_compile_alt
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L125
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 41
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L125
-            end
-            t0 := r_s0
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            goto .L126
-            .L125:
-            t0 = 1
-            mem8[r_s0 + 32] = t0
-            .L126:
-            .L124:
-            .L113:
-            .L108:
-            goto .L127
-            .L104:
-            a0 := r_s0
-            t0 = mem64[stack + frame.l1]
-            t0 += 1
-            t0:32 := t0:32
-            a1 := t0
-            invoke rx_compile_alt
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L128
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 41
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L128
-            end
-            t0 := r_s0
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
             goto .L129
-            .L128:
-            t0 = 1
-            mem8[r_s0 + 32] = t0
-            .L129:
-            .L127:
-            else
+            .L119:
+        // @loc user/apps/code/grammar.hydro:776
+            a0 := r_s0
+            t0 = mem64[stack + frame.l1]
+            t0 += 1
+            t0:32 := t0:32
+            a1 := t0
+            invoke rx_compile_alt
+        // @loc user/apps/code/grammar.hydro:777
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L130
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 41
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L130
+            end
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4461,6 +5519,71 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+            goto .L131
+            .L130:
+            t0 = 1
+            mem8[r_s0 + 32] = t0
+            .L131:
+            .L129:
+            .L118:
+            .L113:
+            goto .L132
+            .L109:
+        // @loc user/apps/code/grammar.hydro:780
+            a0 := r_s0
+            t0 = mem64[stack + frame.l1]
+            t0 += 1
+            t0:32 := t0:32
+            a1 := t0
+            invoke rx_compile_alt
+        // @loc user/apps/code/grammar.hydro:781
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L133
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 41
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L133
+            end
+            t0 := r_s0
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 1
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            goto .L134
+            .L133:
+            t0 = 1
+            mem8[r_s0 + 32] = t0
+            .L134:
+            .L132:
+            else
+        // @loc user/apps/code/grammar.hydro:784
+            t0 := r_s0
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 1
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:785
             a0 := r_s0
             a1 = 1
             invoke rx_emit
@@ -4473,13 +5596,14 @@ rx_compile_seq:
             end
             end
             end
+        // @loc user/apps/code/grammar.hydro:789
             t0 = mem64[stack + frame.l4]
             if t0 == 0 then
-                goto .L130
+                goto .L135
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L130
+                goto .L135
             end
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
@@ -4487,8 +5611,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L130
+                goto .L135
             end
+        // @loc user/apps/code/grammar.hydro:790
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 12]
@@ -4496,6 +5621,7 @@ rx_compile_seq:
             t0 += t1
             t0 = mem8[t0]
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:791
             t0 = mem64[stack + frame.l11]
             mem64[stack + frame.e0] = t0
             t0 = 42
@@ -4503,7 +5629,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L132
+                goto .L137
             end
             t0 = mem64[stack + frame.l11]
             mem64[stack + frame.e0] = t0
@@ -4512,7 +5638,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L132
+                goto .L137
             end
             t0 = mem64[stack + frame.l11]
             mem64[stack + frame.e0] = t0
@@ -4521,9 +5647,10 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L131
+                goto .L136
             end
-            .L132:
+            .L137:
+        // @loc user/apps/code/grammar.hydro:792
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4532,15 +5659,17 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:793
             t0 = 0
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:794
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L133
+                goto .L138
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -4554,10 +5683,12 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L133
+                goto .L138
             end
+        // @loc user/apps/code/grammar.hydro:795
             t0 = 1
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:796
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4566,13 +5697,16 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            .L133:
+            .L138:
+        // @loc user/apps/code/grammar.hydro:798
             t0 = mem32[r_s0 + 28]
             t0 -= r_s1
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:799
             t0 = mem64[stack + frame.l13]
             if t0 >u 0 then
+        // @loc user/apps/code/grammar.hydro:800
             t0 = mem64[stack + frame.l11]
             mem64[stack + frame.e0] = t0
             t0 = 63
@@ -4580,6 +5714,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:802
             t0 = mem32[r_s0 + 28]
             t0 += 3
             t0:32 := t0:32
@@ -4592,17 +5727,21 @@ rx_compile_seq:
             mem8[r_s0 + 32] = t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:803
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l14] = t0
-            .L134:
+        // @loc user/apps/code/grammar.hydro:804
+            .L139:
             t0 = mem64[stack + frame.l14]
             if t0 <=u r_s1 then
-                goto .L135
+                goto .L140
             end
+        // @loc user/apps/code/grammar.hydro:805
             t0 = mem64[stack + frame.l14]
             t0 -= 1
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
+        // @loc user/apps/code/grammar.hydro:806
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l14]
@@ -4619,8 +5758,9 @@ rx_compile_seq:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            goto .L134
-            .L135:
+            goto .L139
+            .L140:
+        // @loc user/apps/code/grammar.hydro:808
             t0 := r_s0
             t0 += 28
             mem64[stack + frame.e0] = t0
@@ -4629,6 +5769,7 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:809
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -4638,8 +5779,10 @@ rx_compile_seq:
             t0 = 9
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:810
             t0 = mem64[stack + frame.l12]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:812
             a0 := r_s0
             t0 := r_s1
             t0 += 1
@@ -4650,6 +5793,7 @@ rx_compile_seq:
             a2 := t0
             invoke rx_patch_i16
             else
+        // @loc user/apps/code/grammar.hydro:814
             a0 := r_s0
             t0 := r_s1
             t0 += 1
@@ -4661,6 +5805,7 @@ rx_compile_seq:
             invoke rx_patch_i16
             end
             else
+        // @loc user/apps/code/grammar.hydro:816
             t0 = mem64[stack + frame.l11]
             mem64[stack + frame.e0] = t0
             t0 = 43
@@ -4668,19 +5813,24 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:821
             t0 = mem64[stack + frame.l12]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:822
             a0 := r_s0
             a1 = 9
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:823
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/grammar.hydro:824
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:825
             a0 := r_s0
             a1 = mem64[stack + frame.l15]
             t0 := r_s1
@@ -4697,32 +5847,40 @@ rx_compile_seq:
             a2 := t0
             invoke rx_patch_i16
             else
+        // @loc user/apps/code/grammar.hydro:827
             a0 := r_s0
             a1 = 9
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:828
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l16] = t0
+        // @loc user/apps/code/grammar.hydro:829
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:830
             a0 := r_s0
             a1 = 8
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:831
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/grammar.hydro:832
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:833
             a0 := r_s0
             a1 = mem64[stack + frame.l16]
             a2 = 3
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:834
             a0 := r_s0
             a1 = mem64[stack + frame.l17]
             t0 := r_s1
@@ -4740,6 +5898,7 @@ rx_compile_seq:
             invoke rx_patch_i16
             end
             else
+        // @loc user/apps/code/grammar.hydro:838
             t0 = mem32[r_s0 + 28]
             t0 += 6
             t0:32 := t0:32
@@ -4752,17 +5911,21 @@ rx_compile_seq:
             mem8[r_s0 + 32] = t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:839
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l18] = t0
-            .L136:
+        // @loc user/apps/code/grammar.hydro:840
+            .L141:
             t0 = mem64[stack + frame.l18]
             if t0 <=u r_s1 then
-                goto .L137
+                goto .L142
             end
+        // @loc user/apps/code/grammar.hydro:841
             t0 = mem64[stack + frame.l18]
             t0 -= 1
             t0:32 := t0:32
             mem64[stack + frame.l18] = t0
+        // @loc user/apps/code/grammar.hydro:842
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l18]
@@ -4779,8 +5942,9 @@ rx_compile_seq:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            goto .L136
-            .L137:
+            goto .L141
+            .L142:
+        // @loc user/apps/code/grammar.hydro:844
             t0 := r_s0
             t0 += 28
             mem64[stack + frame.e0] = t0
@@ -4789,6 +5953,7 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:845
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -4798,6 +5963,7 @@ rx_compile_seq:
             t0 = 9
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:846
             a0 := r_s0
             t0 := r_s1
             t0 += 1
@@ -4809,17 +5975,21 @@ rx_compile_seq:
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:847
             a0 := r_s0
             a1 = 8
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:848
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:849
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:850
             a0 := r_s0
             a1 = mem64[stack + frame.l19]
             t0 := r_s1
@@ -4838,8 +6008,9 @@ rx_compile_seq:
             end
             end
             end
-            goto .L138
-            .L131:
+            goto .L143
+            .L136:
+        // @loc user/apps/code/grammar.hydro:853
             t0 = mem64[stack + frame.l11]
             mem64[stack + frame.e0] = t0
             t0 = 123
@@ -4847,8 +6018,10 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:855
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:856
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -4857,129 +6030,13 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:857
             t0 = 0
             mem64[stack + frame.l21] = t0
+        // @loc user/apps/code/grammar.hydro:858
             t0 = 0
             mem64[stack + frame.l22] = t0
-            .L139:
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L140
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
-                goto .L140
-            end
-            t0 = mem64[stack + frame.l21]
-            t1 = 10
-            t0 *= t1
-            t0:32 := t0:32
-            mem64[stack + frame.e0] = t0
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e1] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e1] = t0
-            t0 = 48
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
-            t0 -= t1
-            t0 = zext8(t0)
-            t0:32 := t0:32
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            t0 += t1
-            t0:32 := t0:32
-            mem64[stack + frame.l21] = t0
-            t0 = 1
-            mem64[stack + frame.l22] = t0
-            t0 := r_s0
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            goto .L139
-            .L140:
-            t0 = mem64[stack + frame.l21]
-            mem64[stack + frame.l23] = t0
-            t0 = 0
-            mem64[stack + frame.l24] = t0
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L141
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 44
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L141
-            end
-            t0 := r_s0
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            t0 = mem32[r_s0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 8]
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 >=u t1 then
-                goto .L142
-            end
-            t0 = mem64[r_s0]
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s0 + 12]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 125
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L142
-            end
-            t0 = 1
-            mem64[stack + frame.l24] = t0
-            goto .L143
-            .L142:
-            t0 = 0
-            mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:859
             .L144:
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
@@ -4995,12 +6052,169 @@ rx_compile_seq:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
                 goto .L145
             end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 >u t1 then
+                goto .L145
+            end
+        // @loc user/apps/code/grammar.hydro:860
+            t0 = mem64[stack + frame.l21]
+            t1 = 10
+            t0 *= t1
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e1] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e1]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            t0 -= t1
+            t0 = zext8(t0)
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 += t1
+            t0:32 := t0:32
+            mem64[stack + frame.l21] = t0
+        // @loc user/apps/code/grammar.hydro:861
+            t0 = 1
+            mem64[stack + frame.l22] = t0
+        // @loc user/apps/code/grammar.hydro:862
+            t0 := r_s0
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 1
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            goto .L144
+            .L145:
+        // @loc user/apps/code/grammar.hydro:864
+            t0 = mem64[stack + frame.l21]
+            mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:865
+            t0 = 0
+            mem64[stack + frame.l24] = t0
+        // @loc user/apps/code/grammar.hydro:866
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L146
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 44
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L146
+            end
+        // @loc user/apps/code/grammar.hydro:867
+            t0 := r_s0
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 1
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:868
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L147
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 125
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L147
+            end
+        // @loc user/apps/code/grammar.hydro:869
+            t0 = 1
+            mem64[stack + frame.l24] = t0
+            goto .L148
+            .L147:
+        // @loc user/apps/code/grammar.hydro:871
+            t0 = 0
+            mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:872
+            .L149:
+            t0 = mem32[r_s0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 8]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L150
+            end
+            t0 = mem64[r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s0 + 12]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            t0 = mem8[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L150
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 >u t1 then
+                goto .L150
+            end
+        // @loc user/apps/code/grammar.hydro:873
             t0 = mem64[stack + frame.l23]
             t1 = 10
             t0 *= t1
@@ -5025,6 +6239,7 @@ rx_compile_seq:
             t0 += t1
             t0:32 := t0:32
             mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:874
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -5033,13 +6248,14 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            goto .L144
-            .L145:
-            .L143:
-            .L141:
+            goto .L149
+            .L150:
+            .L148:
+            .L146:
+        // @loc user/apps/code/grammar.hydro:878
             t0 = mem64[stack + frame.l22]
             if t0 == 0 then
-                goto .L146
+                goto .L151
             end
             t0 = mem32[r_s0 + 12]
             mem64[stack + frame.e0] = t0
@@ -5047,7 +6263,7 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L146
+                goto .L151
             end
             t0 = mem64[r_s0]
             mem64[stack + frame.e0] = t0
@@ -5061,8 +6277,9 @@ rx_compile_seq:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L146
+                goto .L151
             end
+        // @loc user/apps/code/grammar.hydro:879
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -5071,30 +6288,37 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:880
             t0 = mem64[stack + frame.l21]
             if t0 >u 16 then
             t0 = 16
             mem64[stack + frame.l21] = t0
             end
+        // @loc user/apps/code/grammar.hydro:881
             t0 = mem64[stack + frame.l23]
             if t0 >u 16 then
             t0 = 16
             mem64[stack + frame.l23] = t0
             end
+        // @loc user/apps/code/grammar.hydro:882
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.l21]
             if t0 <u t1 then
             t0 = mem64[stack + frame.l21]
             mem64[stack + frame.l23] = t0
             end
+        // @loc user/apps/code/grammar.hydro:883
             t0 = mem32[r_s0 + 28]
             t0 -= r_s1
             t0:32 := t0:32
             mem64[stack + frame.l25] = t0
+        // @loc user/apps/code/grammar.hydro:884
             t0 = mem64[stack + frame.l25]
             if t0 >u 0 then
+        // @loc user/apps/code/grammar.hydro:885
             t0 = mem64[stack + frame.l21]
             if t0 == 0 then
+        // @loc user/apps/code/grammar.hydro:887
             t0 = mem32[r_s0 + 28]
             t0 += 3
             t0:32 := t0:32
@@ -5107,12 +6331,14 @@ rx_compile_seq:
             mem8[r_s0 + 32] = t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:888
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l26] = t0
-            .L147:
+        // @loc user/apps/code/grammar.hydro:889
+            .L152:
             t0 = mem64[stack + frame.l26]
             if t0 <=u r_s1 then
-                goto .L148
+                goto .L153
             end
             t0 = mem64[stack + frame.l26]
             t0 -= 1
@@ -5134,8 +6360,9 @@ rx_compile_seq:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            goto .L147
-            .L148:
+            goto .L152
+            .L153:
+        // @loc user/apps/code/grammar.hydro:890
             t0 := r_s0
             t0 += 28
             mem64[stack + frame.e0] = t0
@@ -5144,6 +6371,7 @@ rx_compile_seq:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:891
             t0 = mem64[r_s0 + 16]
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -5153,6 +6381,7 @@ rx_compile_seq:
             t0 = 9
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:892
             a0 := r_s0
             t0 := r_s1
             t0 += 1
@@ -5162,42 +6391,51 @@ rx_compile_seq:
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:893
             r_s1 += 3
             r_s1:32 := r_s1:32
+        // @loc user/apps/code/grammar.hydro:894
             t0 = 1
             mem64[stack + frame.l27] = t0
-            .L149:
+        // @loc user/apps/code/grammar.hydro:895
+            .L154:
             t0 = mem64[stack + frame.l27]
             t1 = mem64[stack + frame.l23]
             if t0 >=u t1 then
-                goto .L150
+                goto .L155
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L150
+                goto .L155
             end
+        // @loc user/apps/code/grammar.hydro:896
             a0 := r_s0
             a1 = 9
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:897
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l28] = t0
+        // @loc user/apps/code/grammar.hydro:898
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:899
             a0 := r_s0
             a1 = mem64[stack + frame.l28]
             t0 = mem64[stack + frame.l25]
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:900
             r_s2 = 0
-            .L151:
+        // @loc user/apps/code/grammar.hydro:901
+            .L156:
             t0 = mem64[stack + frame.l25]
             if r_s2 >=u t0 then
-                goto .L152
+                goto .L157
             end
             a0 := r_s0
             t0 = mem64[r_s0 + 16]
@@ -5212,32 +6450,37 @@ rx_compile_seq:
             invoke rx_emit
             r_s2 += 1
             r_s2:32 := r_s2:32
-            goto .L151
-            .L152:
+            goto .L156
+            .L157:
+        // @loc user/apps/code/grammar.hydro:902
             t0 = mem64[stack + frame.l27]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
-            goto .L149
-            .L150:
+            goto .L154
+            .L155:
             else
+        // @loc user/apps/code/grammar.hydro:906
             t0 = 1
             mem64[stack + frame.l30] = t0
-            .L153:
+        // @loc user/apps/code/grammar.hydro:907
+            .L158:
             t0 = mem64[stack + frame.l30]
             t1 = mem64[stack + frame.l21]
             if t0 >=u t1 then
-                goto .L154
+                goto .L159
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L154
+                goto .L159
             end
+        // @loc user/apps/code/grammar.hydro:908
             r_s3 = 0
-            .L155:
+        // @loc user/apps/code/grammar.hydro:909
+            .L160:
             t0 = mem64[stack + frame.l25]
             if r_s3 >=u t0 then
-                goto .L156
+                goto .L161
             end
             a0 := r_s0
             t0 = mem64[r_s0 + 16]
@@ -5252,46 +6495,54 @@ rx_compile_seq:
             invoke rx_emit
             r_s3 += 1
             r_s3:32 := r_s3:32
-            goto .L155
-            .L156:
+            goto .L160
+            .L161:
+        // @loc user/apps/code/grammar.hydro:910
             t0 = mem64[stack + frame.l30]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l30] = t0
-            goto .L153
-            .L154:
-            .L157:
+            goto .L158
+            .L159:
+        // @loc user/apps/code/grammar.hydro:913
+            .L162:
             t0 = mem64[stack + frame.l30]
             t1 = mem64[stack + frame.l23]
             if t0 >=u t1 then
-                goto .L158
+                goto .L163
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L158
+                goto .L163
             end
+        // @loc user/apps/code/grammar.hydro:914
             a0 := r_s0
             a1 = 9
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:915
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l32] = t0
+        // @loc user/apps/code/grammar.hydro:916
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:917
             a0 := r_s0
             a1 = mem64[stack + frame.l32]
             t0 = mem64[stack + frame.l25]
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:918
             r_s4 = 0
-            .L159:
+        // @loc user/apps/code/grammar.hydro:919
+            .L164:
             t0 = mem64[stack + frame.l25]
             if r_s4 >=u t0 then
-                goto .L160
+                goto .L165
             end
             a0 := r_s0
             t0 = mem64[r_s0 + 16]
@@ -5306,36 +6557,43 @@ rx_compile_seq:
             invoke rx_emit
             r_s4 += 1
             r_s4:32 := r_s4:32
-            goto .L159
-            .L160:
+            goto .L164
+            .L165:
+        // @loc user/apps/code/grammar.hydro:920
             t0 = mem64[stack + frame.l30]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l30] = t0
-            goto .L157
-            .L158:
+            goto .L162
+            .L163:
             end
+        // @loc user/apps/code/grammar.hydro:923
             t0 = mem64[stack + frame.l24]
             if t0 == 0 then
-                goto .L161
+                goto .L166
             end
             t0 = mem8[r_s0 + 32]
             if t0 ~= 0 then
-                goto .L161
+                goto .L166
             end
+        // @loc user/apps/code/grammar.hydro:925
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l34] = t0
+        // @loc user/apps/code/grammar.hydro:926
             a0 := r_s0
             a1 = 9
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:927
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l35] = t0
+        // @loc user/apps/code/grammar.hydro:928
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:929
             a0 := r_s0
             a1 = mem64[stack + frame.l35]
             t0 = mem64[stack + frame.l25]
@@ -5344,13 +6602,15 @@ rx_compile_seq:
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
+        // @loc user/apps/code/grammar.hydro:930
             t0 = 0
             mem64[stack + frame.l36] = t0
-            .L162:
+        // @loc user/apps/code/grammar.hydro:931
+            .L167:
             t0 = mem64[stack + frame.l36]
             t1 = mem64[stack + frame.l25]
             if t0 >=u t1 then
-                goto .L163
+                goto .L168
             end
             a0 := r_s0
             t0 = mem64[r_s0 + 16]
@@ -5368,19 +6628,23 @@ rx_compile_seq:
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l36] = t0
-            goto .L162
-            .L163:
+            goto .L167
+            .L168:
+        // @loc user/apps/code/grammar.hydro:932
             a0 := r_s0
             a1 = 8
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:933
             t0 = mem32[r_s0 + 28]
             mem64[stack + frame.l37] = t0
+        // @loc user/apps/code/grammar.hydro:934
             a0 := r_s0
             a1 = 0
             invoke rx_emit
             a0 := r_s0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:935
             a0 := r_s0
             a1 = mem64[stack + frame.l37]
             t0 = mem64[stack + frame.l34]
@@ -5396,109 +6660,132 @@ rx_compile_seq:
             t0 = sext32(t0)
             a2 := t0
             invoke rx_patch_i16
-            .L161:
+            .L166:
             end
-            goto .L164
-            .L146:
+            goto .L169
+            .L151:
+        // @loc user/apps/code/grammar.hydro:939
             t0 = mem64[stack + frame.l20]
             mem32[r_s0 + 12] = t0
-            .L164:
+            .L169:
             end
-            .L138:
-            .L130:
-            goto .L100
-            .L101:
+            .L143:
+            .L135:
+            goto .L105
+            .L106:
         .ret:
         end
         ret
     end
 
+// @hydro-local compile_regex src const*u8 user/apps/code/grammar.hydro 946 1 2 0 8 7
+// @hydro-local compile_regex len u32 user/apps/code/grammar.hydro 946 1 0 0 4 7
+// @hydro-local compile_regex out_bc *u8 user/apps/code/grammar.hydro 946 1 3 0 8 7
+// @hydro-local compile_regex cap u32 user/apps/code/grammar.hydro 946 1 1 0 4 7
+// @hydro-local compile_regex c RxComp user/apps/code/grammar.hydro 948 0 0 0 40 2
+// @loc user/apps/code/grammar.hydro:946
 align 4
 compile_regex:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(l4: u8[40], e0: u64), align 16
             r_s2 := a0
             r_s0 := a1
+            r_s0:32 := r_s0:32
             r_s3 := a2
             r_s1 := a3
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/grammar.hydro:947
             if r_s0 == 0 then
-                goto .L166
+                goto .L171
             end
             if r_s1 >=u 8 then
-                goto .L165
+                goto .L170
             end
-            .L166:
+            .L171:
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
-            .L165:
+            .L170:
+        // @loc user/apps/code/grammar.hydro:948
+        // @loc user/apps/code/grammar.hydro:949
             addr_stack @t0, frame.l4
             mem64[stack + frame.e0] = t0
             t0 := r_s2
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:950
             addr_stack @t0, frame.l4
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 := r_s0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:951
             addr_stack @t0, frame.l4
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:952
             addr_stack @t0, frame.l4
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:953
             addr_stack @t0, frame.l4
             t0 += 24
             mem64[stack + frame.e0] = t0
             t0 := r_s1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:954
             addr_stack @t0, frame.l4
             t0 += 28
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:955
             addr_stack @t0, frame.l4
             t0 += 32
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:956
             addr_stack @t0, frame.l4
             t0 += 33
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:957
             addr_stack @t0, frame.l4
             t0 += 34
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:958
             addr_stack @t0, frame.l4
             a0 := t0
             a1 = 0
             invoke rx_compile_alt
+        // @loc user/apps/code/grammar.hydro:959
             addr_stack @t0, frame.l4
             a0 := t0
             a1 = 0
             invoke rx_emit
+        // @loc user/apps/code/grammar.hydro:960
             addr_stack @t0, frame.l4
             t0 = mem8[t0 + 32]
             if t0 ~= 0 then
@@ -5508,6 +6795,7 @@ compile_regex:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:961
             addr_stack @t0, frame.l4
             t0 = mem32[t0 + 28]
             t0 = sext32(t0)
@@ -5517,29 +6805,84 @@ compile_regex:
         ret
     end
 
+// @hydro-local match_builtin kind u8 user/apps/code/grammar.hydro 964 1 0 0 1 7
+// @hydro-local match_builtin ch u8 user/apps/code/grammar.hydro 964 1 1 0 1 7
+// @loc user/apps/code/grammar.hydro:964
 align 4
 match_builtin:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
+            r_s0 = zext8(r_s0)
             r_s1 := a1
+            r_s1 = zext8(r_s1)
+        // @loc user/apps/code/grammar.hydro:965
             t0 = 100
             t0 = zext8(t0)
             if r_s0 == t0 then
-            a0 := r_s1
-            invoke is_digit
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 == 0 then
+                goto .L172
+            end
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L172:
+            r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:966
             t0 = 68
             t0 = zext8(t0)
             if r_s0 == t0 then
-            a0 := r_s1
-            invoke is_digit
-            t0 := r0
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 == 0 then
+                goto .L173
+            end
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L173:
             if t0 == 0 then
                 t0 = 1
             else
@@ -5548,6 +6891,7 @@ match_builtin:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:967
             t0 = 119
             t0 = zext8(t0)
             if r_s0 == t0 then
@@ -5555,6 +6899,7 @@ match_builtin:
             invoke is_word_ch
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:968
             t0 = 87
             t0 = zext8(t0)
             if r_s0 == t0 then
@@ -5569,19 +6914,105 @@ match_builtin:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:969
             t0 = 115
             t0 = zext8(t0)
             if r_s0 == t0 then
-            a0 := r_s1
-            invoke is_space_ch
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            t0 = 32
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 ~= 0 then
+                goto .L176
+            end
+            t0 := r_s1
+            t1 = 9
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L176:
+            if t0 ~= 0 then
+                goto .L175
+            end
+            t0 := r_s1
+            t1 = 10
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L175:
+            if t0 ~= 0 then
+                goto .L174
+            end
+            t0 := r_s1
+            t1 = 13
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L174:
+            r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:970
             t0 = 83
             t0 = zext8(t0)
             if r_s0 == t0 then
-            a0 := r_s1
-            invoke is_space_ch
-            t0 := r0
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            t0 = 32
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            if t0 ~= 0 then
+                goto .L179
+            end
+            t0 := r_s1
+            t1 = 9
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L179:
+            if t0 ~= 0 then
+                goto .L178
+            end
+            t0 := r_s1
+            t1 = 10
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L178:
+            if t0 ~= 0 then
+                goto .L177
+            end
+            t0 := r_s1
+            t1 = 13
+            if t0 == t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            .L177:
             if t0 == 0 then
                 t0 = 1
             else
@@ -5590,6 +7021,7 @@ match_builtin:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:971
             t0 = 0
             r0 := t0
         .ret:
@@ -5597,39 +7029,108 @@ match_builtin:
         ret
     end
 
+// @hydro-local regex_exec_at bc const*u8 user/apps/code/grammar.hydro 976 1 3 0 8 7
+// @hydro-local regex_exec_at bc_len u32 user/apps/code/grammar.hydro 976 0 0 0 4 3
+// @hydro-local regex_exec_at line const*u8 user/apps/code/grammar.hydro 976 0 0 8 8 3
+// @hydro-local regex_exec_at line_len u32 user/apps/code/grammar.hydro 976 0 0 16 4 3
+// @hydro-local regex_exec_at start_pos u32 user/apps/code/grammar.hydro 976 0 0 24 4 3
+// @hydro-local regex_exec_at default_ci u8 user/apps/code/grammar.hydro 976 0 0 32 1 3
+// @hydro-local regex_exec_at bt [128]BtFrame user/apps/code/grammar.hydro 977 0 0 40 1536 2
+// @hydro-local regex_exec_at sp u32 user/apps/code/grammar.hydro 978 1 0 0 4 6
+// @hydro-local regex_exec_at pc u32 user/apps/code/grammar.hydro 979 1 1 0 4 6
+// @hydro-local regex_exec_at pos u32 user/apps/code/grammar.hydro 980 1 2 0 4 6
+// @hydro-local regex_exec_at ci u8 user/apps/code/grammar.hydro 981 0 0 1576 1 2
+// @hydro-local regex_exec_at steps u32 user/apps/code/grammar.hydro 982 0 0 1584 4 2
+// @hydro-local regex_exec_at op u8 user/apps/code/grammar.hydro 992 0 0 1592 1 2
+// @hydro-local regex_exec_at want u8 user/apps/code/grammar.hydro 997 0 0 1600 1 2
+// @hydro-local regex_exec_at ok bool user/apps/code/grammar.hydro 998 0 0 1608 1 2
+// @hydro-local regex_exec_at got u8 user/apps/code/grammar.hydro 1000 0 0 1616 1 2
+// @hydro-local regex_exec_at neg u8 user/apps/code/grammar.hydro 1026 0 0 1624 1 2
+// @hydro-local regex_exec_at prev_w bool user/apps/code/grammar.hydro 1027 0 0 1632 1 2
+// @hydro-local regex_exec_at cur_w bool user/apps/code/grammar.hydro 1028 0 0 1640 1 2
+// @hydro-local regex_exec_at is_b bool user/apps/code/grammar.hydro 1029 0 0 1648 1 2
+// @hydro-local regex_exec_at ok bool user/apps/code/grammar.hydro 1030 0 0 1656 1 2
+// @hydro-local regex_exec_at neg u8 user/apps/code/grammar.hydro 1054 0 0 1664 1 2
+// @hydro-local regex_exec_at cnt u32 user/apps/code/grammar.hydro 1055 0 0 1672 4 2
+// @hydro-local regex_exec_at next_pc u32 user/apps/code/grammar.hydro 1056 0 0 1680 4 2
+// @hydro-local regex_exec_at hit bool user/apps/code/grammar.hydro 1058 1 4 0 1 6
+// @hydro-local regex_exec_at ch u8 user/apps/code/grammar.hydro 1060 0 0 1688 1 2
+// @hydro-local regex_exec_at lch u8 user/apps/code/grammar.hydro 1061 0 0 1696 1 2
+// @hydro-local regex_exec_at k u32 user/apps/code/grammar.hydro 1062 0 0 1704 4 2
+// @hydro-local regex_exec_at base u32 user/apps/code/grammar.hydro 1064 0 0 1712 4 2
+// @hydro-local regex_exec_at ck u8 user/apps/code/grammar.hydro 1065 0 0 1720 1 2
+// @hydro-local regex_exec_at lo u8 user/apps/code/grammar.hydro 1066 0 0 1728 1 2
+// @hydro-local regex_exec_at hi u8 user/apps/code/grammar.hydro 1067 0 0 1736 1 2
+// @hydro-local regex_exec_at off i32 user/apps/code/grammar.hydro 1091 0 0 1744 4 2
+// @hydro-local regex_exec_at np i32 user/apps/code/grammar.hydro 1092 0 0 1752 4 2
+// @hydro-local regex_exec_at off i32 user/apps/code/grammar.hydro 1097 0 0 1760 4 2
+// @hydro-local regex_exec_at alt_pc i32 user/apps/code/grammar.hydro 1098 0 0 1768 4 2
+// @hydro-local regex_exec_at neg_la u8 user/apps/code/grammar.hydro 1114 0 0 1776 1 2
+// @hydro-local regex_exec_at sub_len u32 user/apps/code/grammar.hydro 1115 0 0 1784 4 2
+// @hydro-local regex_exec_at sub_start u32 user/apps/code/grammar.hydro 1116 0 0 1792 4 2
+// @hydro-local regex_exec_at m i32 user/apps/code/grammar.hydro 1118 0 0 1800 4 2
+// @hydro-local regex_exec_at ok bool user/apps/code/grammar.hydro 1119 0 0 1808 1 2
+// @loc user/apps/code/grammar.hydro:976
 align 4
 regex_exec_at:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l4: u64, l5: u64, l6: u8[1536], l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, e0: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l4: u64, l5: u64, l6: u8[1536], l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, e0: u64), outargs 48, align 16
+            t0:32 := t0:32
+            mem64[stack + frame.l4] = t0
+            t0 := t1
+            t0 = zext8(t0)
+            mem64[stack + frame.l5] = t0
             r_s3 := a0
-            mem64[stack + frame.l1] = a1
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
             mem64[stack + frame.l2] = a2
-            mem64[stack + frame.l3] = a3
-            mem64[stack + frame.l4] = a4
-            mem64[stack + frame.l5] = a5
+            t0 := a3
+            t0:32 := t0:32
+            mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/grammar.hydro:977
+        // @loc user/apps/code/grammar.hydro:978
             r_s0 = 0
+        // @loc user/apps/code/grammar.hydro:979
             r_s1 = 0
+        // @loc user/apps/code/grammar.hydro:980
             r_s2 = mem64[stack + frame.l4]
+        // @loc user/apps/code/grammar.hydro:981
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:982
             t0 = 0
             mem64[stack + frame.l11] = t0
-            .L167:
+        // @loc user/apps/code/grammar.hydro:984
+            .L180:
             t0 = mem64[stack + frame.l11]
             t1 = 4096
             if t0 >=u t1 then
-                goto .L168
+                goto .L181
             end
+        // @loc user/apps/code/grammar.hydro:985
             t0 = mem64[stack + frame.l11]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:986
             t0 = mem64[stack + frame.l1]
             if r_s1 >=u t0 then
+        // @loc user/apps/code/grammar.hydro:987
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -5637,8 +7138,10 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:988
             r_s0 -= 1
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:989
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -5666,24 +7169,25 @@ regex_exec_at:
             t0 += t1
             t0 = mem8[t0 + 8]
             mem64[stack + frame.l10] = t0
-            goto .L167
+        // @loc user/apps/code/grammar.hydro:990
+            goto .L180
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:992
+            t0 = mem8[r_s3 + r_s1]
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:993
             t0 = mem64[stack + frame.l12]
             if t0 == 0 then
+        // @loc user/apps/code/grammar.hydro:994
             t0 := r_s2
             t0 = sext32(t0)
             r0 := t0
             goto .ret
             else
+        // @loc user/apps/code/grammar.hydro:995
             t0 = mem64[stack + frame.l12]
             if t0 == 1 then
+        // @loc user/apps/code/grammar.hydro:996
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
@@ -5695,35 +7199,35 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:997
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:998
             t0 = 0
             mem64[stack + frame.l14] = t0
+        // @loc user/apps/code/grammar.hydro:999
             t0 = mem64[stack + frame.l3]
             if r_s2 <u t0 then
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:1000
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/grammar.hydro:1001
             t0 = mem64[stack + frame.l10]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l15]
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l13]
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
@@ -5743,13 +7247,16 @@ regex_exec_at:
             mem64[stack + frame.l14] = t0
             end
             end
+        // @loc user/apps/code/grammar.hydro:1003
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1004
             r_s2 += 1
             r_s2:32 := r_s2:32
             r_s1 += 2
             r_s1:32 := r_s1:32
             else
+        // @loc user/apps/code/grammar.hydro:1006
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -5757,6 +7264,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1007
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -5788,36 +7296,32 @@ regex_exec_at:
             mem64[stack + frame.l10] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1009
             t0 = mem64[stack + frame.l12]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:1010
             t0 = mem64[stack + frame.l3]
             if r_s2 >=u t0 then
-                goto .L169
+                goto .L182
             end
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             if t0 == 10 then
-                goto .L169
+                goto .L182
             end
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             if t0 == 13 then
-                goto .L169
+                goto .L182
             end
+        // @loc user/apps/code/grammar.hydro:1011
             r_s2 += 1
             r_s2:32 := r_s2:32
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L170
-            .L169:
+            goto .L183
+            .L182:
+        // @loc user/apps/code/grammar.hydro:1013
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -5825,6 +7329,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1014
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -5854,10 +7359,12 @@ regex_exec_at:
             t0 += t1
             t0 = mem8[t0 + 8]
             mem64[stack + frame.l10] = t0
-            .L170:
+            .L183:
             else
+        // @loc user/apps/code/grammar.hydro:1016
             t0 = mem64[stack + frame.l12]
             if t0 == 3 then
+        // @loc user/apps/code/grammar.hydro:1017
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
@@ -5869,37 +7376,33 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1018
             t0 = mem64[stack + frame.l3]
             if r_s2 >=u t0 then
-                goto .L171
+                goto .L184
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             a0 := t0
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             a1 := t0
             invoke match_builtin
             t0 := r0
             if t0 == 0 then
-                goto .L171
+                goto .L184
             end
+        // @loc user/apps/code/grammar.hydro:1019
             r_s2 += 1
             r_s2:32 := r_s2:32
             r_s1 += 2
             r_s1:32 := r_s1:32
-            goto .L172
-            .L171:
+            goto .L185
+            .L184:
+        // @loc user/apps/code/grammar.hydro:1021
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -5907,6 +7410,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1022
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -5936,10 +7440,12 @@ regex_exec_at:
             t0 += t1
             t0 = mem8[t0 + 8]
             mem64[stack + frame.l10] = t0
-            .L172:
+            .L185:
             else
+        // @loc user/apps/code/grammar.hydro:1024
             t0 = mem64[stack + frame.l12]
             if t0 == 4 then
+        // @loc user/apps/code/grammar.hydro:1025
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
@@ -5951,15 +7457,14 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1026
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l16] = t0
+        // @loc user/apps/code/grammar.hydro:1027
             t0 := r_s2
             t1 = 0
             if t0 >u t1 then
@@ -5968,21 +7473,20 @@ regex_exec_at:
                 t0 = 0
             end
             if t0 == 0 then
-                goto .L173
+                goto .L186
             end
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
             t0 := r_s2
             t0 -= 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + t0]
             a0 := t0
             invoke is_word_ch
             t0 := r0
-            .L173:
+            .L186:
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/grammar.hydro:1028
             t0 := r_s2
             t1 = mem64[stack + frame.l3]
             if t0 <u t1 then
@@ -5991,19 +7495,16 @@ regex_exec_at:
                 t0 = 0
             end
             if t0 == 0 then
-                goto .L174
+                goto .L187
             end
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             a0 := t0
             invoke is_word_ch
             t0 := r0
-            .L174:
+            .L187:
             mem64[stack + frame.l18] = t0
+        // @loc user/apps/code/grammar.hydro:1029
             t0 = mem64[stack + frame.l17]
             t1 = mem64[stack + frame.l18]
             if t0 ~= t1 then
@@ -6012,8 +7513,10 @@ regex_exec_at:
                 t0 = 0
             end
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:1030
             t0 = mem64[stack + frame.l19]
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:1031
             t0 = mem64[stack + frame.l16]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l19]
@@ -6024,11 +7527,14 @@ regex_exec_at:
             end
             mem64[stack + frame.l20] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1032
             t0 = mem64[stack + frame.l20]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1033
             r_s1 += 2
             r_s1:32 := r_s1:32
             else
+        // @loc user/apps/code/grammar.hydro:1035
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -6036,6 +7542,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1036
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -6067,12 +7574,16 @@ regex_exec_at:
             mem64[stack + frame.l10] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1038
             t0 = mem64[stack + frame.l12]
             if t0 == 5 then
+        // @loc user/apps/code/grammar.hydro:1039
             if r_s2 == 0 then
+        // @loc user/apps/code/grammar.hydro:1040
             r_s1 += 1
             r_s1:32 := r_s1:32
             else
+        // @loc user/apps/code/grammar.hydro:1042
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -6080,6 +7591,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1043
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -6111,13 +7623,17 @@ regex_exec_at:
             mem64[stack + frame.l10] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1045
             t0 = mem64[stack + frame.l12]
             if t0 == 6 then
+        // @loc user/apps/code/grammar.hydro:1046
             t0 = mem64[stack + frame.l3]
             if r_s2 == t0 then
+        // @loc user/apps/code/grammar.hydro:1047
             r_s1 += 1
             r_s1:32 := r_s1:32
             else
+        // @loc user/apps/code/grammar.hydro:1049
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -6125,6 +7641,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1050
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -6156,8 +7673,10 @@ regex_exec_at:
             mem64[stack + frame.l10] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1052
             t0 = mem64[stack + frame.l12]
             if t0 == 7 then
+        // @loc user/apps/code/grammar.hydro:1053
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6169,25 +7688,22 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1054
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l21] = t0
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1055
             t0 := r_s1
             t0 += 2
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
+        // @loc user/apps/code/grammar.hydro:1056
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6201,6 +7717,7 @@ regex_exec_at:
             t0 += t1
             t0:32 := t0:32
             mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:1057
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.l1]
             if t0 >u t1 then
@@ -6210,28 +7727,32 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1058
             r_s4 = 0
+        // @loc user/apps/code/grammar.hydro:1059
             t0 = mem64[stack + frame.l3]
             if r_s2 <u t0 then
-            t0 = mem64[stack + frame.l2]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:1060
+            t1 = mem64[stack + frame.l2]
+            t0 = mem8[t1 + r_s2]
             mem64[stack + frame.l25] = t0
+        // @loc user/apps/code/grammar.hydro:1061
             a0 = mem64[stack + frame.l25]
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l26] = t0
+        // @loc user/apps/code/grammar.hydro:1062
             t0 = 0
             mem64[stack + frame.l27] = t0
-            .L175:
+        // @loc user/apps/code/grammar.hydro:1063
+            .L188:
             t0 = mem64[stack + frame.l27]
             t1 = mem64[stack + frame.l22]
             if t0 >=u t1 then
-                goto .L176
+                goto .L189
             end
+        // @loc user/apps/code/grammar.hydro:1064
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6245,117 +7766,126 @@ regex_exec_at:
             t0 += t1
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1065
             t0 = mem64[stack + frame.l28]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l29] = t0
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1066
             t0 = mem64[stack + frame.l28]
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l30] = t0
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1067
             t0 = mem64[stack + frame.l28]
             t0 += 2
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l31] = t0
+        // @loc user/apps/code/grammar.hydro:1068
             t0 = mem64[stack + frame.l29]
             if t0 == 0 then
+        // @loc user/apps/code/grammar.hydro:1069
             t0 = mem64[stack + frame.l10]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1070
             t0 = mem64[stack + frame.l26]
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l30]
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
             r_s4 = 1
-            goto .L176
+            goto .L189
             end
             else
+        // @loc user/apps/code/grammar.hydro:1071
             t0 = mem64[stack + frame.l25]
             t1 = mem64[stack + frame.l30]
             if t0 == t1 then
             r_s4 = 1
-            goto .L176
+            goto .L189
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1072
             t0 = mem64[stack + frame.l29]
             if t0 == 1 then
+        // @loc user/apps/code/grammar.hydro:1073
             t0 = mem64[stack + frame.l10]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1074
             t0 = mem64[stack + frame.l26]
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l30]
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
-                goto .L177
+                goto .L190
             end
             t0 = mem64[stack + frame.l26]
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l31]
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >u t1 then
-                goto .L177
+                goto .L190
             end
             r_s4 = 1
-            goto .L176
-            .L177:
+            goto .L189
+            .L190:
             else
+        // @loc user/apps/code/grammar.hydro:1075
             t0 = mem64[stack + frame.l25]
             t1 = mem64[stack + frame.l30]
             if t0 <u t1 then
-                goto .L178
+                goto .L191
             end
             t0 = mem64[stack + frame.l25]
             t1 = mem64[stack + frame.l31]
             if t0 >u t1 then
-                goto .L178
+                goto .L191
             end
             r_s4 = 1
-            goto .L176
-            .L178:
+            goto .L189
+            .L191:
             end
             else
+        // @loc user/apps/code/grammar.hydro:1076
             t0 = mem64[stack + frame.l29]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:1077
             a0 = mem64[stack + frame.l30]
             a1 = mem64[stack + frame.l25]
             invoke match_builtin
             t0 := r0
             if t0 ~= 0 then
             r_s4 = 1
-            goto .L176
+            goto .L189
             end
             end
             end
             end
+        // @loc user/apps/code/grammar.hydro:1079
             t0 = mem64[stack + frame.l27]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
-            goto .L175
-            .L176:
+            goto .L188
+            .L189:
+        // @loc user/apps/code/grammar.hydro:1081
             t0 = mem64[stack + frame.l21]
             if t0 ~= 0 then
             t0 := r_s4
@@ -6367,11 +7897,14 @@ regex_exec_at:
             r_s4 := t0
             end
             end
+        // @loc user/apps/code/grammar.hydro:1083
             if r_s4 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1084
             r_s2 += 1
             r_s2:32 := r_s2:32
             r_s1 = mem64[stack + frame.l23]
             else
+        // @loc user/apps/code/grammar.hydro:1086
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -6379,6 +7912,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1087
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -6410,8 +7944,10 @@ regex_exec_at:
             mem64[stack + frame.l10] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1089
             t0 = mem64[stack + frame.l12]
             if t0 == 8 then
+        // @loc user/apps/code/grammar.hydro:1090
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6423,6 +7959,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1091
             a0 := r_s3
             t0 := r_s1
             t0 += 1
@@ -6430,7 +7967,9 @@ regex_exec_at:
             a1 := t0
             invoke rx_read_i16
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l32] = t0
+        // @loc user/apps/code/grammar.hydro:1092
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6439,29 +7978,33 @@ regex_exec_at:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l33] = t0
+        // @loc user/apps/code/grammar.hydro:1093
             t0 = mem64[stack + frame.l33]
             if t0 <s 0 then
-                goto .L180
+                goto .L193
             end
             t0 = mem64[stack + frame.l33]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l1]
             if t0 <u t1 then
-                goto .L179
+                goto .L192
             end
-            .L180:
+            .L193:
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
-            .L179:
+            .L192:
+        // @loc user/apps/code/grammar.hydro:1094
             t0 = mem64[stack + frame.l33]
             t0:32 := t0:32
             r_s1 := t0
             else
+        // @loc user/apps/code/grammar.hydro:1095
             t0 = mem64[stack + frame.l12]
             if t0 == 9 then
+        // @loc user/apps/code/grammar.hydro:1096
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6473,6 +8016,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1097
             a0 := r_s3
             t0 := r_s1
             t0 += 1
@@ -6480,7 +8024,9 @@ regex_exec_at:
             a1 := t0
             invoke rx_read_i16
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l34] = t0
+        // @loc user/apps/code/grammar.hydro:1098
             t0 := r_s1
             t0 += 3
             t0:32 := t0:32
@@ -6489,19 +8035,21 @@ regex_exec_at:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l35] = t0
+        // @loc user/apps/code/grammar.hydro:1099
             t0 = mem64[stack + frame.l35]
             if t0 <s 0 then
-                goto .L181
+                goto .L194
             end
             t0 = mem64[stack + frame.l35]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l1]
             if t0 >=u t1 then
-                goto .L181
+                goto .L194
             end
             if r_s0 >=u 128 then
-                goto .L181
+                goto .L194
             end
+        // @loc user/apps/code/grammar.hydro:1100
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -6514,6 +8062,7 @@ regex_exec_at:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1101
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -6526,6 +8075,7 @@ regex_exec_at:
             t0 := r_s2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1102
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -6538,6 +8088,7 @@ regex_exec_at:
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1103
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -6550,6 +8101,7 @@ regex_exec_at:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1104
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -6562,14 +8114,18 @@ regex_exec_at:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1105
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L181:
+            .L194:
+        // @loc user/apps/code/grammar.hydro:1107
             r_s1 += 3
             r_s1:32 := r_s1:32
             else
+        // @loc user/apps/code/grammar.hydro:1108
             t0 = mem64[stack + frame.l12]
             if t0 == 10 then
+        // @loc user/apps/code/grammar.hydro:1109
             t0 := r_s1
             t0 += 2
             t0:32 := t0:32
@@ -6581,20 +8137,21 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1110
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:1111
             r_s1 += 2
             r_s1:32 := r_s1:32
             else
+        // @loc user/apps/code/grammar.hydro:1112
             t0 = mem64[stack + frame.l12]
             if t0 == 11 then
+        // @loc user/apps/code/grammar.hydro:1113
             t0 := r_s1
             t0 += 4
             t0:32 := t0:32
@@ -6606,15 +8163,14 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1114
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l36] = t0
+        // @loc user/apps/code/grammar.hydro:1115
             a0 := r_s3
             t0 := r_s1
             t0 += 2
@@ -6622,12 +8178,15 @@ regex_exec_at:
             a1 := t0
             invoke rx_read_i16
             t0 := r0
+            t0 = sext32(t0)
             t0:32 := t0:32
             mem64[stack + frame.l37] = t0
+        // @loc user/apps/code/grammar.hydro:1116
             t0 := r_s1
             t0 += 4
             t0:32 := t0:32
             mem64[stack + frame.l38] = t0
+        // @loc user/apps/code/grammar.hydro:1117
             t0 = mem64[stack + frame.l38]
             t1 = mem64[stack + frame.l37]
             t0 += t1
@@ -6640,6 +8199,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1118
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l38]
@@ -6649,11 +8209,27 @@ regex_exec_at:
             a1 = mem64[stack + frame.l37]
             a2 = mem64[stack + frame.l2]
             a3 = mem64[stack + frame.l3]
-            a4 := r_s2
-            a5 = mem64[stack + frame.l10]
+            t0 := r_s2
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = mem64[stack + frame.l10]
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke regex_exec_at
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l39] = t0
+        // @loc user/apps/code/grammar.hydro:1119
             t0 = mem64[stack + frame.l39]
             t1 = 0
             if t0 >=s t1 then
@@ -6662,6 +8238,7 @@ regex_exec_at:
                 t0 = 0
             end
             mem64[stack + frame.l40] = t0
+        // @loc user/apps/code/grammar.hydro:1120
             t0 = mem64[stack + frame.l36]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l40]
@@ -6672,14 +8249,17 @@ regex_exec_at:
             end
             mem64[stack + frame.l40] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1121
             t0 = mem64[stack + frame.l40]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1122
             t0 = mem64[stack + frame.l38]
             t1 = mem64[stack + frame.l37]
             t0 += t1
             t0:32 := t0:32
             r_s1 := t0
             else
+        // @loc user/apps/code/grammar.hydro:1124
             if r_s0 == 0 then
             t0 = 1
             t0 = -t0
@@ -6687,6 +8267,7 @@ regex_exec_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1125
             r_s0 -= 1
             r_s0:32 := r_s0:32
             addr_stack @t0, frame.l6
@@ -6718,6 +8299,7 @@ regex_exec_at:
             mem64[stack + frame.l10] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1128
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
@@ -6735,8 +8317,9 @@ regex_exec_at:
             end
             end
             end
-            goto .L167
-            .L168:
+            goto .L180
+            .L181:
+        // @loc user/apps/code/grammar.hydro:1131
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
@@ -6746,35 +8329,49 @@ regex_exec_at:
         ret
     end
 
+// @hydro-local init_grammar_def g *GrammarDef user/apps/code/grammar.hydro 1138 1 0 0 8 7
+// @hydro-local init_grammar_def i u32 user/apps/code/grammar.hydro 1157 1 1 0 4 6
+// @loc user/apps/code/grammar.hydro:1138
 align 4
 init_grammar_def:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
+        // @loc user/apps/code/grammar.hydro:1139
             t0 = 0
             mem8[r_s0] = t0
+        // @loc user/apps/code/grammar.hydro:1140
             t0 = 0
             mem8[r_s0 + 1] = t0
+        // @loc user/apps/code/grammar.hydro:1141
             t0 = 1
             mem8[r_s0 + 2] = t0
+        // @loc user/apps/code/grammar.hydro:1142
             t0 = 6
             mem8[r_s0 + 3] = t0
+        // @loc user/apps/code/grammar.hydro:1143
             t0 = 0
             mem8[r_s0 + 4] = t0
+        // @loc user/apps/code/grammar.hydro:1144
             t0 = 127
             mem8[r_s0 + 5] = t0
+        // @loc user/apps/code/grammar.hydro:1145
             t0 = 0
             mem8[r_s0 + 6] = t0
+        // @loc user/apps/code/grammar.hydro:1146
             t0 = 0
             mem8[r_s0 + 7] = t0
+        // @loc user/apps/code/grammar.hydro:1147
             t0 = 0
             mem8[r_s0 + 8] = t0
+        // @loc user/apps/code/grammar.hydro:1148
             t0 = 1
             mem8[r_s0 + 9] = t0
+        // @loc user/apps/code/grammar.hydro:1149
             t0 := r_s0
             t0 += 72
             mem64[stack + frame.e0] = t0
@@ -6786,6 +8383,7 @@ init_grammar_def:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1150
             t0 := r_s0
             t0 += 72
             mem64[stack + frame.e0] = t0
@@ -6796,14 +8394,19 @@ init_grammar_def:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1151
             t0 = 0
             mem8[r_s0 + 10] = t0
+        // @loc user/apps/code/grammar.hydro:1152
             t0 = 0
             mem8[r_s0 + 11] = t0
+        // @loc user/apps/code/grammar.hydro:1153
             t0 = 0
             mem16[r_s0 + 12] = t0
+        // @loc user/apps/code/grammar.hydro:1154
             t0 = 0
             mem16[r_s0 + 14] = t0
+        // @loc user/apps/code/grammar.hydro:1155
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -6814,6 +8417,7 @@ init_grammar_def:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1156
             t0 := r_s0
             t0 += 40
             mem64[stack + frame.e0] = t0
@@ -6824,11 +8428,14 @@ init_grammar_def:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1157
             r_s1 = 0
-            .L182:
+        // @loc user/apps/code/grammar.hydro:1158
+            .L195:
             if r_s1 >=u 32 then
-                goto .L183
+                goto .L196
             end
+        // @loc user/apps/code/grammar.hydro:1159
             t0 := r_s0
             t0 += 272
             mem64[stack + frame.e0] = t0
@@ -6840,40 +8447,53 @@ init_grammar_def:
             t0 = 65535
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1160
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L182
-            .L183:
+            goto .L195
+            .L196:
         .ret:
         end
         ret
     end
 
+// @hydro-local init_registry reg *GrammarRegistry user/apps/code/grammar.hydro 1164 1 0 0 8 7
+// @hydro-local init_registry g0 *GrammarDef user/apps/code/grammar.hydro 1175 1 1 0 8 6
+// @loc user/apps/code/grammar.hydro:1164
 align 4
 init_registry:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64, e1: u64), align 16
             r_s0 := a0
+        // @loc user/apps/code/grammar.hydro:1165
             t0 = 1
             mem32[r_s0] = t0
+        // @loc user/apps/code/grammar.hydro:1166
             t0 = 0
             mem32[r_s0 + 4] = t0
+        // @loc user/apps/code/grammar.hydro:1167
             t0 = 0
             mem32[r_s0 + 8] = t0
+        // @loc user/apps/code/grammar.hydro:1168
             t0 = 0
             mem32[r_s0 + 12] = t0
+        // @loc user/apps/code/grammar.hydro:1169
             t0 = 0
             mem32[r_s0 + 16] = t0
+        // @loc user/apps/code/grammar.hydro:1170
             t0 = 0
             mem32[r_s0 + 20] = t0
+        // @loc user/apps/code/grammar.hydro:1171
             t0 = 0
             mem32[r_s0 + 24] = t0
+        // @loc user/apps/code/grammar.hydro:1172
             t0 = 0
             mem32[r_s0 + 28] = t0
+        // @loc user/apps/code/grammar.hydro:1175
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -6883,8 +8503,10 @@ init_registry:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:1176
             a0 := r_s1
             invoke init_grammar_def
+        // @loc user/apps/code/grammar.hydro:1177
             t0 := r_s1
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -6898,7 +8520,9 @@ init_registry:
             a3 = 5
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s1] = t0
+        // @loc user/apps/code/grammar.hydro:1178
             t0 := r_s1
             t0 += 40
             mem64[stack + frame.e0] = t0
@@ -6912,9 +8536,12 @@ init_registry:
             a3 = 10
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s1 + 1] = t0
+        // @loc user/apps/code/grammar.hydro:1179
             t0 = 0
             mem8[r_s1 + 3] = t0
+        // @loc user/apps/code/grammar.hydro:1180
             t0 = 0
             mem8[r_s1 + 5] = t0
         .ret:
@@ -6922,10 +8549,15 @@ init_registry:
         ret
     end
 
+// @hydro-local find_by_id reg const*GrammarRegistry user/apps/code/grammar.hydro 1183 1 1 0 8 7
+// @hydro-local find_by_id id const*u8 user/apps/code/grammar.hydro 1183 1 2 0 8 7
+// @hydro-local find_by_id len u32 user/apps/code/grammar.hydro 1183 1 3 0 4 7
+// @hydro-local find_by_id i u32 user/apps/code/grammar.hydro 1184 1 0 0 4 6
+// @loc user/apps/code/grammar.hydro:1183
 align 4
 find_by_id:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3
@@ -6933,12 +8565,16 @@ find_by_id:
             r_s1 := a0
             r_s2 := a1
             r_s3 := a2
+            r_s3:32 := r_s3:32
+        // @loc user/apps/code/grammar.hydro:1184
             r_s0 = 0
-            .L184:
+        // @loc user/apps/code/grammar.hydro:1185
+            .L197:
             t0 = mem32[r_s1]
             if r_s0 >=u t0 then
-                goto .L185
+                goto .L198
             end
+        // @loc user/apps/code/grammar.hydro:1186
             t0 := r_s1
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -6969,15 +8605,18 @@ find_by_id:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1187
             t0 := r_s0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1189
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L184
-            .L185:
+            goto .L197
+            .L198:
+        // @loc user/apps/code/grammar.hydro:1191
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
@@ -6987,22 +8626,28 @@ find_by_id:
         ret
     end
 
+// @hydro-local is_vex_lang reg const*GrammarRegistry user/apps/code/grammar.hydro 1194 1 0 0 8 7
+// @hydro-local is_vex_lang lang_id u32 user/apps/code/grammar.hydro 1194 1 1 0 4 7
+// @loc user/apps/code/grammar.hydro:1194
 align 4
 is_vex_lang:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/grammar.hydro:1195
             t0 = mem32[r_s0]
             if r_s1 >=u t0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1196
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -7036,22 +8681,28 @@ is_vex_lang:
         ret
     end
 
+// @hydro-local is_asm_lang reg const*GrammarRegistry user/apps/code/grammar.hydro 1199 1 0 0 8 7
+// @hydro-local is_asm_lang lang_id u32 user/apps/code/grammar.hydro 1199 1 1 0 4 7
+// @loc user/apps/code/grammar.hydro:1199
 align 4
 is_asm_lang:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/grammar.hydro:1200
             t0 = mem32[r_s0]
             if r_s1 >=u t0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1201
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -7085,22 +8736,28 @@ is_asm_lang:
         ret
     end
 
+// @hydro-local is_hydro_lang reg const*GrammarRegistry user/apps/code/grammar.hydro 1204 1 0 0 8 7
+// @hydro-local is_hydro_lang lang_id u32 user/apps/code/grammar.hydro 1204 1 1 0 4 7
+// @loc user/apps/code/grammar.hydro:1204
 align 4
 is_hydro_lang:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/grammar.hydro:1205
             t0 = mem32[r_s0]
             if r_s1 >=u t0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1206
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -7134,22 +8791,28 @@ is_hydro_lang:
         ret
     end
 
+// @hydro-local is_uiml_lang reg const*GrammarRegistry user/apps/code/grammar.hydro 1209 1 0 0 8 7
+// @hydro-local is_uiml_lang lang_id u32 user/apps/code/grammar.hydro 1209 1 1 0 4 7
+// @loc user/apps/code/grammar.hydro:1209
 align 4
 is_uiml_lang:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
+            r_s1:32 := r_s1:32
+        // @loc user/apps/code/grammar.hydro:1210
             t0 = mem32[r_s0]
             if r_s1 >=u t0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1211
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -7183,31 +8846,49 @@ is_uiml_lang:
         ret
     end
 
+// @hydro-local detect_for_filename reg const*GrammarRegistry user/apps/code/grammar.hydro 1214 1 2 0 8 7
+// @hydro-local detect_for_filename name const*u8 user/apps/code/grammar.hydro 1214 0 0 0 8 3
+// @hydro-local detect_for_filename nlen u32 user/apps/code/grammar.hydro 1214 0 0 8 4 3
+// @hydro-local detect_for_filename exact_g u32 user/apps/code/grammar.hydro 1217 0 0 16 4 2
+// @hydro-local detect_for_filename i u32 user/apps/code/grammar.hydro 1218 1 0 0 4 6
+// @hydro-local detect_for_filename e const*ExtEntry user/apps/code/grammar.hydro 1220 1 3 0 8 6
+// @hydro-local detect_for_filename best_g u32 user/apps/code/grammar.hydro 1230 0 0 24 4 2
+// @hydro-local detect_for_filename best_len u32 user/apps/code/grammar.hydro 1231 0 0 32 4 2
+// @hydro-local detect_for_filename e const*ExtEntry user/apps/code/grammar.hydro 1234 1 4 0 8 6
+// @hydro-local detect_for_filename elen u32 user/apps/code/grammar.hydro 1235 1 1 0 4 6
+// @loc user/apps/code/grammar.hydro:1214
 align 4
 detect_for_filename:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l6: u64, l7: u64, e0: u64), align 16
             r_s2 := a0
             mem64[stack + frame.l1] = a1
-            mem64[stack + frame.l2] = a2
+            t0 := a2
+            t0:32 := t0:32
+            mem64[stack + frame.l2] = t0
+        // @loc user/apps/code/grammar.hydro:1215
             t0 = mem64[stack + frame.l2]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1217
             t0 = 0
             mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/grammar.hydro:1218
             r_s0 = 0
-            .L186:
+        // @loc user/apps/code/grammar.hydro:1219
+            .L199:
             t0 = mem32[r_s2 + 20]
             if r_s0 >=u t0 then
-                goto .L187
+                goto .L200
             end
+        // @loc user/apps/code/grammar.hydro:1220
             t0 := r_s2
             movi @t1, 185376
             t0 += t1
@@ -7217,16 +8898,18 @@ detect_for_filename:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:1221
             t0 = mem8[r_s3 + 1]
             if t0 == 0 then
-                goto .L188
+                goto .L201
             end
             t0 = mem8[r_s3 + 2]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l2]
             if t0 ~= t1 then
-                goto .L188
+                goto .L201
             end
+        // @loc user/apps/code/grammar.hydro:1222
             t0 := r_s2
             movi @t1, 187424
             t0 += t1
@@ -7244,31 +8927,39 @@ detect_for_filename:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1223
             t0 = mem8[r_s3]
             t0:32 := t0:32
             mem64[stack + frame.l3] = t0
             end
-            .L188:
+            .L201:
+        // @loc user/apps/code/grammar.hydro:1226
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L186
-            .L187:
+            goto .L199
+            .L200:
+        // @loc user/apps/code/grammar.hydro:1228
             t0 = mem64[stack + frame.l3]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l3]
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1230
             t0 = 0
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/grammar.hydro:1231
             t0 = 0
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/grammar.hydro:1232
             r_s0 = 0
-            .L189:
+        // @loc user/apps/code/grammar.hydro:1233
+            .L202:
             t0 = mem32[r_s2 + 20]
             if r_s0 >=u t0 then
-                goto .L190
+                goto .L203
             end
+        // @loc user/apps/code/grammar.hydro:1234
             t0 := r_s2
             movi @t1, 185376
             t0 += t1
@@ -7278,21 +8969,24 @@ detect_for_filename:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:1235
             t0 = mem8[r_s4 + 2]
             t0:32 := t0:32
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:1236
             t0 = mem8[r_s4 + 1]
             if t0 ~= 0 then
-                goto .L191
+                goto .L204
             end
             t0 = mem64[stack + frame.l7]
             if r_s1 <u t0 then
-                goto .L191
+                goto .L204
             end
             t0 = mem64[stack + frame.l2]
             if t0 <=u r_s1 then
-                goto .L191
+                goto .L204
             end
+        // @loc user/apps/code/grammar.hydro:1237
             t0 := r_s2
             movi @t1, 187424
             t0 += t1
@@ -7317,17 +9011,21 @@ detect_for_filename:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1238
             t0 := r_s1
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/grammar.hydro:1239
             t0 = mem8[r_s4]
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
             end
-            .L191:
+            .L204:
+        // @loc user/apps/code/grammar.hydro:1242
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L189
-            .L190:
+            goto .L202
+            .L203:
+        // @loc user/apps/code/grammar.hydro:1244
             t0 = mem64[stack + frame.l6]
             r0 := t0
         .ret:
@@ -7335,10 +9033,19 @@ detect_for_filename:
         ret
     end
 
+// @hydro-local add_pattern_rule reg *GrammarRegistry user/apps/code/grammar.hydro 1248 1 0 0 8 7
+// @hydro-local add_pattern_rule g *GrammarDef user/apps/code/grammar.hydro 1248 0 0 0 8 3
+// @hydro-local add_pattern_rule ri const*RuleInput user/apps/code/grammar.hydro 1248 1 1 0 8 7
+// @hydro-local add_pattern_rule bc1_off u32 user/apps/code/grammar.hydro 1251 0 0 8 4 2
+// @hydro-local add_pattern_rule bc1_len i32 user/apps/code/grammar.hydro 1252 0 0 16 4 2
+// @hydro-local add_pattern_rule bc2_off u32 user/apps/code/grammar.hydro 1256 1 3 0 4 6
+// @hydro-local add_pattern_rule bc2_len i32 user/apps/code/grammar.hydro 1257 1 4 0 4 6
+// @hydro-local add_pattern_rule r *PatternRule user/apps/code/grammar.hydro 1266 1 2 0 8 6
+// @loc user/apps/code/grammar.hydro:1248
 align 4
 add_pattern_rule:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
@@ -7346,12 +9053,14 @@ add_pattern_rule:
             r_s0 := a0
             mem64[stack + frame.l1] = a1
             r_s1 := a2
+        // @loc user/apps/code/grammar.hydro:1249
             t0 = mem32[r_s0 + 12]
             if t0 >=u 1024 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1250
             t0 = mem32[r_s0 + 16]
             t0 += 32
             t0:32 := t0:32
@@ -7361,8 +9070,10 @@ add_pattern_rule:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1251
             t0 = mem32[r_s0 + 16]
             mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/grammar.hydro:1252
             t0 = mem64[r_s1 + 16]
             a0 := t0
             t0 = mem32[r_s1 + 4]
@@ -7382,13 +9093,16 @@ add_pattern_rule:
             a3 := t0
             invoke compile_regex
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/grammar.hydro:1253
             t0 = mem64[stack + frame.l4]
             if t0 <=s 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1254
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -7402,28 +9116,34 @@ add_pattern_rule:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1256
             r_s3 = 0
+        // @loc user/apps/code/grammar.hydro:1257
             r_s4 = 0
+        // @loc user/apps/code/grammar.hydro:1258
             t0 = mem8[r_s1]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:1259
             t0 = mem32[r_s1 + 8]
             if t0 == 0 then
-                goto .L193
+                goto .L206
             end
             t0 = mem32[r_s0 + 16]
             t0 += 32
             t0:32 := t0:32
             t1 = 49152
             if t0 <u t1 then
-                goto .L192
+                goto .L205
             end
-            .L193:
+            .L206:
             t0 = 0
             r0 := t0
             goto .ret
-            .L192:
+            .L205:
+        // @loc user/apps/code/grammar.hydro:1260
             t0 = mem32[r_s0 + 16]
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:1261
             t0 = mem64[r_s1 + 24]
             a0 := t0
             t0 = mem32[r_s1 + 8]
@@ -7442,12 +9162,15 @@ add_pattern_rule:
             a3 := t0
             invoke compile_regex
             t0 := r0
+            t0 = sext32(t0)
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:1262
             if r_s4 <=s 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1263
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -7462,6 +9185,7 @@ add_pattern_rule:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1266
             t0 := r_s0
             movi @t1, 119840
             t0 += t1
@@ -7472,24 +9196,33 @@ add_pattern_rule:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:1267
             t0 = mem8[r_s1]
             mem8[r_s2] = t0
+        // @loc user/apps/code/grammar.hydro:1268
             t0 = mem8[r_s1 + 1]
             mem8[r_s2 + 1] = t0
+        // @loc user/apps/code/grammar.hydro:1269
             t0 = mem8[r_s1 + 2]
             mem8[r_s2 + 2] = t0
+        // @loc user/apps/code/grammar.hydro:1270
             t0 = mem8[r_s1 + 3]
             mem8[r_s2 + 3] = t0
+        // @loc user/apps/code/grammar.hydro:1271
             t0 = mem64[stack + frame.l3]
             mem32[r_s2 + 4] = t0
+        // @loc user/apps/code/grammar.hydro:1272
             t0 = mem64[stack + frame.l4]
             t0 = zext16(t0)
             mem16[r_s2 + 8] = t0
+        // @loc user/apps/code/grammar.hydro:1273
             t0 := r_s4
             t0 = zext16(t0)
             mem16[r_s2 + 10] = t0
+        // @loc user/apps/code/grammar.hydro:1274
             t0 := r_s3
             mem32[r_s2 + 12] = t0
+        // @loc user/apps/code/grammar.hydro:1275
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -7498,6 +9231,7 @@ add_pattern_rule:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1276
             t0 = mem64[stack + frame.l1]
             t0 += 14
             mem64[stack + frame.e0] = t0
@@ -7506,6 +9240,7 @@ add_pattern_rule:
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1277
             t0 = 1
             r0 := t0
         .ret:
@@ -7513,40 +9248,103 @@ add_pattern_rule:
         ret
     end
 
+// @hydro-local load_ruby_toml reg *GrammarRegistry user/apps/code/grammar.hydro 1293 0 0 0 8 3
+// @hydro-local load_ruby_toml src const*u8 user/apps/code/grammar.hydro 1293 0 0 8 8 3
+// @hydro-local load_ruby_toml len u64 user/apps/code/grammar.hydro 1293 0 0 16 8 3
+// @hydro-local load_ruby_toml gid u32 user/apps/code/grammar.hydro 1295 0 0 24 4 2
+// @hydro-local load_ruby_toml g *GrammarDef user/apps/code/grammar.hydro 1296 1 0 0 8 6
+// @hydro-local load_ruby_toml p toml.TomlParser user/apps/code/grammar.hydro 1301 0 0 32 32 2
+// @hydro-local load_ruby_toml ev toml.TomlEvent user/apps/code/grammar.hydro 1302 0 0 64 56 2
+// @hydro-local load_ruby_toml sec u32 user/apps/code/grammar.hydro 1305 1 4 0 4 6
+// @hydro-local load_ruby_toml arr_key u32 user/apps/code/grammar.hydro 1306 0 0 120 4 2
+// @hydro-local load_ruby_toml arr_tok u8 user/apps/code/grammar.hydro 1307 0 0 128 1 2
+// @hydro-local load_ruby_toml arr_intel_flag u8 user/apps/code/grammar.hydro 1308 0 0 136 1 2
+// @hydro-local load_ruby_toml in_arr bool user/apps/code/grammar.hydro 1309 0 0 144 1 2
+// @hydro-local load_ruby_toml blk_open_i u32 user/apps/code/grammar.hydro 1310 0 0 152 4 2
+// @hydro-local load_ruby_toml blk_close_i u32 user/apps/code/grammar.hydro 1311 0 0 160 4 2
+// @hydro-local load_ruby_toml cur_str_open [8]u8 user/apps/code/grammar.hydro 1314 0 0 168 8 2
+// @hydro-local load_ruby_toml cur_str_olen u8 user/apps/code/grammar.hydro 1314 0 0 176 1 2
+// @hydro-local load_ruby_toml cur_str_close [8]u8 user/apps/code/grammar.hydro 1315 0 0 184 8 2
+// @hydro-local load_ruby_toml cur_str_clen u8 user/apps/code/grammar.hydro 1315 0 0 192 1 2
+// @hydro-local load_ruby_toml cur_str_esc u8 user/apps/code/grammar.hydro 1316 0 0 200 1 2
+// @hydro-local load_ruby_toml cur_str_ml u8 user/apps/code/grammar.hydro 1316 0 0 208 1 2
+// @hydro-local load_ruby_toml has_str_rec bool user/apps/code/grammar.hydro 1317 0 0 216 1 2
+// @hydro-local load_ruby_toml cur_r_pat1 [256]u8 user/apps/code/grammar.hydro 1319 0 0 224 256 2
+// @hydro-local load_ruby_toml cur_r_len1 u32 user/apps/code/grammar.hydro 1319 0 0 480 4 2
+// @hydro-local load_ruby_toml cur_r_pat2 [256]u8 user/apps/code/grammar.hydro 1320 0 0 488 256 2
+// @hydro-local load_ruby_toml cur_r_len2 u32 user/apps/code/grammar.hydro 1320 0 0 744 4 2
+// @hydro-local load_ruby_toml cur_r_kind u8 user/apps/code/grammar.hydro 1321 0 0 752 1 2
+// @hydro-local load_ruby_toml cur_r_tok u8 user/apps/code/grammar.hydro 1321 0 0 760 1 2
+// @hydro-local load_ruby_toml cur_r_ml u8 user/apps/code/grammar.hydro 1322 0 0 768 1 2
+// @hydro-local load_ruby_toml cur_r_esc u8 user/apps/code/grammar.hydro 1322 0 0 776 1 2
+// @hydro-local load_ruby_toml has_rule_rec bool user/apps/code/grammar.hydro 1323 0 0 784 1 2
+// @hydro-local load_ruby_toml unesc [256]u8 user/apps/code/grammar.hydro 1325 0 0 792 256 2
+// @hydro-local load_ruby_toml ver_ok bool user/apps/code/grammar.hydro 1326 0 0 1048 1 2
+// @hydro-local load_ruby_toml kind i64 user/apps/code/grammar.hydro 1329 0 0 1056 8 2
+// @hydro-local load_ruby_toml sr *StringRule user/apps/code/grammar.hydro 1336 0 0 1064 8 2
+// @hydro-local load_ruby_toml k u32 user/apps/code/grammar.hydro 1339 1 2 0 4 6
+// @hydro-local load_ruby_toml r_in RuleInput user/apps/code/grammar.hydro 1345 0 0 1072 32 2
+// @hydro-local load_ruby_toml kp const*u8 user/apps/code/grammar.hydro 1355 0 0 1104 8 2
+// @hydro-local load_ruby_toml kl u64 user/apps/code/grammar.hydro 1356 0 0 1112 8 2
+// @hydro-local load_ruby_toml kp const*u8 user/apps/code/grammar.hydro 1375 0 0 1120 8 2
+// @hydro-local load_ruby_toml kl u64 user/apps/code/grammar.hydro 1376 0 0 1128 8 2
+// @hydro-local load_ruby_toml kp const*u8 user/apps/code/grammar.hydro 1405 0 0 1136 8 2
+// @hydro-local load_ruby_toml kl u64 user/apps/code/grammar.hydro 1406 0 0 1144 8 2
+// @hydro-local load_ruby_toml bv bool user/apps/code/grammar.hydro 1407 0 0 1152 1 2
+// @hydro-local load_ruby_toml bit u8 user/apps/code/grammar.hydro 1415 0 0 1160 1 2
+// @hydro-local load_ruby_toml kp const*u8 user/apps/code/grammar.hydro 1428 0 0 1168 8 2
+// @hydro-local load_ruby_toml kl u64 user/apps/code/grammar.hydro 1429 0 0 1176 8 2
+// @hydro-local load_ruby_toml vp const*u8 user/apps/code/grammar.hydro 1430 1 1 0 8 6
+// @hydro-local load_ruby_toml vl u64 user/apps/code/grammar.hydro 1431 1 3 0 8 6
+// @hydro-local load_ruby_toml ulen usize user/apps/code/grammar.hydro 1432 0 0 1184 8 2
+// @hydro-local load_ruby_toml uok bool user/apps/code/grammar.hydro 1432 0 0 1192 1 2
+// @hydro-local load_ruby_toml n u32 user/apps/code/grammar.hydro 1489 0 0 1200 4 2
+// @hydro-local load_ruby_toml k u32 user/apps/code/grammar.hydro 1491 0 0 1208 4 2
+// @hydro-local load_ruby_toml n u32 user/apps/code/grammar.hydro 1496 0 0 1216 4 2
+// @hydro-local load_ruby_toml k u32 user/apps/code/grammar.hydro 1498 0 0 1224 4 2
+// @hydro-local load_ruby_toml n u32 user/apps/code/grammar.hydro 1502 0 0 1232 4 2
+// @hydro-local load_ruby_toml k u32 user/apps/code/grammar.hydro 1504 0 0 1240 4 2
+// @hydro-local load_ruby_toml sr *StringRule user/apps/code/grammar.hydro 1518 0 0 1248 8 2
+// @hydro-local load_ruby_toml k u32 user/apps/code/grammar.hydro 1521 0 0 1256 4 2
+// @hydro-local load_ruby_toml r_in RuleInput user/apps/code/grammar.hydro 1526 0 0 1264 32 2
+// @loc user/apps/code/grammar.hydro:1293
 align 4
 load_ruby_toml:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l5: u8[32], l6: u8[56], l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u8[256], l22: u64, l23: u8[256], l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u8[256], l31: u64, l32: u64, l33: u64, l35: u8[32], l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u8[32], e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l5: u8[32], l6: u8[56], l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u8[256], l22: u64, l23: u8[256], l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u8[256], l31: u64, l32: u64, l33: u64, l35: u8[32], l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u8[32], e0: u64, e1: u64), outargs 48, align 16
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
+        // @loc user/apps/code/grammar.hydro:1294
             t0 = mem64[stack + frame.l1]
             if t0 == 0 then
-                goto .L195
+                goto .L208
             end
             t0 = mem64[stack + frame.l2]
             if t0 == 0 then
-                goto .L195
+                goto .L208
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0]
             if t0 <u 64 then
-                goto .L194
+                goto .L207
             end
-            .L195:
+            .L208:
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
-            .L194:
+            .L207:
+        // @loc user/apps/code/grammar.hydro:1295
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0]
             mem64[stack + frame.l3] = t0
+        // @loc user/apps/code/grammar.hydro:1296
             t0 = mem64[stack + frame.l0]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -7556,64 +9354,86 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:1297
             a0 := r_s0
             invoke init_grammar_def
+        // @loc user/apps/code/grammar.hydro:1298
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 12]
             t0 = zext16(t0)
             mem16[r_s0 + 12] = t0
+        // @loc user/apps/code/grammar.hydro:1299
             t0 = 0
             mem16[r_s0 + 14] = t0
+        // @loc user/apps/code/grammar.hydro:1301
+        // @loc user/apps/code/grammar.hydro:1302
+        // @loc user/apps/code/grammar.hydro:1303
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = mem64[stack + frame.l1]
             t0 = mem64[stack + frame.l2]
             a2 := t0
             invoke toml.init
+        // @loc user/apps/code/grammar.hydro:1305
             r_s4 = 0
+        // @loc user/apps/code/grammar.hydro:1306
             t0 = 0
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:1307
             t0 = 0
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:1308
             t0 = 0
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:1309
             t0 = 0
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1310
             t0 = 0
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:1311
             t0 = 0
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:1314
             t0 = 0
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/grammar.hydro:1315
             t0 = 0
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/grammar.hydro:1316
             t0 = 0
             mem64[stack + frame.l18] = t0
             t0 = 0
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:1317
             t0 = 0
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:1319
             t0 = 0
             mem64[stack + frame.l22] = t0
+        // @loc user/apps/code/grammar.hydro:1320
             t0 = 0
             mem64[stack + frame.l24] = t0
+        // @loc user/apps/code/grammar.hydro:1321
             t0 = 0
             mem64[stack + frame.l25] = t0
             t0 = 0
             mem64[stack + frame.l26] = t0
+        // @loc user/apps/code/grammar.hydro:1322
             t0 = 0
             mem64[stack + frame.l27] = t0
             t0 = 0
             mem64[stack + frame.l28] = t0
+        // @loc user/apps/code/grammar.hydro:1323
             t0 = 0
             mem64[stack + frame.l29] = t0
+        // @loc user/apps/code/grammar.hydro:1325
+        // @loc user/apps/code/grammar.hydro:1326
             t0 = 0
             mem64[stack + frame.l31] = t0
-            .L196:
-            t0 = 1
-            if t0 == 0 then
-                goto .L197
-            end
+        // @loc user/apps/code/grammar.hydro:1328
+            .L209:
+        // @loc user/apps/code/grammar.hydro:1329
             addr_stack @t0, frame.l5
             a0 := t0
             addr_stack @t0, frame.l6
@@ -7621,10 +9441,12 @@ load_ruby_toml:
             invoke toml.next
             t0 := r0
             mem64[stack + frame.l32] = t0
+        // @loc user/apps/code/grammar.hydro:1330
             t0 = mem64[stack + frame.l32]
             if t0 == 0 then
-            goto .L197
+            goto .L210
             end
+        // @loc user/apps/code/grammar.hydro:1331
             t0 = mem64[stack + frame.l32]
             movi @t1, 18446744073709551615
             if t0 == t1 then
@@ -7634,31 +9456,34 @@ load_ruby_toml:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1333
             t0 = mem64[stack + frame.l32]
             if t0 == 1 then
-                goto .L199
+                goto .L212
             end
             t0 = mem64[stack + frame.l32]
             if t0 ~= 5 then
-                goto .L198
+                goto .L211
             end
-            .L199:
+            .L212:
+        // @loc user/apps/code/grammar.hydro:1335
             t0 = mem64[stack + frame.l20]
             if t0 == 0 then
-                goto .L200
+                goto .L213
             end
             t0 = mem64[stack + frame.l15]
             if t0 <=u 0 then
-                goto .L200
+                goto .L213
             end
             t0 = mem64[stack + frame.l17]
             if t0 <=u 0 then
-                goto .L200
+                goto .L213
             end
             t0 = mem8[r_s0 + 8]
             if t0 >=u 6 then
-                goto .L200
+                goto .L213
             end
+        // @loc user/apps/code/grammar.hydro:1336
             t0 := r_s0
             t0 += 152
             mem64[stack + frame.e0] = t0
@@ -7669,6 +9494,7 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l33] = t0
+        // @loc user/apps/code/grammar.hydro:1337
             t0 = mem64[stack + frame.l33]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l15]
@@ -7680,6 +9506,7 @@ load_ruby_toml:
             t0 = mem64[stack + frame.l17]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1338
             t0 = mem64[stack + frame.l33]
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -7692,10 +9519,12 @@ load_ruby_toml:
             t0 = mem64[stack + frame.l19]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1339
             r_s2 = 0
-            .L201:
+        // @loc user/apps/code/grammar.hydro:1340
+            .L214:
             if r_s2 >=u 8 then
-                goto .L202
+                goto .L215
             end
             t0 = mem64[stack + frame.l33]
             t0 += 4
@@ -7704,12 +9533,8 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l14
-            mem64[stack + frame.e1] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            addr_stack @t1, frame.l14
+            t0 = mem8[t1 + r_s2]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l33]
@@ -7719,18 +9544,15 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l16
-            mem64[stack + frame.e1] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            addr_stack @t1, frame.l16
+            t0 = mem8[t1 + r_s2]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             r_s2 += 1
             r_s2:32 := r_s2:32
-            goto .L201
-            .L202:
+            goto .L214
+            .L215:
+        // @loc user/apps/code/grammar.hydro:1341
             t0 := r_s0
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -7739,21 +9561,24 @@ load_ruby_toml:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            .L200:
+            .L213:
+        // @loc user/apps/code/grammar.hydro:1343
             t0 = 0
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:1344
             t0 = mem64[stack + frame.l29]
             if t0 == 0 then
-                goto .L203
+                goto .L216
             end
             t0 = mem64[stack + frame.l25]
             if t0 == 0 then
-                goto .L203
+                goto .L216
             end
             t0 = mem64[stack + frame.l22]
             if t0 <=u 0 then
-                goto .L203
+                goto .L216
             end
+        // @loc user/apps/code/grammar.hydro:1345
             addr_stack @t0, frame.l35
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l25]
@@ -7799,25 +9624,31 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1350
             a0 = mem64[stack + frame.l0]
             a1 := r_s0
             addr_stack @t0, frame.l35
             a2 := t0
             invoke add_pattern_rule
             t0 := r0
-            .L203:
+            .L216:
+        // @loc user/apps/code/grammar.hydro:1352
             t0 = 0
             mem64[stack + frame.l29] = t0
+        // @loc user/apps/code/grammar.hydro:1353
             t0 = 0
             mem64[stack + frame.l11] = t0
             t0 = 0
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:1355
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l36] = t0
+        // @loc user/apps/code/grammar.hydro:1356
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l37] = t0
+        // @loc user/apps/code/grammar.hydro:1357
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_6971
@@ -7828,6 +9659,7 @@ load_ruby_toml:
             if t0 ~= 0 then
             r_s4 = 1
             else
+        // @loc user/apps/code/grammar.hydro:1358
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_6981
@@ -7836,7 +9668,9 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1359
             r_s4 = 2
+        // @loc user/apps/code/grammar.hydro:1360
             t0 = 0
             mem64[stack + frame.l15] = t0
             t0 = 0
@@ -7845,9 +9679,11 @@ load_ruby_toml:
             mem64[stack + frame.l18] = t0
             t0 = 0
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:1361
             t0 = 1
             mem64[stack + frame.l20] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1362
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_7006
@@ -7858,6 +9694,7 @@ load_ruby_toml:
             if t0 ~= 0 then
             r_s4 = 3
             else
+        // @loc user/apps/code/grammar.hydro:1363
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_7016
@@ -7868,6 +9705,7 @@ load_ruby_toml:
             if t0 ~= 0 then
             r_s4 = 4
             else
+        // @loc user/apps/code/grammar.hydro:1364
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_7026
@@ -7878,6 +9716,7 @@ load_ruby_toml:
             if t0 ~= 0 then
             r_s4 = 5
             else
+        // @loc user/apps/code/grammar.hydro:1365
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_7036
@@ -7888,6 +9727,7 @@ load_ruby_toml:
             if t0 ~= 0 then
             r_s4 = 7
             else
+        // @loc user/apps/code/grammar.hydro:1366
             a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l37]
             addr.near @t0, _hstr_7046
@@ -7896,7 +9736,9 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1367
             r_s4 = 6
+        // @loc user/apps/code/grammar.hydro:1368
             t0 = 0
             mem64[stack + frame.l22] = t0
             t0 = 0
@@ -7905,13 +9747,16 @@ load_ruby_toml:
             mem64[stack + frame.l25] = t0
             t0 = 0
             mem64[stack + frame.l26] = t0
+        // @loc user/apps/code/grammar.hydro:1369
             t0 = 0
             mem64[stack + frame.l27] = t0
             t0 = 0
             mem64[stack + frame.l28] = t0
+        // @loc user/apps/code/grammar.hydro:1370
             t0 = 1
             mem64[stack + frame.l29] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1371
             r_s4 = 0
             end
             end
@@ -7920,21 +9765,28 @@ load_ruby_toml:
             end
             end
             end
-            goto .L204
-            .L198:
+            goto .L217
+            .L211:
+        // @loc user/apps/code/grammar.hydro:1372
             t0 = mem64[stack + frame.l32]
             if t0 == 6 then
+        // @loc user/apps/code/grammar.hydro:1373
             t0 = 1
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1374
             t0 = 0
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:1375
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l38] = t0
+        // @loc user/apps/code/grammar.hydro:1376
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l39] = t0
+        // @loc user/apps/code/grammar.hydro:1377
             if r_s4 == 0 then
+        // @loc user/apps/code/grammar.hydro:1378
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7115
@@ -7946,6 +9798,7 @@ load_ruby_toml:
             t0 = 1
             mem64[stack + frame.l8] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1379
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7125
@@ -7959,7 +9812,9 @@ load_ruby_toml:
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1380
             if r_s4 == 1 then
+        // @loc user/apps/code/grammar.hydro:1381
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7141
@@ -7971,6 +9826,7 @@ load_ruby_toml:
             t0 = 3
             mem64[stack + frame.l8] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1382
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7151
@@ -7982,6 +9838,7 @@ load_ruby_toml:
             t0 = 4
             mem64[stack + frame.l8] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1383
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7161
@@ -7996,21 +9853,28 @@ load_ruby_toml:
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1384
             if r_s4 == 5 then
+        // @loc user/apps/code/grammar.hydro:1385
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             invoke parse_tok_role
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:1386
             t0 = mem64[stack + frame.l9]
             if t0 ~= 0 then
             t0 = 10
             mem64[stack + frame.l8] = t0
             end
             else
+        // @loc user/apps/code/grammar.hydro:1387
             if r_s4 == 7 then
+        // @loc user/apps/code/grammar.hydro:1388
             t0 = 0
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:1389
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7199
@@ -8022,6 +9886,7 @@ load_ruby_toml:
             t0 = 1
             mem64[stack + frame.l10] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1390
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7209
@@ -8033,6 +9898,7 @@ load_ruby_toml:
             t0 = 2
             mem64[stack + frame.l10] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1391
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7219
@@ -8044,6 +9910,7 @@ load_ruby_toml:
             t0 = 4
             mem64[stack + frame.l10] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1392
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7229
@@ -8055,6 +9922,7 @@ load_ruby_toml:
             t0 = 8
             mem64[stack + frame.l10] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1393
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7239
@@ -8066,6 +9934,7 @@ load_ruby_toml:
             t0 = 16
             mem64[stack + frame.l10] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1394
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7249
@@ -8077,6 +9946,7 @@ load_ruby_toml:
             t0 = 32
             mem64[stack + frame.l10] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1395
             a0 = mem64[stack + frame.l38]
             a1 = mem64[stack + frame.l39]
             addr.near @t0, _hstr_7259
@@ -8094,6 +9964,7 @@ load_ruby_toml:
             end
             end
             end
+        // @loc user/apps/code/grammar.hydro:1396
             t0 = mem64[stack + frame.l10]
             if t0 ~= 0 then
             t0 = 11
@@ -8104,17 +9975,21 @@ load_ruby_toml:
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1398
             t0 = mem64[stack + frame.l32]
             if t0 == 7 then
+        // @loc user/apps/code/grammar.hydro:1399
             t0 = 0
             mem64[stack + frame.l11] = t0
             t0 = 0
             mem64[stack + frame.l8] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1400
             t0 = mem64[stack + frame.l32]
             if t0 == 3 then
+        // @loc user/apps/code/grammar.hydro:1401
             if r_s4 ~= 0 then
-                goto .L205
+                goto .L218
             end
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 16]
@@ -8128,24 +10003,29 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L205
+                goto .L218
             end
+        // @loc user/apps/code/grammar.hydro:1402
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 48]
             if t0 == 1 then
             t0 = 1
             mem64[stack + frame.l31] = t0
             end
-            .L205:
+            .L218:
             else
+        // @loc user/apps/code/grammar.hydro:1404
             t0 = mem64[stack + frame.l32]
             if t0 == 4 then
+        // @loc user/apps/code/grammar.hydro:1405
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l40] = t0
+        // @loc user/apps/code/grammar.hydro:1406
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l41] = t0
+        // @loc user/apps/code/grammar.hydro:1407
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 48]
             t1 = 0
@@ -8155,8 +10035,9 @@ load_ruby_toml:
                 t0 = 0
             end
             mem64[stack + frame.l42] = t0
+        // @loc user/apps/code/grammar.hydro:1408
             if r_s4 ~= 0 then
-                goto .L206
+                goto .L219
             end
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
@@ -8166,8 +10047,9 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L206
+                goto .L219
             end
+        // @loc user/apps/code/grammar.hydro:1409
             t0 = mem64[stack + frame.l42]
             if t0 ~= 0 then
             t0 = 1
@@ -8176,10 +10058,11 @@ load_ruby_toml:
             t0 = 0
             mem8[r_s0 + 2] = t0
             end
-            goto .L207
-            .L206:
+            goto .L220
+            .L219:
+        // @loc user/apps/code/grammar.hydro:1410
             if r_s4 ~= 2 then
-                goto .L208
+                goto .L221
             end
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
@@ -8189,8 +10072,9 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L208
+                goto .L221
             end
+        // @loc user/apps/code/grammar.hydro:1411
             t0 = mem64[stack + frame.l42]
             if t0 ~= 0 then
             t0 = 1
@@ -8199,10 +10083,11 @@ load_ruby_toml:
             t0 = 0
             mem64[stack + frame.l19] = t0
             end
-            goto .L209
-            .L208:
+            goto .L222
+            .L221:
+        // @loc user/apps/code/grammar.hydro:1412
             if r_s4 ~= 6 then
-                goto .L210
+                goto .L223
             end
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
@@ -8212,8 +10097,9 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L210
+                goto .L223
             end
+        // @loc user/apps/code/grammar.hydro:1413
             t0 = mem64[stack + frame.l42]
             if t0 ~= 0 then
             t0 = 1
@@ -8222,11 +10108,14 @@ load_ruby_toml:
             t0 = 0
             mem64[stack + frame.l27] = t0
             end
-            goto .L211
-            .L210:
+            goto .L224
+            .L223:
+        // @loc user/apps/code/grammar.hydro:1414
             if r_s4 == 4 then
+        // @loc user/apps/code/grammar.hydro:1415
             t0 = 0
             mem64[stack + frame.l43] = t0
+        // @loc user/apps/code/grammar.hydro:1416
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7425
@@ -8238,6 +10127,7 @@ load_ruby_toml:
             t0 = 1
             mem64[stack + frame.l43] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1417
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7435
@@ -8249,6 +10139,7 @@ load_ruby_toml:
             t0 = 2
             mem64[stack + frame.l43] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1418
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7445
@@ -8260,6 +10151,7 @@ load_ruby_toml:
             t0 = 4
             mem64[stack + frame.l43] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1419
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7455
@@ -8271,6 +10163,7 @@ load_ruby_toml:
             t0 = 8
             mem64[stack + frame.l43] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1420
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7465
@@ -8282,6 +10175,7 @@ load_ruby_toml:
             t0 = 16
             mem64[stack + frame.l43] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1421
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7475
@@ -8293,6 +10187,7 @@ load_ruby_toml:
             t0 = 32
             mem64[stack + frame.l43] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1422
             a0 = mem64[stack + frame.l40]
             a1 = mem64[stack + frame.l41]
             addr.near @t0, _hstr_7485
@@ -8310,8 +10205,10 @@ load_ruby_toml:
             end
             end
             end
+        // @loc user/apps/code/grammar.hydro:1423
             t0 = mem64[stack + frame.l43]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1424
             t0 = mem64[stack + frame.l42]
             if t0 ~= 0 then
             t0 := r_s0
@@ -8339,24 +10236,30 @@ load_ruby_toml:
             end
             end
             end
-            .L211:
-            .L209:
-            .L207:
+            .L224:
+            .L222:
+            .L220:
             else
+        // @loc user/apps/code/grammar.hydro:1427
             t0 = mem64[stack + frame.l32]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:1428
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l44] = t0
+        // @loc user/apps/code/grammar.hydro:1429
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l45] = t0
+        // @loc user/apps/code/grammar.hydro:1430
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 32]
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:1431
             addr_stack @t0, frame.l6
             t0 = mem64[t0 + 40]
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:1432
             a0 := r_s1
             t0 := r_s3
             a1 := t0
@@ -8370,58 +10273,80 @@ load_ruby_toml:
             invoke toml.unescape
             mem64[stack + frame.l48] = r0
             mem64[stack + frame.l49] = r1
+        // @loc user/apps/code/grammar.hydro:1433
             t0 = mem64[stack + frame.l49]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1434
             addr_stack @t0, frame.l30
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:1435
             t0 = mem64[stack + frame.l48]
             r_s3 := t0
             end
+        // @loc user/apps/code/grammar.hydro:1438
             t0 = mem64[stack + frame.l11]
             if t0 == 0 then
-                goto .L212
+                goto .L225
             end
             t0 = mem64[stack + frame.l45]
             if t0 ~= 0 then
-                goto .L212
+                goto .L225
             end
+        // @loc user/apps/code/grammar.hydro:1439
             t0 = mem64[stack + frame.l8]
             if t0 == 1 then
+        // @loc user/apps/code/grammar.hydro:1440
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l3]
             a2 = 0
             a3 := r_s1
             t0 := r_s3
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_ext
             else
+        // @loc user/apps/code/grammar.hydro:1441
             t0 = mem64[stack + frame.l8]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:1442
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l3]
             a2 = 1
             a3 := r_s1
             t0 := r_s3
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_ext
             else
+        // @loc user/apps/code/grammar.hydro:1443
             t0 = mem64[stack + frame.l8]
             if t0 ~= 3 then
-                goto .L213
+                goto .L226
             end
             t0 = mem8[r_s0 + 6]
             if t0 >=u 3 then
-                goto .L213
+                goto .L226
             end
             if r_s3 <=u 0 then
-                goto .L213
+                goto .L226
             end
+        // @loc user/apps/code/grammar.hydro:1444
             t0 := r_s0
             t0 += 88
             mem64[stack + frame.e0] = t0
@@ -8435,8 +10360,7 @@ load_ruby_toml:
             mem64[stack + frame.e1] = t0
             t0 = mem8[r_s0 + 6]
             t0:32 := t0:32
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             t0 += t1
@@ -8446,8 +10370,10 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1445
             t0 := r_s0
             t0 += 6
             mem64[stack + frame.e0] = t0
@@ -8456,19 +10382,21 @@ load_ruby_toml:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            goto .L214
-            .L213:
+            goto .L227
+            .L226:
+        // @loc user/apps/code/grammar.hydro:1446
             t0 = mem64[stack + frame.l8]
             if t0 ~= 4 then
-                goto .L215
+                goto .L228
             end
             t0 = mem64[stack + frame.l12]
             if t0 >=u 2 then
-                goto .L215
+                goto .L228
             end
             if r_s3 <=u 0 then
-                goto .L215
+                goto .L228
             end
+        // @loc user/apps/code/grammar.hydro:1447
             t0 := r_s0
             t0 += 116
             mem64[stack + frame.e0] = t0
@@ -8480,8 +10408,7 @@ load_ruby_toml:
             t0 += 120
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l12]
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             t0 += t1
@@ -8491,25 +10418,29 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1448
             t0 = mem64[stack + frame.l12]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-            goto .L216
-            .L215:
+            goto .L229
+            .L228:
+        // @loc user/apps/code/grammar.hydro:1449
             t0 = mem64[stack + frame.l8]
             if t0 ~= 5 then
-                goto .L217
+                goto .L230
             end
             t0 = mem64[stack + frame.l13]
             if t0 >=u 2 then
-                goto .L217
+                goto .L230
             end
             if r_s3 <=u 0 then
-                goto .L217
+                goto .L230
             end
+        // @loc user/apps/code/grammar.hydro:1450
             t0 := r_s0
             t0 += 118
             mem64[stack + frame.e0] = t0
@@ -8521,8 +10452,7 @@ load_ruby_toml:
             t0 += 136
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l13]
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             t0 += t1
@@ -8532,45 +10462,67 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1451
             t0 = mem64[stack + frame.l13]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-            goto .L218
-            .L217:
+            goto .L231
+            .L230:
+        // @loc user/apps/code/grammar.hydro:1452
             t0 = mem64[stack + frame.l8]
             if t0 == 10 then
+        // @loc user/apps/code/grammar.hydro:1453
             a0 = mem64[stack + frame.l0]
             a1 := r_s0
             a2 := r_s1
             t0 := r_s3
             t0:32 := t0:32
             a3 := t0
-            a4 = mem64[stack + frame.l9]
+            t0 = mem64[stack + frame.l9]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_word
             else
+        // @loc user/apps/code/grammar.hydro:1454
             t0 = mem64[stack + frame.l8]
             if t0 == 11 then
+        // @loc user/apps/code/grammar.hydro:1455
             a0 = mem64[stack + frame.l0]
             a1 := r_s0
             a2 := r_s1
             t0 := r_s3
             t0:32 := t0:32
             a3 := t0
-            a4 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l10]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_word_intel_flag
             end
             end
-            .L218:
-            .L216:
-            .L214:
+            .L231:
+            .L229:
+            .L227:
             end
             end
-            goto .L219
-            .L212:
+            goto .L232
+            .L225:
+        // @loc user/apps/code/grammar.hydro:1457
             if r_s4 == 7 then
+        // @loc user/apps/code/grammar.hydro:1458
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7758
@@ -8579,6 +10531,7 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1459
             a0 := r_s1
             a1 := r_s3
             addr.near @t0, _hstr_7765
@@ -8590,6 +10543,7 @@ load_ruby_toml:
             t0 = 1
             mem8[r_s0 + 11] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1460
             a0 := r_s1
             a1 := r_s3
             addr.near @t0, _hstr_7776
@@ -8601,6 +10555,7 @@ load_ruby_toml:
             t0 = 2
             mem8[r_s0 + 11] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1461
             a0 := r_s1
             a1 := r_s3
             addr.near @t0, _hstr_7787
@@ -8612,6 +10567,7 @@ load_ruby_toml:
             t0 = 3
             mem8[r_s0 + 11] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1462
             t0 = 0
             mem8[r_s0 + 11] = t0
             end
@@ -8619,7 +10575,9 @@ load_ruby_toml:
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1464
             if r_s4 == 0 then
+        // @loc user/apps/code/grammar.hydro:1465
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7811
@@ -8628,6 +10586,7 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1466
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -8640,8 +10599,10 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1467
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7831
@@ -8650,6 +10611,7 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1468
             t0 := r_s0
             t0 += 40
             mem64[stack + frame.e0] = t0
@@ -8662,11 +10624,14 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0 + 1] = t0
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1470
             if r_s4 == 3 then
+        // @loc user/apps/code/grammar.hydro:1471
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7857
@@ -8675,6 +10640,7 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1472
             t0 := r_s0
             t0 += 72
             mem64[stack + frame.e0] = t0
@@ -8687,8 +10653,10 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0 + 9] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1473
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7877
@@ -8697,12 +10665,15 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1474
             a0 := r_s1
             a1 := r_s3
             invoke parse_tok_role
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0 + 3] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1475
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7891
@@ -8711,18 +10682,21 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L220
+                goto .L233
             end
             if r_s3 <=u 0 then
-                goto .L220
+                goto .L233
             end
+        // @loc user/apps/code/grammar.hydro:1476
             t0 = mem8[r_s1]
             mem8[r_s0 + 4] = t0
-            .L220:
+            .L233:
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1478
             if r_s4 == 2 then
+        // @loc user/apps/code/grammar.hydro:1479
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7915
@@ -8731,6 +10705,7 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1480
             addr_stack @t0, frame.l14
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -8742,8 +10717,10 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l15] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1481
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7933
@@ -8752,6 +10729,7 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1482
             addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -8763,8 +10741,10 @@ load_ruby_toml:
             a3 := r_s3
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l17] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1483
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7951
@@ -8773,18 +10753,21 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L221
+                goto .L234
             end
             if r_s3 <=u 0 then
-                goto .L221
+                goto .L234
             end
+        // @loc user/apps/code/grammar.hydro:1484
             t0 = mem8[r_s1]
             mem64[stack + frame.l18] = t0
-            .L221:
+            .L234:
             end
             end
             else
+        // @loc user/apps/code/grammar.hydro:1486
             if r_s4 == 6 then
+        // @loc user/apps/code/grammar.hydro:1487
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_7974
@@ -8793,23 +10776,28 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1488
             t0 = 1
             mem64[stack + frame.l25] = t0
+        // @loc user/apps/code/grammar.hydro:1489
             t0 := r_s3
             t0:32 := t0:32
             mem64[stack + frame.l50] = t0
+        // @loc user/apps/code/grammar.hydro:1490
             t0 = mem64[stack + frame.l50]
             if t0 >u 255 then
             t0 = 255
             mem64[stack + frame.l50] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1491
             t0 = 0
             mem64[stack + frame.l51] = t0
-            .L222:
+        // @loc user/apps/code/grammar.hydro:1492
+            .L235:
             t0 = mem64[stack + frame.l51]
             t1 = mem64[stack + frame.l50]
             if t0 >=u t1 then
-                goto .L223
+                goto .L236
             end
             addr_stack @t0, frame.l21
             mem64[stack + frame.e0] = t0
@@ -8817,23 +10805,22 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l51]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l51]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l51] = t0
-            goto .L222
-            .L223:
+            goto .L235
+            .L236:
+        // @loc user/apps/code/grammar.hydro:1493
             t0 = mem64[stack + frame.l50]
             mem64[stack + frame.l22] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1494
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_8018
@@ -8842,23 +10829,28 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1495
             t0 = 2
             mem64[stack + frame.l25] = t0
+        // @loc user/apps/code/grammar.hydro:1496
             t0 := r_s3
             t0:32 := t0:32
             mem64[stack + frame.l52] = t0
+        // @loc user/apps/code/grammar.hydro:1497
             t0 = mem64[stack + frame.l52]
             if t0 >u 255 then
             t0 = 255
             mem64[stack + frame.l52] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1498
             t0 = 0
             mem64[stack + frame.l53] = t0
-            .L224:
+        // @loc user/apps/code/grammar.hydro:1499
+            .L237:
             t0 = mem64[stack + frame.l53]
             t1 = mem64[stack + frame.l52]
             if t0 >=u t1 then
-                goto .L225
+                goto .L238
             end
             addr_stack @t0, frame.l21
             mem64[stack + frame.e0] = t0
@@ -8866,23 +10858,22 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l53]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l53]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l53] = t0
-            goto .L224
-            .L225:
+            goto .L237
+            .L238:
+        // @loc user/apps/code/grammar.hydro:1500
             t0 = mem64[stack + frame.l52]
             mem64[stack + frame.l22] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1501
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_8062
@@ -8891,21 +10882,25 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1502
             t0 := r_s3
             t0:32 := t0:32
             mem64[stack + frame.l54] = t0
+        // @loc user/apps/code/grammar.hydro:1503
             t0 = mem64[stack + frame.l54]
             if t0 >u 255 then
             t0 = 255
             mem64[stack + frame.l54] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1504
             t0 = 0
             mem64[stack + frame.l55] = t0
-            .L226:
+        // @loc user/apps/code/grammar.hydro:1505
+            .L239:
             t0 = mem64[stack + frame.l55]
             t1 = mem64[stack + frame.l54]
             if t0 >=u t1 then
-                goto .L227
+                goto .L240
             end
             addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
@@ -8913,23 +10908,22 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l55]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l55]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l55] = t0
-            goto .L226
-            .L227:
+            goto .L239
+            .L240:
+        // @loc user/apps/code/grammar.hydro:1506
             t0 = mem64[stack + frame.l54]
             mem64[stack + frame.l24] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1507
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_8103
@@ -8938,12 +10932,15 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1508
             a0 := r_s1
             a1 := r_s3
             invoke parse_tok_role
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l26] = t0
             else
+        // @loc user/apps/code/grammar.hydro:1509
             a0 = mem64[stack + frame.l44]
             a1 = mem64[stack + frame.l45]
             addr.near @t0, _hstr_8116
@@ -8952,14 +10949,15 @@ load_ruby_toml:
             invoke str_eq_ci
             t0 := r0
             if t0 == 0 then
-                goto .L228
+                goto .L241
             end
             if r_s3 <=u 0 then
-                goto .L228
+                goto .L241
             end
+        // @loc user/apps/code/grammar.hydro:1510
             t0 = mem8[r_s1]
             mem64[stack + frame.l28] = t0
-            .L228:
+            .L241:
             end
             end
             end
@@ -8969,31 +10967,33 @@ load_ruby_toml:
             end
             end
             end
-            .L219:
+            .L232:
             end
             end
             end
             end
             end
-            .L204:
-            goto .L196
-            .L197:
+            .L217:
+            goto .L209
+            .L210:
+        // @loc user/apps/code/grammar.hydro:1517
             t0 = mem64[stack + frame.l20]
             if t0 == 0 then
-                goto .L229
+                goto .L242
             end
             t0 = mem64[stack + frame.l15]
             if t0 <=u 0 then
-                goto .L229
+                goto .L242
             end
             t0 = mem64[stack + frame.l17]
             if t0 <=u 0 then
-                goto .L229
+                goto .L242
             end
             t0 = mem8[r_s0 + 8]
             if t0 >=u 6 then
-                goto .L229
+                goto .L242
             end
+        // @loc user/apps/code/grammar.hydro:1518
             t0 := r_s0
             t0 += 152
             mem64[stack + frame.e0] = t0
@@ -9004,6 +11004,7 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l56] = t0
+        // @loc user/apps/code/grammar.hydro:1519
             t0 = mem64[stack + frame.l56]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l15]
@@ -9015,6 +11016,7 @@ load_ruby_toml:
             t0 = mem64[stack + frame.l17]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1520
             t0 = mem64[stack + frame.l56]
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -9027,12 +11029,14 @@ load_ruby_toml:
             t0 = mem64[stack + frame.l19]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1521
             t0 = 0
             mem64[stack + frame.l57] = t0
-            .L230:
+        // @loc user/apps/code/grammar.hydro:1522
+            .L243:
             t0 = mem64[stack + frame.l57]
             if t0 >=u 8 then
-                goto .L231
+                goto .L244
             end
             t0 = mem64[stack + frame.l56]
             t0 += 4
@@ -9041,12 +11045,10 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l14
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l57]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            addr_stack @t1, frame.l14
+            t0 = mem8[t1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l56]
@@ -9056,20 +11058,19 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l16
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l57]
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            addr_stack @t1, frame.l16
+            t0 = mem8[t1 + t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             t0 = mem64[stack + frame.l57]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l57] = t0
-            goto .L230
-            .L231:
+            goto .L243
+            .L244:
+        // @loc user/apps/code/grammar.hydro:1523
             t0 := r_s0
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -9078,19 +11079,21 @@ load_ruby_toml:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            .L229:
+            .L242:
+        // @loc user/apps/code/grammar.hydro:1525
             t0 = mem64[stack + frame.l29]
             if t0 == 0 then
-                goto .L232
+                goto .L245
             end
             t0 = mem64[stack + frame.l25]
             if t0 == 0 then
-                goto .L232
+                goto .L245
             end
             t0 = mem64[stack + frame.l22]
             if t0 <=u 0 then
-                goto .L232
+                goto .L245
             end
+        // @loc user/apps/code/grammar.hydro:1526
             addr_stack @t0, frame.l58
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l25]
@@ -9136,13 +11139,15 @@ load_ruby_toml:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1531
             a0 = mem64[stack + frame.l0]
             a1 := r_s0
             addr_stack @t0, frame.l58
             a2 := t0
             invoke add_pattern_rule
             t0 := r0
-            .L232:
+            .L245:
+        // @loc user/apps/code/grammar.hydro:1533
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.l13]
             if t0 <u t1 then
@@ -9154,25 +11159,27 @@ load_ruby_toml:
             t0 = zext8(t0)
             mem8[r_s0 + 7] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1535
             t0 = mem64[stack + frame.l31]
             if t0 == 0 then
-                goto .L234
+                goto .L247
             end
             t0 = mem8[r_s0]
             if t0 == 0 then
-                goto .L234
+                goto .L247
             end
             t0 = mem8[r_s0 + 1]
             if t0 ~= 0 then
-                goto .L233
+                goto .L246
             end
-            .L234:
+            .L247:
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
-            .L233:
+            .L246:
+        // @loc user/apps/code/grammar.hydro:1536
             t0 = mem64[stack + frame.l0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[t0]
@@ -9180,6 +11187,7 @@ load_ruby_toml:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1537
             t0 = mem64[stack + frame.l3]
             t0 = sext32(t0)
             r0 := t0
@@ -9188,30 +11196,62 @@ load_ruby_toml:
         ret
     end
 
+// @hydro-local tm_collect_patterns reg *GrammarRegistry user/apps/code/grammar.hydro 1544 0 0 0 8 3
+// @hydro-local tm_collect_patterns g *GrammarDef user/apps/code/grammar.hydro 1544 0 0 8 8 3
+// @hydro-local tm_collect_patterns doc const*json.JsonDoc user/apps/code/grammar.hydro 1544 1 0 0 8 7
+// @hydro-local tm_collect_patterns repo_idx i64 user/apps/code/grammar.hydro 1544 1 2 0 8 7
+// @hydro-local tm_collect_patterns pat_arr_idx i64 user/apps/code/grammar.hydro 1544 0 0 16 8 3
+// @hydro-local tm_collect_patterns depth u32 user/apps/code/grammar.hydro 1544 1 4 0 4 7
+// @hydro-local tm_collect_patterns cur i64 user/apps/code/grammar.hydro 1546 0 0 24 8 2
+// @hydro-local tm_collect_patterns buf1 [256]u8 user/apps/code/grammar.hydro 1547 0 0 32 256 2
+// @hydro-local tm_collect_patterns buf2 [256]u8 user/apps/code/grammar.hydro 1548 0 0 288 256 2
+// @hydro-local tm_collect_patterns sc_buf [128]u8 user/apps/code/grammar.hydro 1549 0 0 544 128 2
+// @hydro-local tm_collect_patterns obj_i u32 user/apps/code/grammar.hydro 1552 1 3 0 4 6
+// @hydro-local tm_collect_patterns inc_i i64 user/apps/code/grammar.hydro 1554 0 0 672 8 2
+// @hydro-local tm_collect_patterns ilen i64 user/apps/code/grammar.hydro 1556 0 0 680 8 2
+// @hydro-local tm_collect_patterns rnode i64 user/apps/code/grammar.hydro 1559 1 1 0 8 6
+// @hydro-local tm_collect_patterns r_m i64 user/apps/code/grammar.hydro 1562 0 0 688 8 2
+// @hydro-local tm_collect_patterns r_b i64 user/apps/code/grammar.hydro 1563 0 0 696 8 2
+// @hydro-local tm_collect_patterns r_p i64 user/apps/code/grammar.hydro 1564 0 0 704 8 2
+// @loc user/apps/code/grammar.hydro:1544
 align 4
 tm_collect_patterns:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l4: u64, l6: u64, l7: u8[256], l8: u8[256], l9: u8[128], l11: u64, l12: u64, l14: u64, l15: u64, l16: u64, e0: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l4: u64, l6: u64, l7: u8[256], l8: u8[256], l9: u8[128], l11: u64, l12: u64, l14: u64, l15: u64, l16: u64, e0: u64), outargs 48, align 16
+            mem64[stack + frame.l4] = t0
+            t0 := t1
+            t0:32 := t0:32
+            r_s4 := t0
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             r_s0 := a2
             r_s2 := a3
-            mem64[stack + frame.l4] = a4
-            r_s4 := a5
+        // @loc user/apps/code/grammar.hydro:1545
             if r_s4 >u 12 then
-                goto .L236
+                goto .L249
             end
             t0 = mem64[stack + frame.l4]
             if t0 >=s 0 then
-                goto .L235
+                goto .L248
             end
-            .L236:
+            .L249:
             goto .ret
-            .L235:
+            .L248:
+        // @loc user/apps/code/grammar.hydro:1546
             a0 := r_s0
             t0 = mem64[stack + frame.l4]
             t0:32 := t0:32
@@ -9219,14 +11259,20 @@ tm_collect_patterns:
             invoke json.first_child
             t0 := r0
             mem64[stack + frame.l6] = t0
-            .L237:
+        // @loc user/apps/code/grammar.hydro:1547
+        // @loc user/apps/code/grammar.hydro:1548
+        // @loc user/apps/code/grammar.hydro:1549
+        // @loc user/apps/code/grammar.hydro:1551
+            .L250:
             t0 = mem64[stack + frame.l6]
             if t0 <s 0 then
-                goto .L238
+                goto .L251
             end
+        // @loc user/apps/code/grammar.hydro:1552
             t0 = mem64[stack + frame.l6]
             t0:32 := t0:32
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:1554
             a0 := r_s0
             a1 := r_s3
             addr.near @t0, _hstr_8372
@@ -9234,8 +11280,10 @@ tm_collect_patterns:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1555
             t0 = mem64[stack + frame.l11]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1556
             a0 := r_s0
             t0 = mem64[stack + frame.l11]
             t0:32 := t0:32
@@ -9250,9 +11298,10 @@ tm_collect_patterns:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:1557
             t0 = mem64[stack + frame.l12]
             if t0 <=s 1 then
-                goto .L239
+                goto .L252
             end
             addr_stack @t0, frame.l7
             t0 = mem8[t0]
@@ -9262,11 +11311,12 @@ tm_collect_patterns:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L239
+                goto .L252
             end
             if r_s2 <s 0 then
-                goto .L239
+                goto .L252
             end
+        // @loc user/apps/code/grammar.hydro:1558
             addr_stack @t0, frame.l7
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l12]
@@ -9277,6 +11327,7 @@ tm_collect_patterns:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1559
             a0 := r_s0
             t0 := r_s2
             t0:32 := t0:32
@@ -9290,7 +11341,9 @@ tm_collect_patterns:
             invoke json.object_get
             t0 := r0
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:1560
             if r_s1 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1562
             a0 := r_s0
             t0 := r_s1
             t0:32 := t0:32
@@ -9300,6 +11353,7 @@ tm_collect_patterns:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l14] = t0
+        // @loc user/apps/code/grammar.hydro:1563
             a0 := r_s0
             t0 := r_s1
             t0:32 := t0:32
@@ -9309,6 +11363,7 @@ tm_collect_patterns:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/grammar.hydro:1564
             a0 := r_s0
             t0 := r_s1
             t0:32 := t0:32
@@ -9318,81 +11373,169 @@ tm_collect_patterns:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l16] = t0
+        // @loc user/apps/code/grammar.hydro:1565
             t0 = mem64[stack + frame.l14]
             if t0 >=s 0 then
-                goto .L241
+                goto .L254
             end
             t0 = mem64[stack + frame.l15]
             if t0 <s 0 then
-                goto .L240
+                goto .L253
             end
-            .L241:
+            .L254:
+        // @loc user/apps/code/grammar.hydro:1566
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l1]
             a2 := r_s0
             a3 := r_s2
             t0 := r_s1
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             t0 := r_s4
             t0 += 1
             t0:32 := t0:32
-            a5 := t0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke tm_compile_one_obj
-            goto .L242
-            .L240:
+            goto .L255
+            .L253:
+        // @loc user/apps/code/grammar.hydro:1567
             t0 = mem64[stack + frame.l16]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1568
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l1]
             a2 := r_s0
             a3 := r_s2
-            a4 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l16]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             t0 := r_s4
             t0 += 1
             t0:32 := t0:32
-            a5 := t0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke tm_collect_patterns
             end
-            .L242:
+            .L255:
             end
-            .L239:
+            .L252:
             else
+        // @loc user/apps/code/grammar.hydro:1573
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l1]
             a2 := r_s0
             a3 := r_s2
-            a4 := r_s3
-            a5 := r_s4
+            t0 := r_s3
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 := r_s4
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke tm_compile_one_obj
             end
+        // @loc user/apps/code/grammar.hydro:1575
             a0 := r_s0
             a1 := r_s3
             invoke json.next
             t0 := r0
             mem64[stack + frame.l6] = t0
-            goto .L237
-            .L238:
+            goto .L250
+            .L251:
         .ret:
         end
         ret
     end
 
+// @hydro-local tm_compile_one_obj reg *GrammarRegistry user/apps/code/grammar.hydro 1579 1 3 0 8 7
+// @hydro-local tm_compile_one_obj g *GrammarDef user/apps/code/grammar.hydro 1579 1 4 0 8 7
+// @hydro-local tm_compile_one_obj doc const*json.JsonDoc user/apps/code/grammar.hydro 1579 1 0 0 8 7
+// @hydro-local tm_compile_one_obj repo_idx i64 user/apps/code/grammar.hydro 1579 0 0 0 8 3
+// @hydro-local tm_compile_one_obj obj_i u32 user/apps/code/grammar.hydro 1579 1 1 0 4 7
+// @hydro-local tm_compile_one_obj depth u32 user/apps/code/grammar.hydro 1579 0 0 8 4 3
+// @hydro-local tm_compile_one_obj buf1 [256]u8 user/apps/code/grammar.hydro 1580 0 0 16 256 2
+// @hydro-local tm_compile_one_obj buf2 [256]u8 user/apps/code/grammar.hydro 1581 0 0 272 256 2
+// @hydro-local tm_compile_one_obj sc_buf [128]u8 user/apps/code/grammar.hydro 1582 0 0 528 128 2
+// @hydro-local tm_compile_one_obj tok u8 user/apps/code/grammar.hydro 1584 1 2 0 1 6
+// @hydro-local tm_compile_one_obj name_i i64 user/apps/code/grammar.hydro 1585 0 0 656 8 2
+// @hydro-local tm_compile_one_obj slen i64 user/apps/code/grammar.hydro 1587 0 0 664 8 2
+// @hydro-local tm_compile_one_obj match_i i64 user/apps/code/grammar.hydro 1591 0 0 672 8 2
+// @hydro-local tm_compile_one_obj mlen i64 user/apps/code/grammar.hydro 1593 0 0 680 8 2
+// @hydro-local tm_compile_one_obj r_in RuleInput user/apps/code/grammar.hydro 1595 0 0 688 32 2
+// @hydro-local tm_compile_one_obj begin_i i64 user/apps/code/grammar.hydro 1605 0 0 720 8 2
+// @hydro-local tm_compile_one_obj end_i i64 user/apps/code/grammar.hydro 1606 0 0 728 8 2
+// @hydro-local tm_compile_one_obj blen i64 user/apps/code/grammar.hydro 1608 0 0 736 8 2
+// @hydro-local tm_compile_one_obj elen i64 user/apps/code/grammar.hydro 1609 0 0 744 8 2
+// @hydro-local tm_compile_one_obj esc_ch u8 user/apps/code/grammar.hydro 1612 0 0 752 1 2
+// @hydro-local tm_compile_one_obj ml u8 user/apps/code/grammar.hydro 1614 0 0 760 1 2
+// @hydro-local tm_compile_one_obj r_in RuleInput user/apps/code/grammar.hydro 1616 0 0 768 32 2
+// @hydro-local tm_compile_one_obj sub_p i64 user/apps/code/grammar.hydro 1624 0 0 800 8 2
+// @hydro-local tm_compile_one_obj sub_p i64 user/apps/code/grammar.hydro 1633 0 0 808 8 2
+// @loc user/apps/code/grammar.hydro:1579
 align 4
 tm_compile_one_obj:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l5: u64, l6: u8[256], l7: u8[256], l8: u8[128], l10: u64, l11: u64, l12: u64, l13: u64, l14: u8[32], l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u8[32], l22: u64, l23: u64, e0: u64, e1: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l5: u64, l6: u8[256], l7: u8[256], l8: u8[128], l10: u64, l11: u64, l12: u64, l13: u64, l14: u8[32], l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u8[32], l22: u64, l23: u64, e0: u64, e1: u64), outargs 48, align 16
+            t0:32 := t0:32
+            r_s1 := t0
+            t0 := t1
+            t0:32 := t0:32
+            mem64[stack + frame.l5] = t0
             r_s3 := a0
             r_s4 := a1
             r_s0 := a2
             mem64[stack + frame.l3] = a3
-            r_s1 := a4
-            mem64[stack + frame.l5] = a5
+        // @loc user/apps/code/grammar.hydro:1580
+        // @loc user/apps/code/grammar.hydro:1581
+        // @loc user/apps/code/grammar.hydro:1582
+        // @loc user/apps/code/grammar.hydro:1584
             r_s2 = 0
+        // @loc user/apps/code/grammar.hydro:1585
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_8560
@@ -9400,8 +11543,10 @@ tm_compile_one_obj:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:1586
             t0 = mem64[stack + frame.l10]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1587
             a0 := r_s0
             t0 = mem64[stack + frame.l10]
             t0:32 := t0:32
@@ -9416,6 +11561,7 @@ tm_compile_one_obj:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1588
             t0 = mem64[stack + frame.l11]
             if t0 >s 0 then
             addr_stack @t0, frame.l8
@@ -9428,9 +11574,11 @@ tm_compile_one_obj:
             a1 := t0
             invoke map_textmate_scope
             t0 := r0
+            t0 = zext8(t0)
             r_s2 := t0
             end
             end
+        // @loc user/apps/code/grammar.hydro:1591
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_8603
@@ -9438,8 +11586,10 @@ tm_compile_one_obj:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:1592
             t0 = mem64[stack + frame.l12]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1593
             a0 := r_s0
             t0 = mem64[stack + frame.l12]
             t0:32 := t0:32
@@ -9454,13 +11604,15 @@ tm_compile_one_obj:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:1594
             t0 = mem64[stack + frame.l13]
             if t0 <=s 0 then
-                goto .L243
+                goto .L256
             end
             if r_s2 == 0 then
-                goto .L243
+                goto .L256
             end
+        // @loc user/apps/code/grammar.hydro:1595
             addr_stack @t0, frame.l14
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -9507,15 +11659,18 @@ tm_compile_one_obj:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1600
             a0 := r_s3
             a1 := r_s4
             addr_stack @t0, frame.l14
             a2 := t0
             invoke add_pattern_rule
             t0 := r0
-            .L243:
+            .L256:
+        // @loc user/apps/code/grammar.hydro:1602
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1605
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_8676
@@ -9523,6 +11678,7 @@ tm_compile_one_obj:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/grammar.hydro:1606
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_8684
@@ -9530,14 +11686,16 @@ tm_compile_one_obj:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l16] = t0
+        // @loc user/apps/code/grammar.hydro:1607
             t0 = mem64[stack + frame.l15]
             if t0 <s 0 then
-                goto .L244
+                goto .L257
             end
             t0 = mem64[stack + frame.l16]
             if t0 <s 0 then
-                goto .L244
+                goto .L257
             end
+        // @loc user/apps/code/grammar.hydro:1608
             a0 := r_s0
             t0 = mem64[stack + frame.l15]
             t0:32 := t0:32
@@ -9552,6 +11710,7 @@ tm_compile_one_obj:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/grammar.hydro:1609
             a0 := r_s0
             t0 = mem64[stack + frame.l16]
             t0:32 := t0:32
@@ -9566,24 +11725,30 @@ tm_compile_one_obj:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l18] = t0
+        // @loc user/apps/code/grammar.hydro:1610
             t0 = mem64[stack + frame.l17]
             if t0 <=s 0 then
-                goto .L245
+                goto .L258
             end
             t0 = mem64[stack + frame.l18]
             if t0 <=s 0 then
-                goto .L245
+                goto .L258
             end
+        // @loc user/apps/code/grammar.hydro:1611
             if r_s2 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1612
             t0 = 0
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:1613
             if r_s2 == 2 then
             t0 = 92
             t0 = zext8(t0)
             mem64[stack + frame.l19] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1614
             t0 = 1
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:1615
             addr_stack @t0, frame.l7
             t0 = mem8[t0]
             mem64[stack + frame.e0] = t0
@@ -9592,15 +11757,16 @@ tm_compile_one_obj:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L246
+                goto .L259
             end
             t0 = mem64[stack + frame.l18]
             if t0 ~= 1 then
-                goto .L246
+                goto .L259
             end
             t0 = 0
             mem64[stack + frame.l20] = t0
-            .L246:
+            .L259:
+        // @loc user/apps/code/grammar.hydro:1616
             addr_stack @t0, frame.l21
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -9648,6 +11814,7 @@ tm_compile_one_obj:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1621
             a0 := r_s3
             a1 := r_s4
             addr_stack @t0, frame.l21
@@ -9655,6 +11822,7 @@ tm_compile_one_obj:
             invoke add_pattern_rule
             t0 := r0
             else
+        // @loc user/apps/code/grammar.hydro:1624
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_8811
@@ -9662,23 +11830,40 @@ tm_compile_one_obj:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l22] = t0
+        // @loc user/apps/code/grammar.hydro:1625
             t0 = mem64[stack + frame.l22]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1626
             a0 := r_s3
             a1 := r_s4
             a2 := r_s0
             a3 = mem64[stack + frame.l3]
-            a4 = mem64[stack + frame.l22]
+            t0 = mem64[stack + frame.l22]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             t0 = mem64[stack + frame.l5]
             t0 += 1
             t0:32 := t0:32
-            a5 := t0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke tm_collect_patterns
             end
             end
-            .L245:
+            .L258:
+        // @loc user/apps/code/grammar.hydro:1630
             goto .ret
-            .L244:
+            .L257:
+        // @loc user/apps/code/grammar.hydro:1633
             a0 := r_s0
             a1 := r_s1
             addr.near @t0, _hstr_8839
@@ -9686,17 +11871,32 @@ tm_compile_one_obj:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:1634
             t0 = mem64[stack + frame.l23]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1635
             a0 := r_s3
             a1 := r_s4
             a2 := r_s0
             a3 = mem64[stack + frame.l3]
-            a4 = mem64[stack + frame.l23]
+            t0 = mem64[stack + frame.l23]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             t0 = mem64[stack + frame.l5]
             t0 += 1
             t0:32 := t0:32
-            a5 := t0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke tm_collect_patterns
             end
         .ret:
@@ -9704,57 +11904,98 @@ tm_compile_one_obj:
         ret
     end
 
+// @hydro-local load_textmate_json reg *GrammarRegistry user/apps/code/grammar.hydro 1639 0 0 0 8 3
+// @hydro-local load_textmate_json src const*u8 user/apps/code/grammar.hydro 1639 0 0 8 8 3
+// @hydro-local load_textmate_json len u64 user/apps/code/grammar.hydro 1639 0 0 16 8 3
+// @hydro-local load_textmate_json tok_scratch *json.JsonToken user/apps/code/grammar.hydro 1639 0 0 24 8 3
+// @hydro-local load_textmate_json tok_cap u32 user/apps/code/grammar.hydro 1639 0 0 32 4 3
+// @hydro-local load_textmate_json doc json.JsonDoc user/apps/code/grammar.hydro 1641 0 0 40 32 2
+// @hydro-local load_textmate_json gid u32 user/apps/code/grammar.hydro 1645 0 0 72 4 2
+// @hydro-local load_textmate_json g *GrammarDef user/apps/code/grammar.hydro 1646 1 0 0 8 6
+// @hydro-local load_textmate_json tmp [128]u8 user/apps/code/grammar.hydro 1654 0 0 80 128 2
+// @hydro-local load_textmate_json name_i i64 user/apps/code/grammar.hydro 1655 0 0 208 8 2
+// @hydro-local load_textmate_json nlen i64 user/apps/code/grammar.hydro 1657 0 0 216 8 2
+// @hydro-local load_textmate_json sn_i i64 user/apps/code/grammar.hydro 1662 0 0 224 8 2
+// @hydro-local load_textmate_json slen i64 user/apps/code/grammar.hydro 1664 0 0 232 8 2
+// @hydro-local load_textmate_json start u32 user/apps/code/grammar.hydro 1666 0 0 240 4 2
+// @hydro-local load_textmate_json k u32 user/apps/code/grammar.hydro 1667 1 1 0 4 6
+// @hydro-local load_textmate_json k u32 user/apps/code/grammar.hydro 1676 1 3 0 4 6
+// @hydro-local load_textmate_json o u32 user/apps/code/grammar.hydro 1677 1 2 0 4 6
+// @hydro-local load_textmate_json ft_i i64 user/apps/code/grammar.hydro 1685 0 0 248 8 2
+// @hydro-local load_textmate_json cur i64 user/apps/code/grammar.hydro 1687 1 4 0 8 6
+// @hydro-local load_textmate_json flen i64 user/apps/code/grammar.hydro 1689 0 0 256 8 2
+// @hydro-local load_textmate_json repo_i i64 user/apps/code/grammar.hydro 1702 0 0 264 8 2
+// @hydro-local load_textmate_json pats_i i64 user/apps/code/grammar.hydro 1703 0 0 272 8 2
+// @loc user/apps/code/grammar.hydro:1639
 align 4
 load_textmate_json:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l4: u64, l5: u8[32], l6: u64, l8: u8[128], l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l17: u64, l19: u64, l20: u64, l21: u64, e0: u64, e1: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l4: u64, l5: u8[32], l6: u64, l8: u8[128], l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l17: u64, l19: u64, l20: u64, l21: u64, e0: u64, e1: u64), outargs 48, align 16
+            t0:32 := t0:32
+            mem64[stack + frame.l4] = t0
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-            mem64[stack + frame.l4] = a4
+        // @loc user/apps/code/grammar.hydro:1640
             t0 = mem64[stack + frame.l1]
             if t0 == 0 then
-                goto .L248
+                goto .L261
             end
             t0 = mem64[stack + frame.l2]
             if t0 == 0 then
-                goto .L248
+                goto .L261
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0]
             if t0 <u 64 then
-                goto .L247
+                goto .L260
             end
-            .L248:
+            .L261:
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
-            .L247:
+            .L260:
+        // @loc user/apps/code/grammar.hydro:1641
+        // @loc user/apps/code/grammar.hydro:1642
             a0 = mem64[stack + frame.l1]
             t0 = mem64[stack + frame.l2]
             a1 := t0
             a2 = mem64[stack + frame.l3]
             a3 = mem64[stack + frame.l4]
             addr_stack @t0, frame.l5
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke json.parse
             t0 := r0
             if t0 ~= 0 then
-                goto .L249
+                goto .L262
             end
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             r0 := t0
             goto .ret
-            .L249:
+            .L262:
+        // @loc user/apps/code/grammar.hydro:1643
             addr_stack @t0, frame.l5
             t0 = mem32[t0 + 24]
             if t0 == 0 then
@@ -9764,9 +12005,11 @@ load_textmate_json:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1645
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0]
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/grammar.hydro:1646
             t0 = mem64[stack + frame.l0]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -9776,20 +12019,28 @@ load_textmate_json:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:1647
             a0 := r_s0
             invoke init_grammar_def
+        // @loc user/apps/code/grammar.hydro:1648
             t0 = 1
             mem8[r_s0 + 10] = t0
+        // @loc user/apps/code/grammar.hydro:1649
             t0 = 0
             mem8[r_s0 + 3] = t0
+        // @loc user/apps/code/grammar.hydro:1650
             t0 = 0
             mem8[r_s0 + 5] = t0
+        // @loc user/apps/code/grammar.hydro:1651
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 12]
             t0 = zext16(t0)
             mem16[r_s0 + 12] = t0
+        // @loc user/apps/code/grammar.hydro:1652
             t0 = 0
             mem16[r_s0 + 14] = t0
+        // @loc user/apps/code/grammar.hydro:1654
+        // @loc user/apps/code/grammar.hydro:1655
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
@@ -9798,6 +12049,7 @@ load_textmate_json:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:1656
             t0 = mem64[stack + frame.l9]
             if t0 <s 0 then
             t0 = 1
@@ -9806,6 +12058,7 @@ load_textmate_json:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1657
             addr_stack @t0, frame.l5
             a0 := t0
             t0 = mem64[stack + frame.l9]
@@ -9821,6 +12074,7 @@ load_textmate_json:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:1658
             t0 = mem64[stack + frame.l10]
             if t0 <=s 0 then
             t0 = 1
@@ -9829,6 +12083,7 @@ load_textmate_json:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1659
             t0 := r_s0
             t0 += 40
             mem64[stack + frame.e0] = t0
@@ -9847,7 +12102,9 @@ load_textmate_json:
             a3 := t0
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0 + 1] = t0
+        // @loc user/apps/code/grammar.hydro:1662
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
@@ -9856,8 +12113,10 @@ load_textmate_json:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1663
             t0 = mem64[stack + frame.l11]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1664
             addr_stack @t0, frame.l5
             a0 := t0
             t0 = mem64[stack + frame.l11]
@@ -9873,30 +12132,31 @@ load_textmate_json:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l12] = t0
+        // @loc user/apps/code/grammar.hydro:1665
             t0 = mem64[stack + frame.l12]
             if t0 >s 0 then
+        // @loc user/apps/code/grammar.hydro:1666
             t0 = 0
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:1667
             r_s1 = 0
-            .L250:
+        // @loc user/apps/code/grammar.hydro:1668
+            .L263:
             t0 = mem64[stack + frame.l12]
             t0:32 := t0:32
             if r_s1 >=u t0 then
-                goto .L251
+                goto .L264
             end
-            addr_stack @t0, frame.l8
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:1669
+            addr_stack @t1, frame.l8
+            t0 = mem8[t1 + r_s1]
             mem64[stack + frame.e0] = t0
             t0 = 46
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L252
+                goto .L265
             end
             t0 := r_s1
             t0 += 1
@@ -9907,17 +12167,19 @@ load_textmate_json:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L252
+                goto .L265
             end
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-            .L252:
+            .L265:
+        // @loc user/apps/code/grammar.hydro:1670
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L250
-            .L251:
+            goto .L263
+            .L264:
+        // @loc user/apps/code/grammar.hydro:1672
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -9940,22 +12202,28 @@ load_textmate_json:
             a3 := t0
             invoke copy_clamped
             t0 := r0
+            t0 = zext8(t0)
             mem8[r_s0] = t0
             end
             end
+        // @loc user/apps/code/grammar.hydro:1675
             t0 = mem8[r_s0]
             if t0 == 0 then
+        // @loc user/apps/code/grammar.hydro:1676
             r_s3 = 0
+        // @loc user/apps/code/grammar.hydro:1677
             r_s2 = 0
-            .L253:
+        // @loc user/apps/code/grammar.hydro:1678
+            .L266:
             t0 = mem8[r_s0 + 1]
             t0:32 := t0:32
             if r_s3 >=u t0 then
-                goto .L254
+                goto .L267
             end
             if r_s2 >=u 23 then
-                goto .L254
+                goto .L267
             end
+        // @loc user/apps/code/grammar.hydro:1679
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -9973,14 +12241,16 @@ load_textmate_json:
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             r_s2 += 1
             r_s2:32 := r_s2:32
             r_s3 += 1
             r_s3:32 := r_s3:32
-            goto .L253
-            .L254:
+            goto .L266
+            .L267:
+        // @loc user/apps/code/grammar.hydro:1681
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -9995,6 +12265,7 @@ load_textmate_json:
             t0 = zext8(t0)
             mem8[r_s0] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1685
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
@@ -10003,8 +12274,10 @@ load_textmate_json:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/grammar.hydro:1686
             t0 = mem64[stack + frame.l17]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1687
             addr_stack @t0, frame.l5
             a0 := t0
             t0 = mem64[stack + frame.l17]
@@ -10013,10 +12286,12 @@ load_textmate_json:
             invoke json.first_child
             t0 := r0
             r_s4 := t0
-            .L255:
+        // @loc user/apps/code/grammar.hydro:1688
+            .L268:
             if r_s4 <s 0 then
-                goto .L256
+                goto .L269
             end
+        // @loc user/apps/code/grammar.hydro:1689
             addr_stack @t0, frame.l5
             a0 := t0
             t0 := r_s4
@@ -10032,8 +12307,10 @@ load_textmate_json:
             invoke json.unescape
             t0 := r0
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:1690
             t0 = mem64[stack + frame.l19]
             if t0 >s 0 then
+        // @loc user/apps/code/grammar.hydro:1691
             addr_stack @t0, frame.l8
             t0 = mem8[t0 + 1]
             mem64[stack + frame.e0] = t0
@@ -10042,6 +12319,7 @@ load_textmate_json:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
+        // @loc user/apps/code/grammar.hydro:1692
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l6]
             a2 = 0
@@ -10053,9 +12331,16 @@ load_textmate_json:
             a3 := t0
             t0 = mem64[stack + frame.l19]
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_ext
             else
+        // @loc user/apps/code/grammar.hydro:1694
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -10066,6 +12351,7 @@ load_textmate_json:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1695
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l6]
             a2 = 0
@@ -10079,10 +12365,17 @@ load_textmate_json:
             t0:32 := t0:32
             t0 += 1
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke add_ext
             end
             end
+        // @loc user/apps/code/grammar.hydro:1698
             addr_stack @t0, frame.l5
             a0 := t0
             t0 := r_s4
@@ -10091,9 +12384,10 @@ load_textmate_json:
             invoke json.next
             t0 := r0
             r_s4 := t0
-            goto .L255
-            .L256:
+            goto .L268
+            .L269:
             end
+        // @loc user/apps/code/grammar.hydro:1702
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
@@ -10102,6 +12396,7 @@ load_textmate_json:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:1703
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = 0
@@ -10110,17 +12405,34 @@ load_textmate_json:
             invoke json.object_get
             t0 := r0
             mem64[stack + frame.l21] = t0
+        // @loc user/apps/code/grammar.hydro:1704
             t0 = mem64[stack + frame.l21]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1705
             a0 = mem64[stack + frame.l0]
             a1 := r_s0
             addr_stack @t0, frame.l5
             a2 := t0
             a3 = mem64[stack + frame.l20]
-            a4 = mem64[stack + frame.l21]
-            a5 = 0
+            t0 = mem64[stack + frame.l21]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke tm_collect_patterns
             end
+        // @loc user/apps/code/grammar.hydro:1708
             t0 = mem16[r_s0 + 14]
             if t0 == 0 then
             t0 = 1
@@ -10129,6 +12441,7 @@ load_textmate_json:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1709
             t0 = mem64[stack + frame.l0]
             mem64[stack + frame.e0] = t0
             t0 = mem32[t0]
@@ -10136,6 +12449,7 @@ load_textmate_json:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1710
             t0 = mem64[stack + frame.l6]
             t0 = sext32(t0)
             r0 := t0
@@ -10144,40 +12458,69 @@ load_textmate_json:
         ret
     end
 
+// @hydro-local is_gram_ident_ch g const*GrammarDef user/apps/code/grammar.hydro 1717 1 1 0 8 7
+// @hydro-local is_gram_ident_ch ch u8 user/apps/code/grammar.hydro 1717 1 2 0 1 7
+// @hydro-local is_gram_ident_ch i u32 user/apps/code/grammar.hydro 1719 1 0 0 4 6
+// @loc user/apps/code/grammar.hydro:1717
 align 4
 is_gram_ident_ch:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
         frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s1 := a0
             r_s2 := a1
-            a0 := r_s2
-            invoke is_alpha
-            t0 := r0
-            if t0 ~= 0 then
-                goto .L258
+            r_s2 = zext8(r_s2)
+        // @loc user/apps/code/grammar.hydro:1718
+            t0 = 97
+            t0 = zext8(t0)
+            if r_s2 <u t0 then
+                goto .L272
             end
-            a0 := r_s2
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
-                goto .L257
+            t0 = 122
+            t0 = zext8(t0)
+            if r_s2 <=u t0 then
+                goto .L271
             end
-            .L258:
+            .L272:
+            t0 = 65
+            t0 = zext8(t0)
+            if r_s2 <u t0 then
+                goto .L273
+            end
+            t0 = 90
+            t0 = zext8(t0)
+            if r_s2 <=u t0 then
+                goto .L271
+            end
+            .L273:
+            t0 = 48
+            t0 = zext8(t0)
+            if r_s2 <u t0 then
+                goto .L270
+            end
+            t0 = 57
+            t0 = zext8(t0)
+            if r_s2 >u t0 then
+                goto .L270
+            end
+            .L271:
             t0 = 1
             r0 := t0
             goto .ret
-            .L257:
+            .L270:
+        // @loc user/apps/code/grammar.hydro:1719
             r_s0 = 0
-            .L259:
+        // @loc user/apps/code/grammar.hydro:1720
+            .L274:
             t0 = mem8[r_s1 + 9]
             t0:32 := t0:32
             if r_s0 >=u t0 then
-                goto .L260
+                goto .L275
             end
+        // @loc user/apps/code/grammar.hydro:1721
             t0 := r_s1
             t0 += 72
             mem64[stack + frame.e0] = t0
@@ -10190,10 +12533,12 @@ is_gram_ident_ch:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1722
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L259
-            .L260:
+            goto .L274
+            .L275:
+        // @loc user/apps/code/grammar.hydro:1724
             t0 = 0
             r0 := t0
         .ret:
@@ -10201,54 +12546,68 @@ is_gram_ident_ch:
         ret
     end
 
+// @hydro-local match_literal_at line const*u8 user/apps/code/grammar.hydro 1727 1 3 0 8 7
+// @hydro-local match_literal_at llen u32 user/apps/code/grammar.hydro 1727 0 0 0 4 3
+// @hydro-local match_literal_at pos u32 user/apps/code/grammar.hydro 1727 1 2 0 4 7
+// @hydro-local match_literal_at lit const*u8 user/apps/code/grammar.hydro 1727 1 4 0 8 7
+// @hydro-local match_literal_at lit_len u32 user/apps/code/grammar.hydro 1727 1 1 0 4 7
+// @hydro-local match_literal_at k u32 user/apps/code/grammar.hydro 1729 1 0 0 4 6
+// @loc user/apps/code/grammar.hydro:1727
 align 4
 match_literal_at:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, e0: u64, e1: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+        elseif_arch x86_64
+            mov @t0, r8
+        elseif_arch aarch64
+            mov @t0, x4
+        end
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, e0: u64), align 16
+            t0:32 := t0:32
+            r_s1 := t0
             r_s3 := a0
-            mem64[stack + frame.l1] = a1
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
             r_s2 := a2
+            r_s2:32 := r_s2:32
             r_s4 := a3
-            r_s1 := a4
+        // @loc user/apps/code/grammar.hydro:1728
             if r_s1 == 0 then
-                goto .L262
+                goto .L277
             end
             t0 := r_s2
             t0 += r_s1
             t0:32 := t0:32
             t1 = mem64[stack + frame.l1]
             if t0 <=u t1 then
-                goto .L261
+                goto .L276
             end
-            .L262:
+            .L277:
             t0 = 0
             r0 := t0
             goto .ret
-            .L261:
+            .L276:
+        // @loc user/apps/code/grammar.hydro:1729
             r_s0 = 0
-            .L263:
+        // @loc user/apps/code/grammar.hydro:1730
+            .L278:
             if r_s0 >=u r_s1 then
-                goto .L264
+                goto .L279
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1731
             t0 := r_s2
             t0 += r_s0
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s3 + t0]
             mem64[stack + frame.e0] = t0
-            t0 := r_s4
-            mem64[stack + frame.e1] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e1]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s4 + r_s0]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
@@ -10256,10 +12615,12 @@ match_literal_at:
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1732
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L263
-            .L264:
+            goto .L278
+            .L279:
+        // @loc user/apps/code/grammar.hydro:1734
             t0 = 1
             r0 := t0
         .ret:
@@ -10267,27 +12628,53 @@ match_literal_at:
         ret
     end
 
+// @hydro-local emit_span out *TokenSpan user/apps/code/grammar.hydro 1737 1 1 0 8 7
+// @hydro-local emit_span cnt u32 user/apps/code/grammar.hydro 1737 1 0 0 4 7
+// @hydro-local emit_span cap u32 user/apps/code/grammar.hydro 1737 0 0 0 4 3
+// @hydro-local emit_span start u32 user/apps/code/grammar.hydro 1737 1 2 0 4 7
+// @hydro-local emit_span end_p u32 user/apps/code/grammar.hydro 1737 1 3 0 4 7
+// @hydro-local emit_span tok u8 user/apps/code/grammar.hydro 1737 1 4 0 1 7
+// @loc user/apps/code/grammar.hydro:1737
 align 4
 emit_span:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
         frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, e0: u64, e1: u64), align 16
+            t0:32 := t0:32
+            r_s3 := t0
+            t0 := t1
+            t0 = zext8(t0)
+            r_s4 := t0
             r_s1 := a0
             r_s0 := a1
-            mem64[stack + frame.l2] = a2
+            r_s0:32 := r_s0:32
+            t0 := a2
+            t0:32 := t0:32
+            mem64[stack + frame.l2] = t0
             r_s2 := a3
-            r_s3 := a4
-            r_s4 := a5
+            r_s2:32 := r_s2:32
+        // @loc user/apps/code/grammar.hydro:1738
             if r_s3 <=u r_s2 then
             t0 := r_s0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1739
             if r_s0 <=u 0 then
-                goto .L265
+                goto .L280
             end
             t0 := r_s1
             mem64[stack + frame.e0] = t0
@@ -10300,7 +12687,7 @@ emit_span:
             t0 += t1
             t0 = mem8[t0 + 4]
             if t0 ~= r_s4 then
-                goto .L265
+                goto .L280
             end
             t0 := r_s1
             mem64[stack + frame.e0] = t0
@@ -10330,8 +12717,9 @@ emit_span:
             t0 += t1
             t0:32 := t0:32
             if t0 ~= r_s2 then
-                goto .L265
+                goto .L280
             end
+        // @loc user/apps/code/grammar.hydro:1740
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -10365,16 +12753,19 @@ emit_span:
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1741
             t0 := r_s0
             r0 := t0
             goto .ret
-            .L265:
+            .L280:
+        // @loc user/apps/code/grammar.hydro:1743
             t0 = mem64[stack + frame.l2]
             if r_s0 >=u t0 then
             t0 := r_s0
             r0 := t0
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1744
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -10387,6 +12778,7 @@ emit_span:
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1745
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -10402,6 +12794,7 @@ emit_span:
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1746
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -10414,6 +12807,7 @@ emit_span:
             t0 := r_s4
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1747
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -10426,6 +12820,7 @@ emit_span:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:1748
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
@@ -10435,34 +12830,93 @@ emit_span:
         ret
     end
 
+// @hydro-local tokenize_line reg const*GrammarRegistry user/apps/code/grammar.hydro 1753 0 0 0 8 3
+// @hydro-local tokenize_line inp const*TokenizeInput user/apps/code/grammar.hydro 1753 0 0 8 8 3
+// @hydro-local tokenize_line lang_id u32 user/apps/code/grammar.hydro 1754 0 0 16 4 2
+// @hydro-local tokenize_line line const*u8 user/apps/code/grammar.hydro 1755 1 2 0 8 6
+// @hydro-local tokenize_line llen u32 user/apps/code/grammar.hydro 1756 1 1 0 4 6
+// @hydro-local tokenize_line state_in u8 user/apps/code/grammar.hydro 1757 0 0 24 1 2
+// @hydro-local tokenize_line out *TokenSpan user/apps/code/grammar.hydro 1758 0 0 32 8 2
+// @hydro-local tokenize_line out_cap u32 user/apps/code/grammar.hydro 1759 0 0 40 4 2
+// @hydro-local tokenize_line c0 u32 user/apps/code/grammar.hydro 1762 0 0 48 4 2
+// @hydro-local tokenize_line g const*GrammarDef user/apps/code/grammar.hydro 1769 1 3 0 8 6
+// @hydro-local tokenize_line default_ci u8 user/apps/code/grammar.hydro 1770 0 0 56 1 2
+// @hydro-local tokenize_line state u8 user/apps/code/grammar.hydro 1772 0 0 64 1 2
+// @hydro-local tokenize_line pos u32 user/apps/code/grammar.hydro 1773 1 0 0 4 6
+// @hydro-local tokenize_line cnt u32 user/apps/code/grammar.hydro 1774 0 0 72 4 2
+// @hydro-local tokenize_line do_emit bool user/apps/code/grammar.hydro 1775 0 0 80 1 2
+// @hydro-local tokenize_line bi u32 user/apps/code/grammar.hydro 1780 0 0 88 4 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1781 0 0 96 4 2
+// @hydro-local tokenize_line cl u32 user/apps/code/grammar.hydro 1782 0 0 104 4 2
+// @hydro-local tokenize_line closed bool user/apps/code/grammar.hydro 1783 0 0 112 1 2
+// @hydro-local tokenize_line si u32 user/apps/code/grammar.hydro 1797 0 0 120 4 2
+// @hydro-local tokenize_line sr const*StringRule user/apps/code/grammar.hydro 1798 0 0 128 8 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1799 0 0 136 4 2
+// @hydro-local tokenize_line ri u32 user/apps/code/grammar.hydro 1814 0 0 144 4 2
+// @hydro-local tokenize_line r const*PatternRule user/apps/code/grammar.hydro 1816 0 0 152 8 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1817 0 0 160 4 2
+// @hydro-local tokenize_line me i32 user/apps/code/grammar.hydro 1822 0 0 168 4 2
+// @hydro-local tokenize_line matched bool user/apps/code/grammar.hydro 1837 0 0 176 1 2
+// @hydro-local tokenize_line bi u32 user/apps/code/grammar.hydro 1838 0 0 184 4 2
+// @hydro-local tokenize_line ol u32 user/apps/code/grammar.hydro 1840 0 0 192 4 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1842 0 0 200 4 2
+// @hydro-local tokenize_line cl u32 user/apps/code/grammar.hydro 1844 0 0 208 4 2
+// @hydro-local tokenize_line closed bool user/apps/code/grammar.hydro 1845 0 0 216 1 2
+// @hydro-local tokenize_line li u32 user/apps/code/grammar.hydro 1864 0 0 224 4 2
+// @hydro-local tokenize_line si u32 user/apps/code/grammar.hydro 1877 0 0 232 4 2
+// @hydro-local tokenize_line sr const*StringRule user/apps/code/grammar.hydro 1879 1 4 0 8 6
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1881 0 0 240 4 2
+// @hydro-local tokenize_line closed bool user/apps/code/grammar.hydro 1883 0 0 248 1 2
+// @hydro-local tokenize_line r_idx u32 user/apps/code/grammar.hydro 1907 0 0 256 4 2
+// @hydro-local tokenize_line r const*PatternRule user/apps/code/grammar.hydro 1909 0 0 264 8 2
+// @hydro-local tokenize_line me i32 user/apps/code/grammar.hydro 1910 0 0 272 4 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1912 0 0 280 4 2
+// @hydro-local tokenize_line closed bool user/apps/code/grammar.hydro 1915 0 0 288 1 2
+// @hydro-local tokenize_line ee i32 user/apps/code/grammar.hydro 1920 0 0 296 4 2
+// @hydro-local tokenize_line ch u8 user/apps/code/grammar.hydro 1942 0 0 304 1 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1944 0 0 312 4 2
+// @hydro-local tokenize_line nx u8 user/apps/code/grammar.hydro 1946 0 0 320 1 2
+// @hydro-local tokenize_line ep u32 user/apps/code/grammar.hydro 1969 0 0 328 4 2
+// @hydro-local tokenize_line s0 u32 user/apps/code/grammar.hydro 1986 0 0 336 4 2
+// @hydro-local tokenize_line prev_ch u8 user/apps/code/grammar.hydro 1987 0 0 344 1 2
+// @hydro-local tokenize_line tok u8 user/apps/code/grammar.hydro 1991 0 0 352 1 2
+// @hydro-local tokenize_line lk u32 user/apps/code/grammar.hydro 1996 0 0 360 4 2
+// @loc user/apps/code/grammar.hydro:1753
 align 4
 tokenize_line:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l5: u64, l6: u64, l7: u64, l8: u64, l10: u64, l11: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l5: u64, l6: u64, l7: u64, l8: u64, l10: u64, l11: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, e0: u64, e1: u64), outargs 48, align 16
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
+        // @loc user/apps/code/grammar.hydro:1754
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0]
             mem64[stack + frame.l2] = t0
+        // @loc user/apps/code/grammar.hydro:1755
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0 + 16]
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:1756
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 4]
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:1757
             t0 = mem64[stack + frame.l1]
             t0 = mem8[t0 + 8]
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/grammar.hydro:1758
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/grammar.hydro:1759
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 12]
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/grammar.hydro:1760
             if r_s1 == 0 then
             t0 = 0
             mem64[stack + frame.e0] = t0
@@ -10471,9 +12925,10 @@ tokenize_line:
             r0 = mem64[stack + frame.e0]
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:1761
             t0 = mem64[stack + frame.l2]
             if t0 == 0 then
-                goto .L267
+                goto .L282
             end
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
@@ -10482,30 +12937,50 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
-                goto .L266
+                goto .L281
             end
-            .L267:
+            .L282:
+        // @loc user/apps/code/grammar.hydro:1762
             t0 = 0
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:1763
             t0 = mem64[stack + frame.l6]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1764
             a0 = mem64[stack + frame.l6]
             a1 = 0
             a2 = mem64[stack + frame.l7]
             a3 = 0
-            a4 := r_s1
-            a5 = 0
+            t0 := r_s1
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l8] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1766
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
             t0 = 0
             r1 := t0
             r0 = mem64[stack + frame.e0]
             goto .ret
-            .L266:
+            .L281:
+        // @loc user/apps/code/grammar.hydro:1769
             t0 = mem64[stack + frame.l0]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -10515,18 +12990,24 @@ tokenize_line:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:1770
             t0 = 0
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:1771
             t0 = mem8[r_s3 + 2]
             if t0 == 0 then
             t0 = 1
             mem64[stack + frame.l10] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1772
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1773
             r_s0 = 0
+        // @loc user/apps/code/grammar.hydro:1774
             t0 = 0
             mem64[stack + frame.l13] = t0
+        // @loc user/apps/code/grammar.hydro:1775
             t0 = mem64[stack + frame.l6]
             t1 = 0
             if t0 ~= t1 then
@@ -10535,7 +13016,7 @@ tokenize_line:
                 t0 = 0
             end
             if t0 == 0 then
-                goto .L268
+                goto .L283
             end
             t0 = mem64[stack + frame.l7]
             t1 = 0
@@ -10544,27 +13025,32 @@ tokenize_line:
             else
                 t0 = 0
             end
-            .L268:
+            .L283:
             mem64[stack + frame.l14] = t0
-            .L269:
+        // @loc user/apps/code/grammar.hydro:1777
+            .L284:
             if r_s0 >=u r_s1 then
-                goto .L270
+                goto .L285
             end
+        // @loc user/apps/code/grammar.hydro:1779
             t0 = mem64[stack + frame.l11]
             if t0 <u 1 then
-                goto .L271
+                goto .L286
             end
             t0 = mem64[stack + frame.l11]
             if t0 >=u 3 then
-                goto .L271
+                goto .L286
             end
+        // @loc user/apps/code/grammar.hydro:1780
             t0 = mem64[stack + frame.l11]
             t0 -= 1
             t0 = zext8(t0)
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
+        // @loc user/apps/code/grammar.hydro:1781
             t0 := r_s0
             mem64[stack + frame.l16] = t0
+        // @loc user/apps/code/grammar.hydro:1782
             t0 := r_s3
             t0 += 118
             mem64[stack + frame.e0] = t0
@@ -10574,12 +13060,15 @@ tokenize_line:
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
+        // @loc user/apps/code/grammar.hydro:1783
             t0 = 0
             mem64[stack + frame.l18] = t0
-            .L272:
+        // @loc user/apps/code/grammar.hydro:1784
+            .L287:
             if r_s0 >=u r_s1 then
-                goto .L273
+                goto .L288
             end
+        // @loc user/apps/code/grammar.hydro:1785
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -10587,63 +13076,95 @@ tokenize_line:
             t0 += 136
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l15]
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a3 := t0
-            a4 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l17]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1786
             t0 = mem64[stack + frame.l17]
             r_s0 += t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1787
             t0 = 0
             mem64[stack + frame.l11] = t0
+        // @loc user/apps/code/grammar.hydro:1788
             t0 = 1
             mem64[stack + frame.l18] = t0
-            goto .L273
+        // @loc user/apps/code/grammar.hydro:1789
+            goto .L288
             end
+        // @loc user/apps/code/grammar.hydro:1791
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L272
-            .L273:
+            goto .L287
+            .L288:
+        // @loc user/apps/code/grammar.hydro:1793
             t0 = mem64[stack + frame.l18]
             if t0 ~= 0 then
-                goto .L274
+                goto .L289
             end
             r_s0 := r_s1
-            .L274:
+            .L289:
+        // @loc user/apps/code/grammar.hydro:1794
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l16]
-            a4 := r_s0
-            a5 = 1
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 1
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-            goto .L269
-            goto .L275
-            .L271:
+        // @loc user/apps/code/grammar.hydro:1795
+            goto .L284
+            goto .L290
+            .L286:
+        // @loc user/apps/code/grammar.hydro:1796
             t0 = mem64[stack + frame.l11]
             if t0 <u 3 then
-                goto .L276
+                goto .L291
             end
             t0 = mem64[stack + frame.l11]
             if t0 >=u 9 then
-                goto .L276
+                goto .L291
             end
+        // @loc user/apps/code/grammar.hydro:1797
             t0 = mem64[stack + frame.l11]
             t0 -= 3
             t0 = zext8(t0)
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
+        // @loc user/apps/code/grammar.hydro:1798
             t0 := r_s3
             t0 += 152
             mem64[stack + frame.e0] = t0
@@ -10653,41 +13174,41 @@ tokenize_line:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l20] = t0
+        // @loc user/apps/code/grammar.hydro:1799
             t0 := r_s0
             mem64[stack + frame.l21] = t0
-            .L277:
+        // @loc user/apps/code/grammar.hydro:1800
+            .L292:
             if r_s0 >=u r_s1 then
-                goto .L278
+                goto .L293
             end
+        // @loc user/apps/code/grammar.hydro:1801
             t0 = mem64[stack + frame.l20]
             t0 = mem8[t0 + 2]
             if t0 == 0 then
-                goto .L279
+                goto .L294
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l20]
             t0 = mem8[t0 + 2]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L279
+                goto .L294
             end
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             if t0 >=u r_s1 then
-                goto .L279
+                goto .L294
             end
+        // @loc user/apps/code/grammar.hydro:1802
             r_s0 += 2
             r_s0:32 := r_s0:32
-            goto .L280
-            .L279:
+            goto .L295
+            .L294:
+        // @loc user/apps/code/grammar.hydro:1803
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -10701,42 +13222,71 @@ tokenize_line:
             t0 = mem64[stack + frame.l20]
             t0 = mem8[t0 + 1]
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1804
             t0 = mem64[stack + frame.l20]
             t0 = mem8[t0 + 1]
             t0:32 := t0:32
             r_s0 += t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1805
             t0 = 0
             mem64[stack + frame.l11] = t0
-            goto .L278
+        // @loc user/apps/code/grammar.hydro:1806
+            goto .L293
             else
+        // @loc user/apps/code/grammar.hydro:1808
             r_s0 += 1
             r_s0:32 := r_s0:32
             end
-            .L280:
-            goto .L277
-            .L278:
+            .L295:
+            goto .L292
+            .L293:
+        // @loc user/apps/code/grammar.hydro:1811
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l21]
-            a4 := r_s0
-            a5 = 2
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 2
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-            goto .L269
-            goto .L281
-            .L276:
+        // @loc user/apps/code/grammar.hydro:1812
+            goto .L284
+            goto .L296
+            .L291:
+        // @loc user/apps/code/grammar.hydro:1813
             t0 = mem64[stack + frame.l11]
             if t0 >=u 9 then
+        // @loc user/apps/code/grammar.hydro:1814
             t0 = mem16[r_s3 + 12]
             t0:32 := t0:32
             mem64[stack + frame.e0] = t0
@@ -10749,6 +13299,7 @@ tokenize_line:
             t0 += t1
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
+        // @loc user/apps/code/grammar.hydro:1815
             t0 = mem64[stack + frame.l22]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -10758,8 +13309,9 @@ tokenize_line:
             if t0 >=u t1 then
             t0 = 0
             mem64[stack + frame.l11] = t0
-            goto .L269
+            goto .L284
             end
+        // @loc user/apps/code/grammar.hydro:1816
             t0 = mem64[stack + frame.l0]
             movi @t1, 119840
             t0 += t1
@@ -10770,41 +13322,41 @@ tokenize_line:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l23] = t0
+        // @loc user/apps/code/grammar.hydro:1817
             t0 := r_s0
             mem64[stack + frame.l24] = t0
-            .L282:
+        // @loc user/apps/code/grammar.hydro:1818
+            .L297:
             if r_s0 >=u r_s1 then
-                goto .L283
+                goto .L298
             end
+        // @loc user/apps/code/grammar.hydro:1819
             t0 = mem64[stack + frame.l23]
             t0 = mem8[t0 + 3]
             if t0 == 0 then
-                goto .L284
+                goto .L299
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l23]
             t0 = mem8[t0 + 3]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L284
+                goto .L299
             end
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             if t0 >=u r_s1 then
-                goto .L284
+                goto .L299
             end
+        // @loc user/apps/code/grammar.hydro:1820
             r_s0 += 2
             r_s0:32 := r_s0:32
-            goto .L285
-            .L284:
+            goto .L300
+            .L299:
+        // @loc user/apps/code/grammar.hydro:1822
             t0 = mem64[stack + frame.l0]
             movi @t1, 136224
             t0 += t1
@@ -10820,58 +13372,98 @@ tokenize_line:
             a1 := t0
             a2 := r_s2
             a3 := r_s1
-            a4 := r_s0
-            a5 = mem64[stack + frame.l10]
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = mem64[stack + frame.l10]
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke regex_exec_at
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l25] = t0
+        // @loc user/apps/code/grammar.hydro:1823
             t0 = mem64[stack + frame.l25]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1824
             t0 = mem64[stack + frame.l25]
             t0:32 := t0:32
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:1825
             t0 = mem64[stack + frame.l24]
             if r_s0 ~= t0 then
-                goto .L286
+                goto .L301
             end
             if r_s0 >=u r_s1 then
-                goto .L286
+                goto .L301
             end
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L286:
+            .L301:
+        // @loc user/apps/code/grammar.hydro:1826
             t0 = 0
             mem64[stack + frame.l11] = t0
-            goto .L283
+        // @loc user/apps/code/grammar.hydro:1827
+            goto .L298
             end
+        // @loc user/apps/code/grammar.hydro:1829
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L285:
-            goto .L282
-            .L283:
+            .L300:
+            goto .L297
+            .L298:
+        // @loc user/apps/code/grammar.hydro:1832
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l24]
-            a4 := r_s0
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             t0 = mem64[stack + frame.l23]
             t0 = mem8[t0 + 1]
-            a5 := t0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-            goto .L269
+        // @loc user/apps/code/grammar.hydro:1833
+            goto .L284
             end
-            .L281:
-            .L275:
+            .L296:
+            .L290:
+        // @loc user/apps/code/grammar.hydro:1837
             t0 = 0
             mem64[stack + frame.l26] = t0
+        // @loc user/apps/code/grammar.hydro:1838
             t0 = 0
             mem64[stack + frame.l27] = t0
-            .L287:
+        // @loc user/apps/code/grammar.hydro:1839
+            .L302:
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.e0] = t0
             t0 = mem8[r_s3 + 7]
@@ -10879,8 +13471,9 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L288
+                goto .L303
             end
+        // @loc user/apps/code/grammar.hydro:1840
             t0 := r_s3
             t0 += 116
             mem64[stack + frame.e0] = t0
@@ -10890,6 +13483,7 @@ tokenize_line:
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
+        // @loc user/apps/code/grammar.hydro:1841
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -10897,21 +13491,30 @@ tokenize_line:
             t0 += 120
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l27]
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a3 := t0
-            a4 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l28]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1842
             t0 := r_s0
             mem64[stack + frame.l29] = t0
+        // @loc user/apps/code/grammar.hydro:1843
             t0 = mem64[stack + frame.l28]
             r_s0 += t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1844
             t0 := r_s3
             t0 += 118
             mem64[stack + frame.e0] = t0
@@ -10921,12 +13524,15 @@ tokenize_line:
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l30] = t0
+        // @loc user/apps/code/grammar.hydro:1845
             t0 = 0
             mem64[stack + frame.l31] = t0
-            .L289:
+        // @loc user/apps/code/grammar.hydro:1846
+            .L304:
             if r_s0 >=u r_s1 then
-                goto .L290
+                goto .L305
             end
+        // @loc user/apps/code/grammar.hydro:1847
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -10934,30 +13540,41 @@ tokenize_line:
             t0 += 136
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l27]
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a3 := t0
-            a4 = mem64[stack + frame.l30]
+            t0 = mem64[stack + frame.l30]
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1848
             t0 = mem64[stack + frame.l30]
             r_s0 += t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1849
             t0 = 1
             mem64[stack + frame.l31] = t0
-            goto .L290
+        // @loc user/apps/code/grammar.hydro:1850
+            goto .L305
             end
+        // @loc user/apps/code/grammar.hydro:1852
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L289
-            .L290:
+            goto .L304
+            .L305:
+        // @loc user/apps/code/grammar.hydro:1854
             t0 = mem64[stack + frame.l31]
             if t0 ~= 0 then
-                goto .L291
+                goto .L306
             end
             t0 = 1
             mem64[stack + frame.e0] = t0
@@ -10968,36 +13585,58 @@ tokenize_line:
             t0 += t1
             t0 = zext8(t0)
             mem64[stack + frame.l11] = t0
-            .L291:
+            .L306:
+        // @loc user/apps/code/grammar.hydro:1855
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l29]
-            a4 := r_s0
-            a5 = 1
-            invoke emit_span
-            t0 := r0
-            mem64[stack + frame.l13] = t0
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
             end
             t0 = 1
-            mem64[stack + frame.l26] = t0
-            goto .L288
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
             end
+            invoke emit_span
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.l13] = t0
+            end
+        // @loc user/apps/code/grammar.hydro:1856
+            t0 = 1
+            mem64[stack + frame.l26] = t0
+        // @loc user/apps/code/grammar.hydro:1857
+            goto .L303
+            end
+        // @loc user/apps/code/grammar.hydro:1859
             t0 = mem64[stack + frame.l27]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
-            goto .L287
-            .L288:
+            goto .L302
+            .L303:
+        // @loc user/apps/code/grammar.hydro:1861
             t0 = mem64[stack + frame.l26]
             if t0 ~= 0 then
-            goto .L269
+            goto .L284
             end
+        // @loc user/apps/code/grammar.hydro:1864
             t0 = 0
             mem64[stack + frame.l32] = t0
-            .L292:
+        // @loc user/apps/code/grammar.hydro:1865
+            .L307:
             t0 = mem64[stack + frame.l32]
             mem64[stack + frame.e0] = t0
             t0 = mem8[r_s3 + 6]
@@ -11005,8 +13644,9 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L293
+                goto .L308
             end
+        // @loc user/apps/code/grammar.hydro:1866
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -11014,8 +13654,7 @@ tokenize_line:
             t0 += 92
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l32]
-            t1 = 8
-            t0 *= t1
+            t0 <<= 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             t0 += t1
@@ -11028,40 +13667,69 @@ tokenize_line:
             t0 += t1
             t0 = mem8[t0]
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1867
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 := r_s0
-            a4 := r_s1
-            a5 = 1
+            t0 := r_s1
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 1
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1868
             r_s0 := r_s1
+        // @loc user/apps/code/grammar.hydro:1869
             t0 = 1
             mem64[stack + frame.l26] = t0
-            goto .L293
+        // @loc user/apps/code/grammar.hydro:1870
+            goto .L308
             end
+        // @loc user/apps/code/grammar.hydro:1872
             t0 = mem64[stack + frame.l32]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l32] = t0
-            goto .L292
-            .L293:
+            goto .L307
+            .L308:
+        // @loc user/apps/code/grammar.hydro:1874
             t0 = mem64[stack + frame.l26]
             if t0 ~= 0 then
-            goto .L269
+            goto .L284
             end
+        // @loc user/apps/code/grammar.hydro:1877
             t0 = 0
             mem64[stack + frame.l33] = t0
-            .L294:
+        // @loc user/apps/code/grammar.hydro:1878
+            .L309:
             t0 = mem64[stack + frame.l33]
             mem64[stack + frame.e0] = t0
             t0 = mem8[r_s3 + 8]
@@ -11069,8 +13737,9 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L295
+                goto .L310
             end
+        // @loc user/apps/code/grammar.hydro:1879
             t0 := r_s3
             t0 += 152
             mem64[stack + frame.e0] = t0
@@ -11080,6 +13749,7 @@ tokenize_line:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:1880
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -11092,49 +13762,57 @@ tokenize_line:
             a3 := t0
             t0 = mem8[r_s4]
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1881
             t0 := r_s0
             mem64[stack + frame.l35] = t0
+        // @loc user/apps/code/grammar.hydro:1882
             t0 = mem8[r_s4]
             t0:32 := t0:32
             r_s0 += t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1883
             t0 = 0
             mem64[stack + frame.l36] = t0
-            .L296:
+        // @loc user/apps/code/grammar.hydro:1884
+            .L311:
             if r_s0 >=u r_s1 then
-                goto .L297
+                goto .L312
             end
+        // @loc user/apps/code/grammar.hydro:1885
             t0 = mem8[r_s4 + 2]
             if t0 == 0 then
-                goto .L298
+                goto .L313
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem8[r_s4 + 2]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L298
+                goto .L313
             end
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             if t0 >=u r_s1 then
-                goto .L298
+                goto .L313
             end
+        // @loc user/apps/code/grammar.hydro:1886
             r_s0 += 2
             r_s0:32 := r_s0:32
-            goto .L299
-            .L298:
+            goto .L314
+            .L313:
+        // @loc user/apps/code/grammar.hydro:1887
             a0 := r_s2
             a1 := r_s1
             a2 := r_s0
@@ -11147,32 +13825,44 @@ tokenize_line:
             a3 := t0
             t0 = mem8[r_s4 + 1]
             t0:32 := t0:32
-            a4 := t0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             invoke match_literal_at
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1888
             t0 = mem8[r_s4 + 1]
             t0:32 := t0:32
             r_s0 += t0
             r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1889
             t0 = 1
             mem64[stack + frame.l36] = t0
-            goto .L297
+        // @loc user/apps/code/grammar.hydro:1890
+            goto .L312
             else
+        // @loc user/apps/code/grammar.hydro:1892
             r_s0 += 1
             r_s0:32 := r_s0:32
             end
-            .L299:
-            goto .L296
-            .L297:
+            .L314:
+            goto .L311
+            .L312:
+        // @loc user/apps/code/grammar.hydro:1895
             t0 = mem64[stack + frame.l36]
             if t0 ~= 0 then
-                goto .L300
+                goto .L315
             end
             t0 = mem8[r_s4 + 3]
             if t0 == 0 then
-                goto .L300
+                goto .L315
             end
+        // @loc user/apps/code/grammar.hydro:1896
             t0 = 3
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l33]
@@ -11182,36 +13872,58 @@ tokenize_line:
             t0 += t1
             t0 = zext8(t0)
             mem64[stack + frame.l11] = t0
-            .L300:
+            .L315:
+        // @loc user/apps/code/grammar.hydro:1898
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l35]
-            a4 := r_s0
-            a5 = 2
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 2
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1899
             t0 = 1
             mem64[stack + frame.l26] = t0
-            goto .L295
+        // @loc user/apps/code/grammar.hydro:1900
+            goto .L310
             end
+        // @loc user/apps/code/grammar.hydro:1902
             t0 = mem64[stack + frame.l33]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l33] = t0
-            goto .L294
-            .L295:
+            goto .L309
+            .L310:
+        // @loc user/apps/code/grammar.hydro:1904
             t0 = mem64[stack + frame.l26]
             if t0 ~= 0 then
-            goto .L269
+            goto .L284
             end
+        // @loc user/apps/code/grammar.hydro:1907
             t0 = 0
             mem64[stack + frame.l37] = t0
-            .L301:
+        // @loc user/apps/code/grammar.hydro:1908
+            .L316:
             t0 = mem64[stack + frame.l37]
             mem64[stack + frame.e0] = t0
             t0 = mem16[r_s3 + 14]
@@ -11219,8 +13931,9 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L302
+                goto .L317
             end
+        // @loc user/apps/code/grammar.hydro:1909
             t0 = mem64[stack + frame.l0]
             movi @t1, 119840
             t0 += t1
@@ -11235,6 +13948,7 @@ tokenize_line:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l38] = t0
+        // @loc user/apps/code/grammar.hydro:1910
             t0 = mem64[stack + frame.l0]
             movi @t1, 136224
             t0 += t1
@@ -11250,11 +13964,27 @@ tokenize_line:
             a1 := t0
             a2 := r_s2
             a3 := r_s1
-            a4 := r_s0
-            a5 = mem64[stack + frame.l10]
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = mem64[stack + frame.l10]
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke regex_exec_at
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l39] = t0
+        // @loc user/apps/code/grammar.hydro:1911
             t0 = mem64[stack + frame.l39]
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -11262,49 +13992,52 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
+        // @loc user/apps/code/grammar.hydro:1912
             t0 := r_s0
             mem64[stack + frame.l40] = t0
+        // @loc user/apps/code/grammar.hydro:1913
             t0 = mem64[stack + frame.l39]
             t0:32 := t0:32
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:1914
             t0 = mem64[stack + frame.l38]
             t0 = mem8[t0]
             if t0 == 2 then
+        // @loc user/apps/code/grammar.hydro:1915
             t0 = 0
             mem64[stack + frame.l41] = t0
-            .L303:
+        // @loc user/apps/code/grammar.hydro:1916
+            .L318:
             if r_s0 >=u r_s1 then
-                goto .L304
+                goto .L319
             end
+        // @loc user/apps/code/grammar.hydro:1917
             t0 = mem64[stack + frame.l38]
             t0 = mem8[t0 + 3]
             if t0 == 0 then
-                goto .L305
+                goto .L320
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l38]
             t0 = mem8[t0 + 3]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L305
+                goto .L320
             end
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             if t0 >=u r_s1 then
-                goto .L305
+                goto .L320
             end
+        // @loc user/apps/code/grammar.hydro:1918
             r_s0 += 2
             r_s0:32 := r_s0:32
-            goto .L306
-            .L305:
+            goto .L321
+            .L320:
+        // @loc user/apps/code/grammar.hydro:1920
             t0 = mem64[stack + frame.l0]
             movi @t1, 136224
             t0 += t1
@@ -11320,38 +14053,60 @@ tokenize_line:
             a1 := t0
             a2 := r_s2
             a3 := r_s1
-            a4 := r_s0
-            a5 = mem64[stack + frame.l10]
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = mem64[stack + frame.l10]
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke regex_exec_at
             t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.l42] = t0
+        // @loc user/apps/code/grammar.hydro:1921
             t0 = mem64[stack + frame.l42]
             if t0 >=s 0 then
+        // @loc user/apps/code/grammar.hydro:1922
             t0 = mem64[stack + frame.l42]
             t0:32 := t0:32
             r_s0 := t0
+        // @loc user/apps/code/grammar.hydro:1923
             t0 = 1
             mem64[stack + frame.l41] = t0
-            goto .L304
+        // @loc user/apps/code/grammar.hydro:1924
+            goto .L319
             end
+        // @loc user/apps/code/grammar.hydro:1926
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L306:
-            goto .L303
-            .L304:
+            .L321:
+            goto .L318
+            .L319:
+        // @loc user/apps/code/grammar.hydro:1929
             t0 = mem64[stack + frame.l41]
             if t0 ~= 0 then
-                goto .L307
+                goto .L322
             end
             t0 = mem64[stack + frame.l38]
             t0 = mem8[t0 + 2]
             if t0 == 0 then
-                goto .L307
+                goto .L322
             end
             t0 = mem64[stack + frame.l37]
             if t0 >=u 120 then
-                goto .L307
+                goto .L322
             end
+        // @loc user/apps/code/grammar.hydro:1930
             t0 = 9
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l37]
@@ -11361,57 +14116,87 @@ tokenize_line:
             t0 += t1
             t0 = zext8(t0)
             mem64[stack + frame.l11] = t0
-            .L307:
+            .L322:
             end
+        // @loc user/apps/code/grammar.hydro:1933
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l40]
-            a4 := r_s0
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             t0 = mem64[stack + frame.l38]
             t0 = mem8[t0 + 1]
-            a5 := t0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1934
             t0 = 1
             mem64[stack + frame.l26] = t0
-            goto .L302
+        // @loc user/apps/code/grammar.hydro:1935
+            goto .L317
             end
+        // @loc user/apps/code/grammar.hydro:1937
             t0 = mem64[stack + frame.l37]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l37] = t0
-            goto .L301
-            .L302:
+            goto .L316
+            .L317:
+        // @loc user/apps/code/grammar.hydro:1939
             t0 = mem64[stack + frame.l26]
             if t0 ~= 0 then
-            goto .L269
+            goto .L284
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+        // @loc user/apps/code/grammar.hydro:1942
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.l43] = t0
+        // @loc user/apps/code/grammar.hydro:1943
             t0 = mem8[r_s3 + 5]
             t1 = 1
             t0 &= t1
             if t0 == 0 then
-                goto .L308
+                goto .L323
             end
-            a0 = mem64[stack + frame.l43]
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
-                goto .L308
+            t0 = mem64[stack + frame.l43]
+            mem64[stack + frame.e0] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <u t1 then
+                goto .L323
             end
+            t0 = mem64[stack + frame.l43]
+            mem64[stack + frame.e0] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >u t1 then
+                goto .L323
+            end
+        // @loc user/apps/code/grammar.hydro:1944
             t0 := r_s0
             mem64[stack + frame.l44] = t0
+        // @loc user/apps/code/grammar.hydro:1945
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
             t0 = 48
@@ -11419,26 +14204,26 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L309
+                goto .L324
             end
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             if t0 >=u r_s1 then
-                goto .L309
+                goto .L324
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:1946
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             a0 := t0
             invoke lower_b
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l45] = t0
+        // @loc user/apps/code/grammar.hydro:1947
             t0 = mem64[stack + frame.l45]
             mem64[stack + frame.e0] = t0
             t0 = 120
@@ -11446,59 +14231,52 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L310
+                goto .L325
             end
             t0 = mem8[r_s3 + 5]
             t1 = 2
             t0 &= t1
             if t0 == 0 then
-                goto .L310
+                goto .L325
             end
+        // @loc user/apps/code/grammar.hydro:1948
             r_s0 += 2
             r_s0:32 := r_s0:32
-            .L311:
+        // @loc user/apps/code/grammar.hydro:1949
+            .L326:
             if r_s0 >=u r_s1 then
-                goto .L312
+                goto .L327
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             a0 := t0
             invoke is_hex
             t0 := r0
             if t0 ~= 0 then
-                goto .L313
+                goto .L328
             end
             t0 = mem8[r_s3 + 5]
             t1 = 32
             t0 &= t1
             if t0 == 0 then
-                goto .L312
+                goto .L327
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 95
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L312
+                goto .L327
             end
-            .L313:
+            .L328:
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L311
-            .L312:
-            goto .L314
-            .L310:
+            goto .L326
+            .L327:
+            goto .L329
+            .L325:
+        // @loc user/apps/code/grammar.hydro:1950
             t0 = mem64[stack + frame.l45]
             mem64[stack + frame.e0] = t0
             t0 = 98
@@ -11506,263 +14284,38 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L315
+                goto .L330
             end
             t0 = mem8[r_s3 + 5]
             t1 = 4
             t0 &= t1
             if t0 == 0 then
-                goto .L315
+                goto .L330
             end
+        // @loc user/apps/code/grammar.hydro:1951
             r_s0 += 2
             r_s0:32 := r_s0:32
-            .L316:
+        // @loc user/apps/code/grammar.hydro:1952
+            .L331:
             if r_s0 >=u r_s1 then
-                goto .L317
+                goto .L332
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 48
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L318
+                goto .L333
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 49
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L318
-            end
-            t0 = mem8[r_s3 + 5]
-            t1 = 32
-            t0 &= t1
-            if t0 == 0 then
-                goto .L317
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 95
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L317
-            end
-            .L318:
-            r_s0 += 1
-            r_s0:32 := r_s0:32
-            goto .L316
-            .L317:
-            goto .L319
-            .L315:
-            t0 = mem64[stack + frame.l45]
-            mem64[stack + frame.e0] = t0
-            t0 = 111
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L320
-            end
-            t0 = mem8[r_s3 + 5]
-            t1 = 8
-            t0 &= t1
-            if t0 == 0 then
-                goto .L320
-            end
-            r_s0 += 2
-            r_s0:32 := r_s0:32
-            .L321:
-            if r_s0 >=u r_s1 then
-                goto .L322
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 48
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 <u t1 then
-                goto .L324
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 55
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 <=u t1 then
-                goto .L323
-            end
-            .L324:
-            t0 = mem8[r_s3 + 5]
-            t1 = 32
-            t0 &= t1
-            if t0 == 0 then
-                goto .L322
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 95
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L322
-            end
-            .L323:
-            r_s0 += 1
-            r_s0:32 := r_s0:32
-            goto .L321
-            .L322:
-            goto .L325
-            .L320:
-            r_s0 += 1
-            r_s0:32 := r_s0:32
-            .L325:
-            .L319:
-            .L314:
-            goto .L326
-            .L309:
-            r_s0 += 1
-            r_s0:32 := r_s0:32
-            .L326:
-            t0 = mem64[stack + frame.l44]
-            t0 += 1
-            t0:32 := t0:32
-            if r_s0 == t0 then
-            .L327:
-            if r_s0 >=u r_s1 then
-                goto .L328
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 ~= 0 then
-                goto .L329
-            end
-            t0 = mem8[r_s3 + 5]
-            t1 = 32
-            t0 &= t1
-            if t0 == 0 then
-                goto .L328
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 95
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L328
-            end
-            .L329:
-            r_s0 += 1
-            r_s0:32 := r_s0:32
-            goto .L327
-            .L328:
-            t0 = mem8[r_s3 + 5]
-            t1 = 16
-            t0 &= t1
-            if t0 == 0 then
-                goto .L330
-            end
-            t0 := r_s0
-            t0 += 1
-            t0:32 := t0:32
-            if t0 >=u r_s1 then
-                goto .L330
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            mem64[stack + frame.e0] = t0
-            t0 = 46
-            t0 = zext8(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 ~= t1 then
-                goto .L330
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t0 += 1
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
-                goto .L330
-            end
-            r_s0 += 1
-            r_s0:32 := r_s0:32
-            .L331:
-            if r_s0 >=u r_s1 then
-                goto .L332
-            end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 ~= 0 then
                 goto .L333
             end
             t0 = mem8[r_s3 + 5]
@@ -11771,12 +14324,7 @@ tokenize_line:
             if t0 == 0 then
                 goto .L332
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 95
             t0 = zext8(t0)
@@ -11790,240 +14338,523 @@ tokenize_line:
             r_s0:32 := r_s0:32
             goto .L331
             .L332:
+            goto .L334
             .L330:
+        // @loc user/apps/code/grammar.hydro:1953
+            t0 = mem64[stack + frame.l45]
+            mem64[stack + frame.e0] = t0
+            t0 = 111
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L335
+            end
+            t0 = mem8[r_s3 + 5]
+            t1 = 8
+            t0 &= t1
+            if t0 == 0 then
+                goto .L335
+            end
+        // @loc user/apps/code/grammar.hydro:1954
+            r_s0 += 2
+            r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1955
+            .L336:
+            if r_s0 >=u r_s1 then
+                goto .L337
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <u t1 then
+                goto .L339
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = 55
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <=u t1 then
+                goto .L338
+            end
+            .L339:
+            t0 = mem8[r_s3 + 5]
+            t1 = 32
+            t0 &= t1
+            if t0 == 0 then
+                goto .L337
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = 95
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L337
+            end
+            .L338:
+            r_s0 += 1
+            r_s0:32 := r_s0:32
+            goto .L336
+            .L337:
+            goto .L340
+            .L335:
+        // @loc user/apps/code/grammar.hydro:1957
+            r_s0 += 1
+            r_s0:32 := r_s0:32
+            .L340:
+            .L334:
+            .L329:
+            goto .L341
+            .L324:
+        // @loc user/apps/code/grammar.hydro:1960
+            r_s0 += 1
+            r_s0:32 := r_s0:32
+            .L341:
+        // @loc user/apps/code/grammar.hydro:1962
+            t0 = mem64[stack + frame.l44]
+            t0 += 1
+            t0:32 := t0:32
+            if r_s0 == t0 then
+        // @loc user/apps/code/grammar.hydro:1963
+            .L342:
+            if r_s0 >=u r_s1 then
+                goto .L343
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L345
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <=u t1 then
+                goto .L344
+            end
+            .L345:
+            t0 = mem8[r_s3 + 5]
+            t1 = 32
+            t0 &= t1
+            if t0 == 0 then
+                goto .L343
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = 95
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L343
+            end
+            .L344:
+            r_s0 += 1
+            r_s0:32 := r_s0:32
+            goto .L342
+            .L343:
+        // @loc user/apps/code/grammar.hydro:1964
             t0 = mem8[r_s3 + 5]
             t1 = 16
             t0 &= t1
             if t0 == 0 then
-                goto .L334
+                goto .L346
+            end
+            t0 := r_s0
+            t0 += 1
+            t0:32 := t0:32
+            if t0 >=u r_s1 then
+                goto .L346
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = 46
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L346
+            end
+            t0 := r_s0
+            t0 += 1
+            t0:32 := t0:32
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L346
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 >u t1 then
+                goto .L346
+            end
+        // @loc user/apps/code/grammar.hydro:1965
+            r_s0 += 1
+            r_s0:32 := r_s0:32
+        // @loc user/apps/code/grammar.hydro:1966
+            .L347:
+            if r_s0 >=u r_s1 then
+                goto .L348
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L350
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <=u t1 then
+                goto .L349
+            end
+            .L350:
+            t0 = mem8[r_s3 + 5]
+            t1 = 32
+            t0 &= t1
+            if t0 == 0 then
+                goto .L348
+            end
+            t0 = mem8[r_s2 + r_s0]
+            mem64[stack + frame.e0] = t0
+            t0 = 95
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 ~= t1 then
+                goto .L348
+            end
+            .L349:
+            r_s0 += 1
+            r_s0:32 := r_s0:32
+            goto .L347
+            .L348:
+            .L346:
+        // @loc user/apps/code/grammar.hydro:1968
+            t0 = mem8[r_s3 + 5]
+            t1 = 16
+            t0 &= t1
+            if t0 == 0 then
+                goto .L351
             end
             if r_s0 >=u r_s1 then
-                goto .L334
+                goto .L351
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 101
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L335
+                goto .L352
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 69
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L334
+                goto .L351
             end
-            .L335:
+            .L352:
+        // @loc user/apps/code/grammar.hydro:1969
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l46] = t0
+        // @loc user/apps/code/grammar.hydro:1970
             t0 = mem64[stack + frame.l46]
             if t0 >=u r_s1 then
-                goto .L336
+                goto .L353
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l46]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.e0] = t0
             t0 = 43
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L337
+                goto .L354
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l46]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.e0] = t0
             t0 = 45
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L336
+                goto .L353
             end
-            .L337:
+            .L354:
             t0 = mem64[stack + frame.l46]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l46] = t0
-            .L336:
+            .L353:
+        // @loc user/apps/code/grammar.hydro:1971
             t0 = mem64[stack + frame.l46]
             if t0 >=u r_s1 then
-                goto .L338
+                goto .L355
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l46]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
-                goto .L338
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L355
             end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 >u t1 then
+                goto .L355
+            end
+        // @loc user/apps/code/grammar.hydro:1972
             t0 = mem64[stack + frame.l46]
             t0 += 1
             t0:32 := t0:32
             r_s0 := t0
-            .L339:
+        // @loc user/apps/code/grammar.hydro:1973
+            .L356:
             if r_s0 >=u r_s1 then
-                goto .L340
+                goto .L357
             end
-            t0 := r_s2
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 == 0 then
-                goto .L340
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L357
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 >u t1 then
+                goto .L357
             end
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L339
-            .L340:
-            .L338:
-            .L334:
+            goto .L356
+            .L357:
+            .L355:
+            .L351:
             end
+        // @loc user/apps/code/grammar.hydro:1977
             t0 = mem8[r_s3 + 5]
             t1 = 64
             t0 &= t1
             if t0 ~= 0 then
-            .L341:
+        // @loc user/apps/code/grammar.hydro:1978
+            .L358:
             if r_s0 >=u r_s1 then
-                goto .L342
+                goto .L359
             end
-            t0 := r_s2
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_alpha
-            t0 := r0
-            if t0 ~= 0 then
-                goto .L343
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 97
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L361
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
-            a0 := t0
-            invoke is_digit
-            t0 := r0
-            if t0 ~= 0 then
-                goto .L343
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 122
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <=u t1 then
+                goto .L360
             end
-            t0 := r_s2
+            .L361:
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 65
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L362
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 90
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <=u t1 then
+                goto .L360
+            end
+            .L362:
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 48
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <u t1 then
+                goto .L363
+            end
+            t0 = mem64[stack + frame.e0]
+            mem64[stack + frame.e1] = t0
+            t0 = 57
+            t0 = zext8(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            if t0 <=u t1 then
+                goto .L360
+            end
+            .L363:
+            t0 = mem8[r_s2 + r_s0]
             mem64[stack + frame.e0] = t0
             t0 = 37
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L342
+                goto .L359
             end
-            .L343:
+            .L360:
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L341
-            .L342:
+            goto .L358
+            .L359:
             end
+        // @loc user/apps/code/grammar.hydro:1980
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l44]
-            a4 := r_s0
-            a5 = 4
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 4
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-            goto .L269
-            .L308:
+        // @loc user/apps/code/grammar.hydro:1981
+            goto .L284
+            .L323:
+        // @loc user/apps/code/grammar.hydro:1985
             a0 := r_s3
             a1 = mem64[stack + frame.l43]
             invoke is_gram_ident_ch
             t0 := r0
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1986
             t0 := r_s0
             mem64[stack + frame.l47] = t0
+        // @loc user/apps/code/grammar.hydro:1987
             t0 = 0
             mem64[stack + frame.l48] = t0
+        // @loc user/apps/code/grammar.hydro:1988
             t0 = mem64[stack + frame.l47]
             if t0 >u 0 then
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
             t0 -= 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.l48] = t0
             end
+        // @loc user/apps/code/grammar.hydro:1989
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L344:
+        // @loc user/apps/code/grammar.hydro:1990
+            .L364:
             if r_s0 >=u r_s1 then
-                goto .L345
+                goto .L365
             end
             a0 := r_s3
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0 = mem8[r_s2 + r_s0]
             a1 := t0
             invoke is_gram_ident_ch
             t0 := r0
             if t0 == 0 then
-                goto .L345
+                goto .L365
             end
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L344
-            .L345:
+            goto .L364
+            .L365:
+        // @loc user/apps/code/grammar.hydro:1991
             a0 = mem64[stack + frame.l0]
             a1 := r_s3
             t0 := r_s2
@@ -12039,12 +14870,15 @@ tokenize_line:
             a3 := t0
             invoke lookup_word
             t0 := r0
+            t0 = zext8(t0)
             mem64[stack + frame.l49] = t0
+        // @loc user/apps/code/grammar.hydro:1992
             t0 = mem64[stack + frame.l49]
             if t0 == 0 then
+        // @loc user/apps/code/grammar.hydro:1993
             t0 = mem8[r_s3 + 4]
             if t0 == 0 then
-                goto .L346
+                goto .L366
             end
             t0 = mem64[stack + frame.l48]
             mem64[stack + frame.e0] = t0
@@ -12052,92 +14886,107 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L346
+                goto .L366
             end
+        // @loc user/apps/code/grammar.hydro:1994
             t0 = 6
             mem64[stack + frame.l49] = t0
-            goto .L347
-            .L346:
+            goto .L367
+            .L366:
+        // @loc user/apps/code/grammar.hydro:1995
             t0 = mem8[r_s3 + 3]
             if t0 ~= 0 then
+        // @loc user/apps/code/grammar.hydro:1996
             t0 := r_s0
             mem64[stack + frame.l50] = t0
-            .L348:
+        // @loc user/apps/code/grammar.hydro:1997
+            .L368:
             t0 = mem64[stack + frame.l50]
             if t0 >=u r_s1 then
-                goto .L349
+                goto .L369
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l50]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.e0] = t0
             t0 = 32
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L350
+                goto .L370
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l50]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             if t0 ~= 9 then
-                goto .L349
+                goto .L369
             end
-            .L350:
+            .L370:
             t0 = mem64[stack + frame.l50]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l50] = t0
-            goto .L348
-            .L349:
+            goto .L368
+            .L369:
+        // @loc user/apps/code/grammar.hydro:1998
             t0 = mem64[stack + frame.l50]
             if t0 >=u r_s1 then
-                goto .L351
+                goto .L371
             end
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l50]
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s2 + t0]
             mem64[stack + frame.e0] = t0
             t0 = 40
             t0 = zext8(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L351
+                goto .L371
             end
+        // @loc user/apps/code/grammar.hydro:1999
             t0 = mem8[r_s3 + 3]
             mem64[stack + frame.l49] = t0
-            .L351:
+            .L371:
             end
-            .L347:
+            .L367:
             end
+        // @loc user/apps/code/grammar.hydro:2003
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l13]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l47]
-            a4 := r_s0
-            a5 = mem64[stack + frame.l49]
+            t0 := r_s0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = mem64[stack + frame.l49]
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-            goto .L269
+        // @loc user/apps/code/grammar.hydro:2004
+            goto .L284
             end
+        // @loc user/apps/code/grammar.hydro:2008
             t0 = mem8[r_s3 + 10]
             if t0 ~= 0 then
-                goto .L352
+                goto .L372
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12146,7 +14995,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12155,7 +15004,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12164,7 +15013,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12173,7 +15022,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12182,7 +15031,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12191,7 +15040,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12200,7 +15049,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12209,7 +15058,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12218,7 +15067,7 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-                goto .L353
+                goto .L373
             end
             t0 = mem64[stack + frame.l43]
             mem64[stack + frame.e0] = t0
@@ -12227,9 +15076,10 @@ tokenize_line:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-                goto .L352
+                goto .L372
             end
-            .L353:
+            .L373:
+        // @loc user/apps/code/grammar.hydro:2009
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
@@ -12239,16 +15089,32 @@ tokenize_line:
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
-            a4 := t0
-            a5 = 7
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 7
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
+        // @loc user/apps/code/grammar.hydro:2010
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L354
-            .L352:
+            goto .L374
+            .L372:
+        // @loc user/apps/code/grammar.hydro:2012
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l6]
@@ -12258,17 +15124,33 @@ tokenize_line:
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
-            a4 := t0
-            a5 = 0
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
             invoke emit_span
             t0 := r0
+            t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
+        // @loc user/apps/code/grammar.hydro:2013
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L354:
-            goto .L269
-            .L270:
+            .L374:
+            goto .L284
+            .L285:
+        // @loc user/apps/code/grammar.hydro:2017
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l11]
@@ -12279,87 +15161,115 @@ tokenize_line:
         ret
     end
 
+// @hydro-local compute_line_states reg const*GrammarRegistry user/apps/code/grammar.hydro 2021 0 0 0 8 3
+// @hydro-local compute_line_states inp const*LineStateInput user/apps/code/grammar.hydro 2021 0 0 8 8 3
+// @hydro-local compute_line_states lang_id u32 user/apps/code/grammar.hydro 2022 0 0 16 4 2
+// @hydro-local compute_line_states text_buf const*u8 user/apps/code/grammar.hydro 2023 1 4 0 8 6
+// @hydro-local compute_line_states text_len u32 user/apps/code/grammar.hydro 2024 0 0 24 4 2
+// @hydro-local compute_line_states line_starts const*u32 user/apps/code/grammar.hydro 2025 0 0 32 8 2
+// @hydro-local compute_line_states line_count u32 user/apps/code/grammar.hydro 2026 0 0 40 4 2
+// @hydro-local compute_line_states out_states *u8 user/apps/code/grammar.hydro 2027 0 0 48 8 2
+// @hydro-local compute_line_states st u8 user/apps/code/grammar.hydro 2029 0 0 56 1 2
+// @hydro-local compute_line_states ln u32 user/apps/code/grammar.hydro 2030 1 1 0 4 6
+// @hydro-local compute_line_states ti TokenizeInput user/apps/code/grammar.hydro 2031 0 0 64 32 2
+// @hydro-local compute_line_states ls u32 user/apps/code/grammar.hydro 2040 1 3 0 4 6
+// @hydro-local compute_line_states le u32 user/apps/code/grammar.hydro 2041 1 0 0 4 6
+// @hydro-local compute_line_states ns u32 user/apps/code/grammar.hydro 2043 1 2 0 4 6
+// @hydro-local compute_line_states next_st u8 user/apps/code/grammar.hydro 2050 0 0 96 1 2
+// @loc user/apps/code/grammar.hydro:2021
 align 4
 compute_line_states:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l10: u8[32], l14: u64, e0: u64, e1: u64), align 16
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
+        // @loc user/apps/code/grammar.hydro:2022
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0]
             mem64[stack + frame.l2] = t0
+        // @loc user/apps/code/grammar.hydro:2023
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0 + 16]
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:2024
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 4]
             mem64[stack + frame.l4] = t0
+        // @loc user/apps/code/grammar.hydro:2025
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l5] = t0
+        // @loc user/apps/code/grammar.hydro:2026
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 8]
             mem64[stack + frame.l6] = t0
+        // @loc user/apps/code/grammar.hydro:2027
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0 + 32]
             mem64[stack + frame.l7] = t0
+        // @loc user/apps/code/grammar.hydro:2028
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
             goto .ret
             end
+        // @loc user/apps/code/grammar.hydro:2029
             t0 = 0
             mem64[stack + frame.l8] = t0
+        // @loc user/apps/code/grammar.hydro:2030
             r_s1 = 0
+        // @loc user/apps/code/grammar.hydro:2031
+        // @loc user/apps/code/grammar.hydro:2032
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l2]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2033
             addr_stack @t0, frame.l10
             t0 += 9
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2034
             addr_stack @t0, frame.l10
             t0 += 10
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2035
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2036
             addr_stack @t0, frame.l10
             t0 += 24
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-            .L355:
+        // @loc user/apps/code/grammar.hydro:2037
+            .L375:
             t0 = mem64[stack + frame.l6]
             if r_s1 >=u t0 then
-                goto .L356
+                goto .L376
             end
-            t0 = mem64[stack + frame.l7]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:2038
             t0 = mem64[stack + frame.l8]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            t1 = mem64[stack + frame.l7]
+            mem8[t1 + r_s1] = t0
+        // @loc user/apps/code/grammar.hydro:2039
             t0 = mem64[stack + frame.l2]
             if t0 == 0 then
-                goto .L357
+                goto .L377
             end
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
@@ -12368,72 +15278,65 @@ compute_line_states:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=u t1 then
-                goto .L357
+                goto .L377
             end
-            t0 = mem64[stack + frame.l5]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t0 <<= 2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem32[t0]
+        // @loc user/apps/code/grammar.hydro:2040
+            t1 = mem64[stack + frame.l5]
+            t0 = mem32[t1 + r_s1 * 4]
             r_s3 := t0
+        // @loc user/apps/code/grammar.hydro:2041
             r_s0 = mem64[stack + frame.l4]
+        // @loc user/apps/code/grammar.hydro:2042
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.l6]
             if t0 <u t1 then
-            t0 = mem64[stack + frame.l5]
-            mem64[stack + frame.e0] = t0
+        // @loc user/apps/code/grammar.hydro:2043
             t0 := r_s1
             t0 += 1
             t0:32 := t0:32
-            t0 <<= 2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem32[t0]
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.l5]
+            t0 = mem32[t1 + t0 * 4]
             r_s2 := t0
+        // @loc user/apps/code/grammar.hydro:2044
             if r_s2 <=u 0 then
-                goto .L358
+                goto .L378
             end
-            t0 := r_s4
-            mem64[stack + frame.e0] = t0
             t0 := r_s2
             t0 -= 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s4 + t0]
             if t0 ~= 10 then
-                goto .L358
+                goto .L378
             end
             t0 := r_s2
             t0 -= 1
             t0:32 := t0:32
             r_s0 := t0
-            goto .L359
-            .L358:
+            goto .L379
+            .L378:
             r_s0 := r_s2
-            .L359:
+            .L379:
             end
+        // @loc user/apps/code/grammar.hydro:2046
             if r_s0 <=u r_s3 then
-                goto .L360
+                goto .L380
             end
-            t0 := r_s4
-            mem64[stack + frame.e0] = t0
             t0 := r_s0
             t0 -= 1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            t0 = mem8[t0]
+            t0:32 := t0:32
+            t0 = mem8[r_s4 + t0]
             if t0 ~= 13 then
-                goto .L360
+                goto .L380
             end
             r_s0 -= 1
             r_s0:32 := r_s0:32
-            .L360:
+            .L380:
+        // @loc user/apps/code/grammar.hydro:2047
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -12444,6 +15347,7 @@ compute_line_states:
             t0 += t1
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2048
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -12452,43 +15356,76 @@ compute_line_states:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2049
             addr_stack @t0, frame.l10
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2050
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l10
             a1 := t0
             invoke tokenize_line
-            mem64[stack + frame.l14] = r1
+            t0 := r1
+            t0 = zext8(t0)
+            mem64[stack + frame.l14] = t0
+        // @loc user/apps/code/grammar.hydro:2051
             t0 = mem64[stack + frame.l14]
             mem64[stack + frame.l8] = t0
-            .L357:
+            .L377:
+        // @loc user/apps/code/grammar.hydro:2053
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L355
-            .L356:
+            goto .L375
+            .L376:
         .ret:
         end
         ret
     end
 
+// @hydro-local get_comment_delims reg const*GrammarRegistry user/apps/code/grammar.hydro 2058 0 0 0 8 3
+// @hydro-local get_comment_delims lang_id u32 user/apps/code/grammar.hydro 2058 0 0 8 4 3
+// @hydro-local get_comment_delims out_pfx *u8 user/apps/code/grammar.hydro 2058 1 3 0 8 7
+// @hydro-local get_comment_delims out_plen *u32 user/apps/code/grammar.hydro 2058 0 0 16 8 3
+// @hydro-local get_comment_delims out_sfx *u8 user/apps/code/grammar.hydro 2058 0 0 24 8 3
+// @hydro-local get_comment_delims out_slen *u32 user/apps/code/grammar.hydro 2058 0 0 32 8 3
+// @hydro-local get_comment_delims g const*GrammarDef user/apps/code/grammar.hydro 2062 1 1 0 8 6
+// @hydro-local get_comment_delims n u32 user/apps/code/grammar.hydro 2064 1 4 0 4 6
+// @hydro-local get_comment_delims i u32 user/apps/code/grammar.hydro 2065 1 2 0 4 6
+// @hydro-local get_comment_delims n1 u32 user/apps/code/grammar.hydro 2071 0 0 40 4 2
+// @hydro-local get_comment_delims n2 u32 user/apps/code/grammar.hydro 2072 0 0 48 4 2
+// @hydro-local get_comment_delims i u32 user/apps/code/grammar.hydro 2073 1 0 0 4 6
+// @loc user/apps/code/grammar.hydro:2058
 align 4
 get_comment_delims:
     do
-        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l3: u64, l4: u64, l5: u64, l9: u64, l10: u64, e0: u64, e1: u64), align 16
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l3: u64, l4: u64, l5: u64, l9: u64, l10: u64, e0: u64), align 16
+            mem64[stack + frame.l4] = t0
+            t0 := t1
+            mem64[stack + frame.l5] = t0
             mem64[stack + frame.l0] = a0
-            mem64[stack + frame.l1] = a1
+            t0 := a1
+            t0:32 := t0:32
+            mem64[stack + frame.l1] = t0
             r_s3 := a2
             mem64[stack + frame.l3] = a3
-            mem64[stack + frame.l4] = a4
-            mem64[stack + frame.l5] = a5
+        // @loc user/apps/code/grammar.hydro:2059
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -12499,6 +15436,7 @@ get_comment_delims:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2060
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -12509,9 +15447,10 @@ get_comment_delims:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2061
             t0 = mem64[stack + frame.l1]
             if t0 == 0 then
-                goto .L362
+                goto .L382
             end
             t0 = mem64[stack + frame.l1]
             mem64[stack + frame.e0] = t0
@@ -12520,13 +15459,14 @@ get_comment_delims:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
-                goto .L361
+                goto .L381
             end
-            .L362:
+            .L382:
             t0 = 0
             r0 := t0
             goto .ret
-            .L361:
+            .L381:
+        // @loc user/apps/code/grammar.hydro:2062
             t0 = mem64[stack + frame.l0]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -12536,45 +15476,43 @@ get_comment_delims:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
+        // @loc user/apps/code/grammar.hydro:2063
             t0 = mem8[r_s1 + 6]
             if t0 <=u 0 then
-                goto .L363
+                goto .L383
             end
             t0 := r_s1
             t0 += 88
             t0 = mem8[t0]
             if t0 <=u 0 then
-                goto .L363
+                goto .L383
             end
+        // @loc user/apps/code/grammar.hydro:2064
             t0 := r_s1
             t0 += 88
             t0 = mem8[t0]
             t0:32 := t0:32
             r_s4 := t0
+        // @loc user/apps/code/grammar.hydro:2065
             r_s2 = 0
-            .L364:
+        // @loc user/apps/code/grammar.hydro:2066
+            .L384:
             if r_s2 >=u r_s4 then
-                goto .L365
+                goto .L385
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
-            t0 := r_s2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
             t0 := r_s1
             t0 += 92
-            mem64[stack + frame.e1] = t0
+            mem64[stack + frame.e0] = t0
             t0 := r_s2
-            t1 = mem64[stack + frame.e1]
+            t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s3 + r_s2] = t0
             r_s2 += 1
             r_s2:32 := r_s2:32
-            goto .L364
-            .L365:
+            goto .L384
+            .L385:
+        // @loc user/apps/code/grammar.hydro:2067
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -12585,86 +15523,82 @@ get_comment_delims:
             t0 := r_s4
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2068
             t0 = 1
             r0 := t0
             goto .ret
-            .L363:
+            .L383:
+        // @loc user/apps/code/grammar.hydro:2070
             t0 = mem8[r_s1 + 7]
             if t0 <=u 0 then
-                goto .L366
+                goto .L386
             end
             t0 := r_s1
             t0 += 116
             t0 = mem8[t0]
             if t0 <=u 0 then
-                goto .L366
+                goto .L386
             end
             t0 := r_s1
             t0 += 118
             t0 = mem8[t0]
             if t0 <=u 0 then
-                goto .L366
+                goto .L386
             end
+        // @loc user/apps/code/grammar.hydro:2071
             t0 := r_s1
             t0 += 116
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l9] = t0
+        // @loc user/apps/code/grammar.hydro:2072
             t0 := r_s1
             t0 += 118
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
+        // @loc user/apps/code/grammar.hydro:2073
             r_s0 = 0
-            .L367:
+        // @loc user/apps/code/grammar.hydro:2074
+            .L387:
             t0 = mem64[stack + frame.l9]
             if r_s0 >=u t0 then
-                goto .L368
+                goto .L388
             end
-            t0 := r_s3
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
             t0 := r_s1
             t0 += 120
-            mem64[stack + frame.e1] = t0
+            mem64[stack + frame.e0] = t0
             t0 := r_s0
-            t1 = mem64[stack + frame.e1]
+            t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            mem8[r_s3 + r_s0] = t0
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L367
-            .L368:
+            goto .L387
+            .L388:
+        // @loc user/apps/code/grammar.hydro:2075
             r_s0 = 0
-            .L369:
+        // @loc user/apps/code/grammar.hydro:2076
+            .L389:
             t0 = mem64[stack + frame.l10]
             if r_s0 >=u t0 then
-                goto .L370
+                goto .L390
             end
-            t0 = mem64[stack + frame.l4]
-            mem64[stack + frame.e0] = t0
-            t0 := r_s0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
             t0 := r_s1
             t0 += 136
-            mem64[stack + frame.e1] = t0
+            mem64[stack + frame.e0] = t0
             t0 := r_s0
-            t1 = mem64[stack + frame.e1]
+            t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = mem8[t0]
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
+            t1 = mem64[stack + frame.l4]
+            mem8[t1 + r_s0] = t0
             r_s0 += 1
             r_s0:32 := r_s0:32
-            goto .L369
-            .L370:
+            goto .L389
+            .L390:
+        // @loc user/apps/code/grammar.hydro:2077
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -12675,6 +15609,7 @@ get_comment_delims:
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2078
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -12685,10 +15620,12 @@ get_comment_delims:
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
+        // @loc user/apps/code/grammar.hydro:2079
             t0 = 1
             r0 := t0
             goto .ret
-            .L366:
+            .L386:
+        // @loc user/apps/code/grammar.hydro:2081
             t0 = 0
             r0 := t0
         .ret:
@@ -12927,12 +15864,12 @@ _hstr_9290:
     byte "patterns", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=422c841dcd3f3912f40b39f06df6c5f2949eeb40a6deadd611cc2d8aa8c863bd target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=64ed5b7d66cdfdefcba19731f70d4ca7559f0a6f5c009ce5bfe1850316ab23cf target=portable
 // @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=fd489b442e3c868fb69edaa9446daf1a9de727bd3bbaa6e0a670523cf282080c
 // @hydro-input kind=asm path=std/fmt_float.asm ver=1.0.0 blake3=2fa394ed2d5b742426a8fb791a8f6dd1a424abdb21f50b7c8c422313984d8c43
-// @hydro-input kind=asm path=std/json.asm ver=1.0.0 blake3=b38c6adee8f21efb0e13748777ad13231fa14c54528a939859a18fca1b5aced6
+// @hydro-input kind=asm path=std/json.asm ver=1.0.0 blake3=a93772d28fee6d6d39a0c447a3fea958fa6fdf9ff6a2d977e50d996eb7c66a48
 // @hydro-input kind=asm path=std/parse.asm ver=1.0.0 blake3=36cc28a9042243f4292129a1d21504cf468a97901525d5f41ecc967527bf40e1
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=bf07d1d9768195a1c508f657652ea82e6594c76cb0fea253dada9e33710b1bfe
+// @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=f61f53083a7fa4c5d40024d22c0775e3cae52ffce8278def50b32f0524f0ac21
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-provenance-end
