@@ -4610,6 +4610,45 @@ contract chrome_click_tree_row
     stack_net 0
 end
 end
+// hydro: function chrome_grammar_count(st: *const State): u32
+if_abi win64_x64
+    contract chrome_grammar_count
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
+contract chrome_grammar_count
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
+end
+// hydro: function chrome_grammar_name(st: *const State, idx: u32, out_buf: *u8, cap: u32): u32
+if_abi win64_x64
+    contract chrome_grammar_name
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
+contract chrome_grammar_name
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
+end
+// hydro: function chrome_menu_dispatch(st: *State, menu_kind: u32, item_idx: u32, out: *Outcome)
+contract chrome_menu_dispatch
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_net 0
+end
 // hydro: function render_viewport_full(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources)
 contract render_viewport_full
     inputs    abi.arg0, abi.arg1, abi.arg2
@@ -81914,11 +81953,475 @@ chrome_click_tree_row:
         ret
     end
 
-// @hydro-local render_viewport_full st *State code_core.hydro 10826 1 0 0 8 7
-// @hydro-local render_viewport_full surf_dst *blit.BlitSurface code_core.hydro 10826 1 2 0 8 7
-// @hydro-local render_viewport_full res const*RenderResources code_core.hydro 10826 1 1 0 8 7
-// @hydro-local render_viewport_full tc themes.ThemeColors code_core.hydro 10831 0 0 0 200 2
+// @hydro-local chrome_grammar_count st const*State code_core.hydro 10826 1 0 0 8 7
 // @loc code_core.hydro:10826
+align 4
+chrome_grammar_count:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0
+        frame save abi.s0, align 16
+            r_s0 := a0
+        // @loc code_core.hydro:10827
+            t0 = mem64[r_s0 + 40]
+            if t0 == 0 then
+            t0 = 0
+            r0 := t0
+            goto .ret
+            end
+        // @loc code_core.hydro:10828
+            t0 = mem64[r_s0 + 40]
+            t0 = mem32[t0]
+            r0 := t0
+        .ret:
+        end
+        ret
+    end
+
+// @hydro-local chrome_grammar_name st const*State code_core.hydro 10831 1 1 0 8 7
+// @hydro-local chrome_grammar_name idx u32 code_core.hydro 10831 1 3 0 4 7
+// @hydro-local chrome_grammar_name out_buf *u8 code_core.hydro 10831 0 0 0 8 3
+// @hydro-local chrome_grammar_name cap u32 code_core.hydro 10831 1 2 0 4 7
+// @hydro-local chrome_grammar_name gd const*grammar.GrammarDef code_core.hydro 10833 1 4 0 8 6
+// @hydro-local chrome_grammar_name n u32 code_core.hydro 10834 1 0 0 4 6
+// @loc code_core.hydro:10831
+align 4
+chrome_grammar_name:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, e0: u64), align 16
+            r_s1 := a0
+            r_s3 := a1
+            r_s3:32 := r_s3:32
+            mem64[stack + frame.l2] = a2
+            r_s2 := a3
+            r_s2:32 := r_s2:32
+        // @loc code_core.hydro:10832
+            t0 = mem64[r_s1 + 40]
+            if t0 == 0 then
+                goto .L976
+            end
+            t0 = mem64[r_s1 + 40]
+            t0 = mem32[t0]
+            if r_s3 >=u t0 then
+                goto .L976
+            end
+            if r_s2 ~= 0 then
+                goto .L975
+            end
+            .L976:
+            t0 = 0
+            r0 := t0
+            goto .ret
+            .L975:
+        // @loc code_core.hydro:10833
+            t0 = mem64[r_s1 + 40]
+            t0 += 32
+            mem64[stack + frame.e0] = t0
+            t0 := r_s3
+            t1 = 336
+            t0 *= t1
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            r_s4 := t0
+        // @loc code_core.hydro:10834
+            t0 = mem8[r_s4 + 1]
+            t0:32 := t0:32
+            r_s0 := t0
+        // @loc code_core.hydro:10835
+            if r_s0 >u r_s2 then
+            r_s0 := r_s2
+            end
+        // @loc code_core.hydro:10836
+            a0 = mem64[stack + frame.l2]
+            t0 := r_s4
+            t0 += 40
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a1 := t0
+            a2 := r_s0
+            invoke copy_bytes
+        // @loc code_core.hydro:10837
+            t0 := r_s0
+            r0 := t0
+        .ret:
+        end
+        ret
+    end
+
+// @hydro-local chrome_menu_dispatch st *State code_core.hydro 10840 1 0 0 8 7
+// @hydro-local chrome_menu_dispatch menu_kind u32 code_core.hydro 10840 1 4 0 4 7
+// @hydro-local chrome_menu_dispatch item_idx u32 code_core.hydro 10840 1 2 0 4 7
+// @hydro-local chrome_menu_dispatch out *Outcome code_core.hydro 10840 1 1 0 8 7
+// @hydro-local chrome_menu_dispatch tab *TabDoc code_core.hydro 10872 1 3 0 8 6
+// @hydro-local chrome_menu_dispatch tab *TabDoc code_core.hydro 10883 0 0 0 8 2
+// @loc code_core.hydro:10840
+align 4
+chrome_menu_dispatch:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u64, e0: u64), align 16
+            r_s0 := a0
+            r_s4 := a1
+            r_s4:32 := r_s4:32
+            r_s2 := a2
+            r_s2:32 := r_s2:32
+            r_s1 := a3
+        // @loc code_core.hydro:10841
+            t0 = 0
+            mem32[r_s1] = t0
+        // @loc code_core.hydro:10842
+            t0 = 0
+            mem32[r_s1 + 4] = t0
+        // @loc code_core.hydro:10843
+            if r_s4 == 1 then
+        // @loc code_core.hydro:10845
+            if r_s2 == 0 then
+        // @loc code_core.hydro:10846
+            a0 := r_s0
+            a1 = 1
+            a2 = 0
+            invoke apply_zoom
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10847
+            if r_s2 == 1 then
+        // @loc code_core.hydro:10848
+            a0 := r_s0
+            t0 = 1
+            t0 = -t0
+            t0 = sext32(t0)
+            a1 := t0
+            a2 = 0
+            invoke apply_zoom
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10849
+            if r_s2 == 2 then
+        // @loc code_core.hydro:10850
+            a0 := r_s0
+            a1 = 0
+            a2 = 1
+            invoke apply_zoom
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10851
+            if r_s2 == 4 then
+        // @loc code_core.hydro:10852
+            t0 := r_s0
+            movi @t1, 158612
+            t0 += t1
+            t0 = mem32[t0]
+            if t0 ~= 0 then
+            t0 := r_s0
+            movi @t1, 158612
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            else
+            t0 := r_s0
+            movi @t1, 158612
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            end
+        // @loc code_core.hydro:10853
+            t0 = mem32[r_s0 + 2936]
+            if t0 >u 0 then
+            a0 := r_s0
+            invoke ensure_cursor_visible
+            end
+        // @loc code_core.hydro:10854
+            t0 := r_s0
+            movi @t1, 163880
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 = 7
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10855
+            if r_s2 == 5 then
+        // @loc code_core.hydro:10856
+            t0 = mem32[r_s0 + 2936]
+            if t0 >u 0 then
+        // @loc code_core.hydro:10857
+            t0 := r_s0
+            movi @t1, 158952
+            t0 += t1
+            t0 = mem32[t0]
+            if t0 ~= 0 then
+            t0 := r_s0
+            movi @t1, 158952
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            else
+            t0 := r_s0
+            movi @t1, 158952
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 := r_s0
+            movi @t1, 158956
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            end
+        // @loc code_core.hydro:10858
+            a0 := r_s0
+            invoke recompute_visible_lines
+        // @loc code_core.hydro:10859
+            t0 := r_s0
+            movi @t1, 163880
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 = 7
+            mem32[r_s1] = t0
+            end
+            else
+        // @loc code_core.hydro:10861
+            if r_s2 == 6 then
+        // @loc code_core.hydro:10862
+            t0 := r_s0
+            movi @t1, 164349
+            t0 += t1
+            t0 = mem8[t0]
+            if t0 == 1 then
+            t0 = 13
+            mem32[r_s1] = t0
+            else
+            t0 = 12
+            mem32[r_s1] = t0
+            end
+            else
+        // @loc code_core.hydro:10863
+            if r_s2 == 8 then
+        // @loc code_core.hydro:10864
+            t0 = 18
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10865
+            if r_s2 == 9 then
+        // @loc code_core.hydro:10866
+            t0 = 30
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10867
+            if r_s2 == 11 then
+        // @loc code_core.hydro:10868
+            t0 = 1
+            mem32[r_s1] = t0
+            end
+            end
+            end
+            end
+            end
+            end
+            end
+            end
+            end
+            else
+        // @loc code_core.hydro:10870
+            if r_s4 ~= 2 then
+                goto .L977
+            end
+            t0 = mem32[r_s0 + 2936]
+            if t0 <=u 0 then
+                goto .L977
+            end
+        // @loc code_core.hydro:10872
+            a0 := r_s0
+            invoke cur_tab
+            t0 := r0
+            r_s3 := t0
+        // @loc code_core.hydro:10873
+            if r_s2 == 0 then
+            t0 = 1
+            mem8[r_s3 + 118] = t0
+            t0 := r_s0
+            movi @t1, 163618
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10874
+            if r_s2 == 1 then
+            t0 = 0
+            mem8[r_s3 + 118] = t0
+            t0 := r_s0
+            movi @t1, 163618
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10875
+            if r_s2 == 3 then
+            t0 = 2
+            mem8[r_s3 + 119] = t0
+            t0 := r_s0
+            movi @t1, 163619
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 2
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10876
+            if r_s2 == 4 then
+            t0 = 4
+            mem8[r_s3 + 119] = t0
+            t0 := r_s0
+            movi @t1, 163619
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 4
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+            t0 = 19
+            mem32[r_s1] = t0
+            else
+        // @loc code_core.hydro:10877
+            if r_s2 == 5 then
+            t0 = 8
+            mem8[r_s3 + 119] = t0
+            t0 := r_s0
+            movi @t1, 163619
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 8
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+            t0 = 19
+            mem32[r_s1] = t0
+            end
+            end
+            end
+            end
+            end
+        // @loc code_core.hydro:10879
+            t0 := r_s0
+            movi @t1, 163892
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 := r_s0
+            movi @t1, 163880
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            goto .L978
+            .L977:
+        // @loc code_core.hydro:10880
+            if r_s4 ~= 3 then
+                goto .L979
+            end
+            t0 = mem32[r_s0 + 2936]
+            if t0 <=u 0 then
+                goto .L979
+            end
+        // @loc code_core.hydro:10882
+            t0 = mem64[r_s0 + 40]
+            if t0 == 0 then
+                goto .L980
+            end
+            t0 = mem64[r_s0 + 40]
+            t0 = mem32[t0]
+            if r_s2 >=u t0 then
+                goto .L980
+            end
+        // @loc code_core.hydro:10883
+            a0 := r_s0
+            invoke cur_tab
+            t0 := r0
+            mem64[stack + frame.l5] = t0
+        // @loc code_core.hydro:10884
+            t0 = mem64[stack + frame.l5]
+            t0 += 76
+            mem64[stack + frame.e0] = t0
+            t0 := r_s2
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc code_core.hydro:10885
+            t0 = mem64[stack + frame.l5]
+            t0 += 121
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+        // @loc code_core.hydro:10886
+            t0 := r_s0
+            movi @t1, 163892
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 := r_s0
+            movi @t1, 163880
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 = 7
+            mem32[r_s1] = t0
+            .L980:
+            .L979:
+            .L978:
+            end
+        .ret:
+        end
+        ret
+    end
+
+// @hydro-local render_viewport_full st *State code_core.hydro 10891 1 0 0 8 7
+// @hydro-local render_viewport_full surf_dst *blit.BlitSurface code_core.hydro 10891 1 2 0 8 7
+// @hydro-local render_viewport_full res const*RenderResources code_core.hydro 10891 1 1 0 8 7
+// @hydro-local render_viewport_full tc themes.ThemeColors code_core.hydro 10896 0 0 0 200 2
+// @loc code_core.hydro:10891
 align 4
 render_viewport_full:
     do
@@ -81930,18 +82433,18 @@ render_viewport_full:
             r_s0 := a0
             r_s2 := a1
             r_s1 := a2
-        // @loc code_core.hydro:10827
+        // @loc code_core.hydro:10892
             t0 := r_s0
             movi @t1, 159415
             t0 += t1
             t0 = mem8[t0]
             if t0 ~= 0 then
-        // @loc code_core.hydro:10828
+        // @loc code_core.hydro:10893
             a0 := r_s0
             t0 = mem64[r_s1]
             a1 := t0
             invoke recompute_font_metrics
-        // @loc code_core.hydro:10829
+        // @loc code_core.hydro:10894
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -81950,27 +82453,27 @@ render_viewport_full:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_core.hydro:10831
-        // @loc code_core.hydro:10832
+        // @loc code_core.hydro:10896
+        // @loc code_core.hydro:10897
             a0 := r_s0
             addr_stack @t0, frame.l3
             a1 := t0
             invoke resolve_theme
-        // @loc code_core.hydro:10833
+        // @loc code_core.hydro:10898
             a0 := r_s0
             a1 := r_s2
             a2 := r_s1
             addr_stack @t0, frame.l3
             a3 := t0
             invoke paint_body
-        // @loc code_core.hydro:10834
+        // @loc code_core.hydro:10899
             a0 := r_s0
             a1 := r_s2
             a2 := r_s1
             addr_stack @t0, frame.l3
             a3 := t0
             invoke paint_active_popover
-        // @loc code_core.hydro:10835
+        // @loc code_core.hydro:10900
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -81978,7 +82481,7 @@ render_viewport_full:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10836
+        // @loc code_core.hydro:10901
             t0 := r_s0
             movi @t1, 163884
             t0 += t1
@@ -81986,7 +82489,7 @@ render_viewport_full:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10837
+        // @loc code_core.hydro:10902
             t0 := r_s0
             movi @t1, 163888
             t0 += t1
@@ -81994,7 +82497,7 @@ render_viewport_full:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10838
+        // @loc code_core.hydro:10903
             t0 := r_s0
             movi @t1, 163892
             t0 += t1
@@ -82007,16 +82510,16 @@ render_viewport_full:
         ret
     end
 
-// @hydro-local render_frame st *State code_core.hydro 10841 1 0 0 8 7
-// @hydro-local render_frame surf_dst *blit.BlitSurface code_core.hydro 10841 1 4 0 8 7
-// @hydro-local render_frame res const*RenderResources code_core.hydro 10841 1 2 0 8 7
-// @hydro-local render_frame out_damage *proto.DamageRect code_core.hydro 10841 1 3 0 8 7
-// @hydro-local render_frame tc themes.ThemeColors code_core.hydro 10847 0 0 0 200 2
-// @hydro-local render_frame dmg_cnt i32 code_core.hydro 10860 1 1 0 4 6
-// @hydro-local render_frame sx i32 code_core.hydro 10864 0 0 200 4 2
-// @hydro-local render_frame cr_px i32 code_core.hydro 10865 0 0 208 4 2
-// @hydro-local render_frame bh i32 code_core.hydro 10866 0 0 216 4 2
-// @loc code_core.hydro:10841
+// @hydro-local render_frame st *State code_core.hydro 10906 1 0 0 8 7
+// @hydro-local render_frame surf_dst *blit.BlitSurface code_core.hydro 10906 1 4 0 8 7
+// @hydro-local render_frame res const*RenderResources code_core.hydro 10906 1 2 0 8 7
+// @hydro-local render_frame out_damage *proto.DamageRect code_core.hydro 10906 1 3 0 8 7
+// @hydro-local render_frame tc themes.ThemeColors code_core.hydro 10912 0 0 0 200 2
+// @hydro-local render_frame dmg_cnt i32 code_core.hydro 10925 1 1 0 4 6
+// @hydro-local render_frame sx i32 code_core.hydro 10929 0 0 200 4 2
+// @hydro-local render_frame cr_px i32 code_core.hydro 10930 0 0 208 4 2
+// @hydro-local render_frame bh i32 code_core.hydro 10931 0 0 216 4 2
+// @loc code_core.hydro:10906
 align 4
 render_frame:
     do
@@ -82029,18 +82532,18 @@ render_frame:
             r_s4 := a1
             r_s2 := a2
             r_s3 := a3
-        // @loc code_core.hydro:10842
+        // @loc code_core.hydro:10907
             t0 := r_s0
             movi @t1, 159415
             t0 += t1
             t0 = mem8[t0]
             if t0 ~= 0 then
-        // @loc code_core.hydro:10843
+        // @loc code_core.hydro:10908
             a0 := r_s0
             t0 = mem64[r_s2]
             a1 := t0
             invoke recompute_font_metrics
-        // @loc code_core.hydro:10844
+        // @loc code_core.hydro:10909
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82049,64 +82552,64 @@ render_frame:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_core.hydro:10847
-        // @loc code_core.hydro:10848
+        // @loc code_core.hydro:10912
+        // @loc code_core.hydro:10913
             a0 := r_s0
             addr_stack @t0, frame.l4
             a1 := t0
             invoke resolve_theme
-        // @loc code_core.hydro:10850
+        // @loc code_core.hydro:10915
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-                goto .L976
+                goto .L982
             end
             t0 := r_s0
             movi @t1, 163884
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-                goto .L976
+                goto .L982
             end
             t0 := r_s0
             movi @t1, 163892
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-                goto .L976
+                goto .L982
             end
             t0 := r_s0
             movi @t1, 159380
             t0 += t1
             t0 = mem8[t0]
             if t0 ~= 0 then
-                goto .L976
+                goto .L982
             end
             t0 := r_s0
             movi @t1, 163784
             t0 += t1
             t0 = mem8[t0]
             if t0 == 0 then
-                goto .L975
+                goto .L981
             end
-            .L976:
-        // @loc code_core.hydro:10851
+            .L982:
+        // @loc code_core.hydro:10916
             a0 := r_s0
             a1 := r_s4
             a2 := r_s2
             addr_stack @t0, frame.l4
             a3 := t0
             invoke paint_body
-        // @loc code_core.hydro:10852
+        // @loc code_core.hydro:10917
             a0 := r_s0
             a1 := r_s4
             a2 := r_s2
             addr_stack @t0, frame.l4
             a3 := t0
             invoke paint_active_popover
-        // @loc code_core.hydro:10853
+        // @loc code_core.hydro:10918
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82114,7 +82617,7 @@ render_frame:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10854
+        // @loc code_core.hydro:10919
             t0 := r_s0
             movi @t1, 163884
             t0 += t1
@@ -82122,7 +82625,7 @@ render_frame:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10855
+        // @loc code_core.hydro:10920
             t0 := r_s0
             movi @t1, 163888
             t0 += t1
@@ -82130,7 +82633,7 @@ render_frame:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10856
+        // @loc code_core.hydro:10921
             t0 := r_s0
             movi @t1, 163892
             t0 += t1
@@ -82138,27 +82641,27 @@ render_frame:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10857
+        // @loc code_core.hydro:10922
             t0 = 0
             r0 := t0
             goto .ret
-            .L975:
-        // @loc code_core.hydro:10860
+            .L981:
+        // @loc code_core.hydro:10925
             r_s1 = 0
-        // @loc code_core.hydro:10861
+        // @loc code_core.hydro:10926
             t0 := r_s0
             movi @t1, 163888
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-        // @loc code_core.hydro:10862
+        // @loc code_core.hydro:10927
             a0 := r_s0
             a1 := r_s4
             a2 := r_s2
             addr_stack @t0, frame.l4
             a3 := t0
             invoke paint_body
-        // @loc code_core.hydro:10863
+        // @loc code_core.hydro:10928
             t0 := r_s0
             movi @t1, 163888
             t0 += t1
@@ -82166,7 +82669,7 @@ render_frame:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10864
+        // @loc code_core.hydro:10929
             a0 := r_s0
             invoke content_left_pt
             t0 := r0
@@ -82182,7 +82685,7 @@ render_frame:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc code_core.hydro:10865
+        // @loc code_core.hydro:10930
             a0 := r_s0
             invoke content_right_pt
             t0 := r0
@@ -82198,7 +82701,7 @@ render_frame:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc code_core.hydro:10866
+        // @loc code_core.hydro:10931
             t0 := r_s0
             movi @t1, 163816
             t0 += t1
@@ -82222,17 +82725,17 @@ render_frame:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc code_core.hydro:10867
+        // @loc code_core.hydro:10932
             t0 = mem64[stack + frame.l8]
             if t0 <=s 0 then
-                goto .L977
+                goto .L983
             end
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.l6]
             if t0 <=s t1 then
-                goto .L977
+                goto .L983
             end
-        // @loc code_core.hydro:10868
+        // @loc code_core.hydro:10933
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -82245,7 +82748,7 @@ render_frame:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10869
+        // @loc code_core.hydro:10934
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -82262,7 +82765,7 @@ render_frame:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10870
+        // @loc code_core.hydro:10935
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -82279,7 +82782,7 @@ render_frame:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10871
+        // @loc code_core.hydro:10936
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -82293,12 +82796,12 @@ render_frame:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10872
+        // @loc code_core.hydro:10937
             r_s1 += 1
             r_s1 = sext32(r_s1)
-            .L977:
+            .L983:
             end
-        // @loc code_core.hydro:10876
+        // @loc code_core.hydro:10941
             if r_s1 == 0 then
             t0 = 1
             t0 = -t0
@@ -82306,7 +82809,7 @@ render_frame:
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:10877
+        // @loc code_core.hydro:10942
             t0 := r_s1
             r0 := t0
         .ret:
@@ -82314,12 +82817,12 @@ render_frame:
         ret
     end
 
-// @hydro-local on_menu_action st *State code_core.hydro 10884 1 0 0 8 7
-// @hydro-local on_menu_action action_id u32 code_core.hydro 10884 1 2 0 4 7
-// @hydro-local on_menu_action now_ns u64 code_core.hydro 10884 1 4 0 8 7
-// @hydro-local on_menu_action out *Outcome code_core.hydro 10884 1 1 0 8 7
-// @hydro-local on_menu_action tab *TabDoc code_core.hydro 10948 1 3 0 8 6
-// @loc code_core.hydro:10884
+// @hydro-local on_menu_action st *State code_core.hydro 10949 1 0 0 8 7
+// @hydro-local on_menu_action action_id u32 code_core.hydro 10949 1 2 0 4 7
+// @hydro-local on_menu_action now_ns u64 code_core.hydro 10949 1 4 0 8 7
+// @hydro-local on_menu_action out *Outcome code_core.hydro 10949 1 1 0 8 7
+// @hydro-local on_menu_action tab *TabDoc code_core.hydro 11013 1 3 0 8 6
+// @loc code_core.hydro:10949
 align 4
 on_menu_action:
     do
@@ -82333,93 +82836,93 @@ on_menu_action:
             r_s2:32 := r_s2:32
             r_s4 := a2
             r_s1 := a3
-        // @loc code_core.hydro:10885
+        // @loc code_core.hydro:10950
             t0 = 0
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10886
+        // @loc code_core.hydro:10951
             t0 = 0
             mem32[r_s1 + 4] = t0
-        // @loc code_core.hydro:10888
+        // @loc code_core.hydro:10953
             t0 = 1
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10889
+        // @loc code_core.hydro:10954
             a0 := r_s0
-            addr.near @t0, _hstr_58140
+            addr.near @t0, _hstr_58586
             a1 := t0
             a2 = 40
             invoke set_status
-        // @loc code_core.hydro:10890
+        // @loc code_core.hydro:10955
             t0 = 7
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10891
+        // @loc code_core.hydro:10956
             goto .ret
             else
-        // @loc code_core.hydro:10892
+        // @loc code_core.hydro:10957
             t0 = 50
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10893
+        // @loc code_core.hydro:10958
             a0 := r_s0
-            addr.near @t0, _hstr_58158
+            addr.near @t0, _hstr_58604
             a1 := t0
             a2 = 51
             invoke set_status
-        // @loc code_core.hydro:10894
+        // @loc code_core.hydro:10959
             t0 = 7
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10895
+        // @loc code_core.hydro:10960
             goto .ret
             else
-        // @loc code_core.hydro:10896
+        // @loc code_core.hydro:10961
             t0 = 2
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10897
+        // @loc code_core.hydro:10962
             t0 = 30
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10898
+        // @loc code_core.hydro:10963
             goto .ret
             else
-        // @loc code_core.hydro:10899
+        // @loc code_core.hydro:10964
             t0 = 11
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10900
+        // @loc code_core.hydro:10965
             a0 := r_s0
             invoke open_scratch_tab
-        // @loc code_core.hydro:10901
+        // @loc code_core.hydro:10966
             t0 = 7
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10902
+        // @loc code_core.hydro:10967
             goto .ret
             else
-        // @loc code_core.hydro:10903
+        // @loc code_core.hydro:10968
             t0 = 12
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10904
+        // @loc code_core.hydro:10969
             t0 = 31
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10905
+        // @loc code_core.hydro:10970
             goto .ret
             else
-        // @loc code_core.hydro:10906
+        // @loc code_core.hydro:10971
             t0 = 1000
             t0 += 1
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10908
+        // @loc code_core.hydro:10973
             t0 = 32
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10909
+        // @loc code_core.hydro:10974
             goto .ret
             else
-        // @loc code_core.hydro:10910
+        // @loc code_core.hydro:10975
             t0 = 33
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10911
+        // @loc code_core.hydro:10976
             t0 := r_s0
             movi @t1, 158612
             t0 += t1
@@ -82441,13 +82944,13 @@ on_menu_action:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_core.hydro:10912
+        // @loc code_core.hydro:10977
             t0 = mem32[r_s0 + 2936]
             if t0 >u 0 then
             a0 := r_s0
             invoke ensure_cursor_visible
             end
-        // @loc code_core.hydro:10913
+        // @loc code_core.hydro:10978
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82455,18 +82958,18 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10914
+        // @loc code_core.hydro:10979
             t0 = 7
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10915
+        // @loc code_core.hydro:10980
             goto .ret
             else
-        // @loc code_core.hydro:10916
+        // @loc code_core.hydro:10981
             t0 = 1000
             t0 += 7
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10918
+        // @loc code_core.hydro:10983
             t0 := r_s0
             movi @t1, 164348
             t0 += t1
@@ -82488,10 +82991,10 @@ on_menu_action:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             end
-        // @loc code_core.hydro:10919
+        // @loc code_core.hydro:10984
             a0 := r_s0
             invoke recompute_visible_lines
-        // @loc code_core.hydro:10920
+        // @loc code_core.hydro:10985
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82499,32 +83002,32 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10921
+        // @loc code_core.hydro:10986
             t0 = 7
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10922
+        // @loc code_core.hydro:10987
             goto .ret
             else
-        // @loc code_core.hydro:10923
+        // @loc code_core.hydro:10988
             t0 = 30
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10924
+        // @loc code_core.hydro:10989
             a0 := r_s0
             a1 = 1
             a2 = 0
             invoke apply_zoom
-        // @loc code_core.hydro:10925
+        // @loc code_core.hydro:10990
             t0 = 19
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10926
+        // @loc code_core.hydro:10991
             goto .ret
             else
-        // @loc code_core.hydro:10927
+        // @loc code_core.hydro:10992
             t0 = 31
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10928
+        // @loc code_core.hydro:10993
             a0 := r_s0
             t0 = 1
             t0 = -t0
@@ -82532,54 +83035,54 @@ on_menu_action:
             a1 := t0
             a2 = 0
             invoke apply_zoom
-        // @loc code_core.hydro:10929
+        // @loc code_core.hydro:10994
             t0 = 19
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10930
+        // @loc code_core.hydro:10995
             goto .ret
             else
-        // @loc code_core.hydro:10931
+        // @loc code_core.hydro:10996
             t0 = 32
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10932
+        // @loc code_core.hydro:10997
             a0 := r_s0
             a1 = 0
             a2 = 1
             invoke apply_zoom
-        // @loc code_core.hydro:10933
+        // @loc code_core.hydro:10998
             t0 = 19
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10934
+        // @loc code_core.hydro:10999
             goto .ret
             else
-        // @loc code_core.hydro:10935
+        // @loc code_core.hydro:11000
             t0 = 1000
             t0 += 9
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10937
+        // @loc code_core.hydro:11002
             t0 := r_s0
             movi @t1, 164349
             t0 += t1
             t0 = mem8[t0]
             if t0 == 1 then
-        // @loc code_core.hydro:10938
+        // @loc code_core.hydro:11003
             t0 = 13
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10939
+        // @loc code_core.hydro:11004
             t0 = mem32[r_s0 + 2936]
             if t0 >u 0 then
-        // @loc code_core.hydro:10940
+        // @loc code_core.hydro:11005
             t0 = 12
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10941
+        // @loc code_core.hydro:11006
             t0 = 0
             mem32[r_s1 + 4] = t0
             end
             end
-        // @loc code_core.hydro:10943
+        // @loc code_core.hydro:11008
             goto .ret
             end
             end
@@ -82593,161 +83096,161 @@ on_menu_action:
             end
             end
             end
-        // @loc code_core.hydro:10947
+        // @loc code_core.hydro:11012
             t0 = mem32[r_s0 + 2936]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_core.hydro:10948
+        // @loc code_core.hydro:11013
             a0 := r_s0
             invoke cur_tab
             t0 := r0
             r_s3 := t0
-        // @loc code_core.hydro:10950
+        // @loc code_core.hydro:11015
             t0 = 13
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10951
+        // @loc code_core.hydro:11016
             t0 = mem8[r_s3 + 116]
             if t0 ~= 0 then
-        // @loc code_core.hydro:10952
+        // @loc code_core.hydro:11017
             a0 := r_s0
             invoke warn_read_only
-        // @loc code_core.hydro:10953
+        // @loc code_core.hydro:11018
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10954
+        // @loc code_core.hydro:11019
             t0 = mem32[r_s3 + 96]
             if t0 == 0 then
-        // @loc code_core.hydro:10955
+        // @loc code_core.hydro:11020
             t0 = 33
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10957
+        // @loc code_core.hydro:11022
             t0 = 5
             mem32[r_s1] = t0
             end
             end
             else
-        // @loc code_core.hydro:10959
+        // @loc code_core.hydro:11024
             t0 = 14
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10960
+        // @loc code_core.hydro:11025
             t0 = 33
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10961
+        // @loc code_core.hydro:11026
             t0 = 35
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10962
+        // @loc code_core.hydro:11027
             t0 = 6
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10963
+        // @loc code_core.hydro:11028
             t0 = 1000
             t0 += 2
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10965
+        // @loc code_core.hydro:11030
             a0 := r_s0
             t0 = mem32[r_s0 + 2940]
             a1 := t0
             invoke request_close_tab
-        // @loc code_core.hydro:10966
+        // @loc code_core.hydro:11031
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10967
+        // @loc code_core.hydro:11032
             t0 = 20
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10968
+        // @loc code_core.hydro:11033
             a0 := r_s0
             invoke do_undo
-        // @loc code_core.hydro:10969
+        // @loc code_core.hydro:11034
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10970
+        // @loc code_core.hydro:11035
             t0 = 21
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10971
+        // @loc code_core.hydro:11036
             a0 := r_s0
             invoke do_redo
-        // @loc code_core.hydro:10972
+        // @loc code_core.hydro:11037
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10973
+        // @loc code_core.hydro:11038
             t0 = 22
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10974
+        // @loc code_core.hydro:11039
             t0 = mem8[r_s3 + 116]
             if t0 ~= 0 then
-        // @loc code_core.hydro:10975
+        // @loc code_core.hydro:11040
             a0 := r_s0
             invoke warn_read_only
-        // @loc code_core.hydro:10976
+        // @loc code_core.hydro:11041
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10978
+        // @loc code_core.hydro:11043
             t0 = 8
             mem32[r_s1] = t0
-        // @loc code_core.hydro:10979
+        // @loc code_core.hydro:11044
             t0 = 1
             mem32[r_s1 + 4] = t0
             end
             else
-        // @loc code_core.hydro:10981
+        // @loc code_core.hydro:11046
             t0 = 23
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10982
+        // @loc code_core.hydro:11047
             t0 = 8
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10983
+        // @loc code_core.hydro:11048
             t0 = 24
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10984
+        // @loc code_core.hydro:11049
             t0 = mem8[r_s3 + 116]
             if t0 ~= 0 then
-        // @loc code_core.hydro:10985
+        // @loc code_core.hydro:11050
             a0 := r_s0
             invoke warn_read_only
-        // @loc code_core.hydro:10986
+        // @loc code_core.hydro:11051
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10988
+        // @loc code_core.hydro:11053
             t0 = 9
             mem32[r_s1] = t0
             end
             else
-        // @loc code_core.hydro:10990
+        // @loc code_core.hydro:11055
             t0 = 25
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:10991
+        // @loc code_core.hydro:11056
             t0 = 0
             mem32[r_s3 + 48] = t0
-        // @loc code_core.hydro:10992
+        // @loc code_core.hydro:11057
             t0 = mem32[r_s3 + 36]
             mem32[r_s3 + 44] = t0
-        // @loc code_core.hydro:10993
+        // @loc code_core.hydro:11058
             a0 := r_s3
             invoke rebuild_lines
-        // @loc code_core.hydro:10994
+        // @loc code_core.hydro:11059
             a0 := r_s0
             invoke ensure_cursor_visible
-        // @loc code_core.hydro:10995
+        // @loc code_core.hydro:11060
             t0 := r_s0
             movi @t1, 163888
             t0 += t1
@@ -82755,7 +83258,7 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10996
+        // @loc code_core.hydro:11061
             t0 := r_s0
             movi @t1, 163892
             t0 += t1
@@ -82763,39 +83266,39 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:10997
+        // @loc code_core.hydro:11062
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:10998
+        // @loc code_core.hydro:11063
             t0 = 1000
             t0 += 3
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11000
+        // @loc code_core.hydro:11065
             a0 := r_s0
             invoke duplicate_line_or_sel
-        // @loc code_core.hydro:11001
+        // @loc code_core.hydro:11066
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11002
+        // @loc code_core.hydro:11067
             t0 = 1000
             t0 += 4
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11004
+        // @loc code_core.hydro:11069
             a0 := r_s0
             invoke toggle_comment
-        // @loc code_core.hydro:11005
+        // @loc code_core.hydro:11070
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11006
+        // @loc code_core.hydro:11071
             t0 = 26
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11007
+        // @loc code_core.hydro:11072
             t0 := r_s0
             movi @t1, 159100
             t0 += t1
@@ -82803,7 +83306,7 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11008
+        // @loc code_core.hydro:11073
             t0 := r_s0
             movi @t1, 159368
             t0 += t1
@@ -82813,7 +83316,7 @@ on_menu_action:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11009
+        // @loc code_core.hydro:11074
             t0 := r_s0
             movi @t1, 159372
             t0 += t1
@@ -82821,12 +83324,12 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11010
+        // @loc code_core.hydro:11075
             a0 := r_s0
             a1 = 0
             a2 := r_s4
             invoke set_popover_mode
-        // @loc code_core.hydro:11011
+        // @loc code_core.hydro:11076
             t0 := r_s0
             movi @t1, 158952
             t0 += t1
@@ -82834,7 +83337,7 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11012
+        // @loc code_core.hydro:11077
             t0 := r_s0
             movi @t1, 158956
             t0 += t1
@@ -82842,13 +83345,13 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11013
+        // @loc code_core.hydro:11078
             a0 := r_s0
             invoke recompute_visible_lines
-        // @loc code_core.hydro:11014
+        // @loc code_core.hydro:11079
             a0 := r_s0
             invoke count_find_matches
-        // @loc code_core.hydro:11015
+        // @loc code_core.hydro:11080
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82856,16 +83359,16 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11016
+        // @loc code_core.hydro:11081
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11017
+        // @loc code_core.hydro:11082
             t0 = 1000
             t0 += 5
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11019
+        // @loc code_core.hydro:11084
             t0 := r_s0
             movi @t1, 159100
             t0 += t1
@@ -82873,7 +83376,7 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11020
+        // @loc code_core.hydro:11085
             t0 := r_s0
             movi @t1, 159368
             t0 += t1
@@ -82883,7 +83386,7 @@ on_menu_action:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11021
+        // @loc code_core.hydro:11086
             t0 := r_s0
             movi @t1, 159372
             t0 += t1
@@ -82891,12 +83394,12 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11022
+        // @loc code_core.hydro:11087
             a0 := r_s0
             a1 = 0
             a2 := r_s4
             invoke set_popover_mode
-        // @loc code_core.hydro:11023
+        // @loc code_core.hydro:11088
             t0 := r_s0
             movi @t1, 158952
             t0 += t1
@@ -82904,7 +83407,7 @@ on_menu_action:
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11024
+        // @loc code_core.hydro:11089
             t0 := r_s0
             movi @t1, 158956
             t0 += t1
@@ -82912,13 +83415,13 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11025
+        // @loc code_core.hydro:11090
             a0 := r_s0
             invoke recompute_visible_lines
-        // @loc code_core.hydro:11026
+        // @loc code_core.hydro:11091
             a0 := r_s0
             invoke count_find_matches
-        // @loc code_core.hydro:11027
+        // @loc code_core.hydro:11092
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82926,42 +83429,42 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11028
+        // @loc code_core.hydro:11093
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11029
+        // @loc code_core.hydro:11094
             t0 = 1000
             t0 += 6
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11031
+        // @loc code_core.hydro:11096
             a0 := r_s0
             a1 := r_s4
             invoke open_goto_popover
-        // @loc code_core.hydro:11032
+        // @loc code_core.hydro:11097
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11033
+        // @loc code_core.hydro:11098
             t0 = 1000
             t0 += 8
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11035
+        // @loc code_core.hydro:11100
             a0 := r_s0
             t0 = mem32[r_s3 + 76]
             a1 := t0
             invoke is_vex_id
             t0 := r0
             if t0 ~= 0 then
-        // @loc code_core.hydro:11036
+        // @loc code_core.hydro:11101
             t0 := r_s0
             movi @t1, 158940
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-        // @loc code_core.hydro:11037
+        // @loc code_core.hydro:11102
             t0 := r_s0
             movi @t1, 158940
             t0 += t1
@@ -82969,11 +83472,11 @@ on_menu_action:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11038
+        // @loc code_core.hydro:11103
             t0 = 0
             mem8[r_s3 + 120] = t0
             else
-        // @loc code_core.hydro:11040
+        // @loc code_core.hydro:11105
             t0 := r_s0
             movi @t1, 158940
             t0 += t1
@@ -82981,14 +83484,14 @@ on_menu_action:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11041
+        // @loc code_core.hydro:11106
             t0 = 1
             mem8[r_s3 + 120] = t0
             end
-        // @loc code_core.hydro:11043
+        // @loc code_core.hydro:11108
             a0 := r_s0
             invoke ensure_cursor_visible
-        // @loc code_core.hydro:11044
+        // @loc code_core.hydro:11109
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -82997,57 +83500,57 @@ on_menu_action:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc code_core.hydro:11046
+        // @loc code_core.hydro:11111
             a0 := r_s0
-            addr.near @t0, _hstr_58826
+            addr.near @t0, _hstr_59272
             a1 := t0
             a2 = 39
             invoke set_status
             end
-        // @loc code_core.hydro:11048
+        // @loc code_core.hydro:11113
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11049
+        // @loc code_core.hydro:11114
             t0 = 1000
             t0 += 10
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11051
+        // @loc code_core.hydro:11116
             a0 := r_s0
             a1 = 0
             invoke intel_jump_next_diag
-        // @loc code_core.hydro:11052
+        // @loc code_core.hydro:11117
             t0 = 7
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11053
+        // @loc code_core.hydro:11118
             t0 = 1000
             t0 += 11
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11055
+        // @loc code_core.hydro:11120
             t0 = 23
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11056
+        // @loc code_core.hydro:11121
             t0 = 1000
             t0 += 12
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11058
+        // @loc code_core.hydro:11123
             t0 = 24
             mem32[r_s1] = t0
             else
-        // @loc code_core.hydro:11059
+        // @loc code_core.hydro:11124
             t0 = 1000
             t0 += 13
             t0:32 := t0:32
             if r_s2 == t0 then
-        // @loc code_core.hydro:11061
+        // @loc code_core.hydro:11126
             a0 := r_s0
             invoke intel_begin_rename
-        // @loc code_core.hydro:11062
+        // @loc code_core.hydro:11127
             t0 = 7
             mem32[r_s1] = t0
             end
@@ -83075,10 +83578,10 @@ on_menu_action:
         ret
     end
 
-// @hydro-local pack_hit kind u32 code_core.hydro 11120 1 0 0 4 7
-// @hydro-local pack_hit item u32 code_core.hydro 11120 1 1 0 4 7
-// @hydro-local pack_hit sub u32 code_core.hydro 11120 1 2 0 4 7
-// @loc code_core.hydro:11120
+// @hydro-local pack_hit kind u32 code_core.hydro 11185 1 0 0 4 7
+// @hydro-local pack_hit item u32 code_core.hydro 11185 1 1 0 4 7
+// @hydro-local pack_hit sub u32 code_core.hydro 11185 1 2 0 4 7
+// @loc code_core.hydro:11185
 align 4
 pack_hit:
     do
@@ -83093,7 +83596,7 @@ pack_hit:
             r_s1:32 := r_s1:32
             r_s2 := a2
             r_s2:32 := r_s2:32
-        // @loc code_core.hydro:11121
+        // @loc code_core.hydro:11186
             t0 := r_s0
             t0 <<= 16
             t0:32 := t0:32
@@ -83119,12 +83622,12 @@ pack_hit:
         ret
     end
 
-// @hydro-local resize_cursor_for_edges edges u32 code_core.hydro 11124 1 0 0 4 7
-// @hydro-local resize_cursor_for_edges has_l bool code_core.hydro 11125 1 1 0 1 6
-// @hydro-local resize_cursor_for_edges has_r bool code_core.hydro 11126 1 2 0 1 6
-// @hydro-local resize_cursor_for_edges has_t bool code_core.hydro 11127 1 3 0 1 6
-// @hydro-local resize_cursor_for_edges has_b bool code_core.hydro 11128 1 4 0 1 6
-// @loc code_core.hydro:11124
+// @hydro-local resize_cursor_for_edges edges u32 code_core.hydro 11189 1 0 0 4 7
+// @hydro-local resize_cursor_for_edges has_l bool code_core.hydro 11190 1 1 0 1 6
+// @hydro-local resize_cursor_for_edges has_r bool code_core.hydro 11191 1 2 0 1 6
+// @hydro-local resize_cursor_for_edges has_t bool code_core.hydro 11192 1 3 0 1 6
+// @hydro-local resize_cursor_for_edges has_b bool code_core.hydro 11193 1 4 0 1 6
+// @loc code_core.hydro:11189
 align 4
 resize_cursor_for_edges:
     do
@@ -83135,7 +83638,7 @@ resize_cursor_for_edges:
         frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s0 := a0
             r_s0:32 := r_s0:32
-        // @loc code_core.hydro:11125
+        // @loc code_core.hydro:11190
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -83150,7 +83653,7 @@ resize_cursor_for_edges:
                 t0 = 0
             end
             r_s1 := t0
-        // @loc code_core.hydro:11126
+        // @loc code_core.hydro:11191
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 8
@@ -83165,7 +83668,7 @@ resize_cursor_for_edges:
                 t0 = 0
             end
             r_s2 := t0
-        // @loc code_core.hydro:11127
+        // @loc code_core.hydro:11192
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -83180,7 +83683,7 @@ resize_cursor_for_edges:
                 t0 = 0
             end
             r_s3 := t0
-        // @loc code_core.hydro:11128
+        // @loc code_core.hydro:11193
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -83195,73 +83698,73 @@ resize_cursor_for_edges:
                 t0 = 0
             end
             r_s4 := t0
-        // @loc code_core.hydro:11129
+        // @loc code_core.hydro:11194
             if r_s3 == 0 then
-                goto .L980
+                goto .L986
             end
-            if r_s1 ~= 0 then
-                goto .L979
-            end
-            .L980:
-            if r_s4 == 0 then
-                goto .L978
-            end
-            if r_s2 == 0 then
-                goto .L978
-            end
-            .L979:
-            t0 = 6
-            t0:32 := t0:32
-            r0 := t0
-            goto .ret
-            .L978:
-        // @loc code_core.hydro:11130
-            if r_s3 == 0 then
-                goto .L983
-            end
-            if r_s2 ~= 0 then
-                goto .L982
-            end
-            .L983:
-            if r_s4 == 0 then
-                goto .L981
-            end
-            if r_s1 == 0 then
-                goto .L981
-            end
-            .L982:
-            t0 = 7
-            t0:32 := t0:32
-            r0 := t0
-            goto .ret
-            .L981:
-        // @loc code_core.hydro:11131
             if r_s1 ~= 0 then
                 goto .L985
+            end
+            .L986:
+            if r_s4 == 0 then
+                goto .L984
             end
             if r_s2 == 0 then
                 goto .L984
             end
             .L985:
-            t0 = 4
+            t0 = 6
             t0:32 := t0:32
             r0 := t0
             goto .ret
             .L984:
-        // @loc code_core.hydro:11132
-            if r_s3 ~= 0 then
+        // @loc code_core.hydro:11195
+            if r_s3 == 0 then
+                goto .L989
+            end
+            if r_s2 ~= 0 then
+                goto .L988
+            end
+            .L989:
+            if r_s4 == 0 then
                 goto .L987
             end
-            if r_s4 == 0 then
-                goto .L986
+            if r_s1 == 0 then
+                goto .L987
             end
+            .L988:
+            t0 = 7
+            t0:32 := t0:32
+            r0 := t0
+            goto .ret
             .L987:
+        // @loc code_core.hydro:11196
+            if r_s1 ~= 0 then
+                goto .L991
+            end
+            if r_s2 == 0 then
+                goto .L990
+            end
+            .L991:
+            t0 = 4
+            t0:32 := t0:32
+            r0 := t0
+            goto .ret
+            .L990:
+        // @loc code_core.hydro:11197
+            if r_s3 ~= 0 then
+                goto .L993
+            end
+            if r_s4 == 0 then
+                goto .L992
+            end
+            .L993:
             t0 = 5
             t0:32 := t0:32
             r0 := t0
             goto .ret
-            .L986:
-        // @loc code_core.hydro:11133
+            .L992:
+        // @loc code_core.hydro:11198
             t0 = 0
             t0:32 := t0:32
             r0 := t0
@@ -83270,10 +83773,10 @@ resize_cursor_for_edges:
         ret
     end
 
-// @hydro-local prefs_clamp_scroll ps *PrefsState code_core.hydro 11136 1 0 0 8 7
-// @hydro-local prefs_clamp_scroll pane_h i32 code_core.hydro 11137 1 2 0 4 6
-// @hydro-local prefs_clamp_scroll max_s i32 code_core.hydro 11139 1 1 0 4 6
-// @loc code_core.hydro:11136
+// @hydro-local prefs_clamp_scroll ps *PrefsState code_core.hydro 11201 1 0 0 8 7
+// @hydro-local prefs_clamp_scroll pane_h i32 code_core.hydro 11202 1 2 0 4 6
+// @hydro-local prefs_clamp_scroll max_s i32 code_core.hydro 11204 1 1 0 4 6
+// @loc code_core.hydro:11201
 align 4
 prefs_clamp_scroll:
     do
@@ -83283,31 +83786,31 @@ prefs_clamp_scroll:
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
         frame save abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s0 := a0
-        // @loc code_core.hydro:11137
+        // @loc code_core.hydro:11202
             t0 = smem32[r_s0 + 4]
             t0 -= 44
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc code_core.hydro:11138
+        // @loc code_core.hydro:11203
             if r_s2 <s 1 then
             r_s2 = 1
             end
-        // @loc code_core.hydro:11139
+        // @loc code_core.hydro:11204
             t0 = smem32[r_s0 + 48]
             t0 -= r_s2
             t0 = sext32(t0)
             r_s1 := t0
-        // @loc code_core.hydro:11140
+        // @loc code_core.hydro:11205
             if r_s1 <s 0 then
             r_s1 = 0
             end
-        // @loc code_core.hydro:11141
+        // @loc code_core.hydro:11206
             t0 = smem32[r_s0 + 44]
             if t0 <s 0 then
             t0 = 0
             mem32[r_s0 + 44] = t0
             end
-        // @loc code_core.hydro:11142
+        // @loc code_core.hydro:11207
             t0 = smem32[r_s0 + 44]
             if t0 >s r_s1 then
             t0 := r_s1
@@ -83318,9 +83821,9 @@ prefs_clamp_scroll:
         ret
     end
 
-// @hydro-local prefs_init ps *PrefsState code_core.hydro 11145 1 0 0 8 7
-// @hydro-local prefs_init st const*State code_core.hydro 11145 1 1 0 8 7
-// @loc code_core.hydro:11145
+// @hydro-local prefs_init ps *PrefsState code_core.hydro 11210 1 0 0 8 7
+// @hydro-local prefs_init st const*State code_core.hydro 11210 1 1 0 8 7
+// @loc code_core.hydro:11210
 align 4
 prefs_init:
     do
@@ -83331,19 +83834,19 @@ prefs_init:
         frame save abi.lr, abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc code_core.hydro:11146
+        // @loc code_core.hydro:11211
             t0 = 760
             mem32[r_s0] = t0
-        // @loc code_core.hydro:11147
+        // @loc code_core.hydro:11212
             t0 = 560
             mem32[r_s0 + 4] = t0
-        // @loc code_core.hydro:11148
+        // @loc code_core.hydro:11213
             t0 := r_s1
             movi @t1, 163820
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11149
+        // @loc code_core.hydro:11214
             t0 = mem32[r_s0 + 16]
             t1 = 32768
             if t0 <u t1 then
@@ -83351,7 +83854,7 @@ prefs_init:
             t0:32 := t0:32
             mem32[r_s0 + 16] = t0
             end
-        // @loc code_core.hydro:11150
+        // @loc code_core.hydro:11215
             a0 = 760
             t0 = mem32[r_s0 + 16]
             a1 := t0
@@ -83359,7 +83862,7 @@ prefs_init:
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 8] = t0
-        // @loc code_core.hydro:11151
+        // @loc code_core.hydro:11216
             a0 = 560
             t0 = mem32[r_s0 + 16]
             a1 := t0
@@ -83367,56 +83870,56 @@ prefs_init:
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 12] = t0
-        // @loc code_core.hydro:11152
+        // @loc code_core.hydro:11217
             t0 = 1
             mem32[r_s0 + 20] = t0
-        // @loc code_core.hydro:11153
+        // @loc code_core.hydro:11218
             t0 = 0
             mem32[r_s0 + 24] = t0
-        // @loc code_core.hydro:11154
+        // @loc code_core.hydro:11219
             t0 = 1
             mem32[r_s0 + 28] = t0
-        // @loc code_core.hydro:11155
+        // @loc code_core.hydro:11220
             t0 = 0
             t0:32 := t0:32
             mem32[r_s0 + 32] = t0
-        // @loc code_core.hydro:11156
+        // @loc code_core.hydro:11221
             t0 = 0
             mem32[r_s0 + 36] = t0
-        // @loc code_core.hydro:11157
+        // @loc code_core.hydro:11222
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc code_core.hydro:11158
+        // @loc code_core.hydro:11223
             t0 = 0
             mem32[r_s0 + 44] = t0
-        // @loc code_core.hydro:11159
+        // @loc code_core.hydro:11224
             t0 = 0
             mem32[r_s0 + 48] = t0
-        // @loc code_core.hydro:11160
+        // @loc code_core.hydro:11225
             t0 = 0
             mem32[r_s0 + 52] = t0
-        // @loc code_core.hydro:11161
+        // @loc code_core.hydro:11226
             t0 = 0
             mem8[r_s0 + 56] = t0
-        // @loc code_core.hydro:11162
+        // @loc code_core.hydro:11227
             t0 = 0
             mem8[r_s0 + 57] = t0
-        // @loc code_core.hydro:11163
+        // @loc code_core.hydro:11228
             t0 = 0
             mem8[r_s0 + 58] = t0
-        // @loc code_core.hydro:11164
+        // @loc code_core.hydro:11229
             t0 = 0
             mem8[r_s0 + 59] = t0
-        // @loc code_core.hydro:11165
+        // @loc code_core.hydro:11230
             t0 = 0
             mem8[r_s0 + 60] = t0
-        // @loc code_core.hydro:11166
+        // @loc code_core.hydro:11231
             t0 = 0
             mem8[r_s0 + 61] = t0
-        // @loc code_core.hydro:11167
+        // @loc code_core.hydro:11232
             t0 = 0
             mem16[r_s0 + 62] = t0
-        // @loc code_core.hydro:11168
+        // @loc code_core.hydro:11233
             t0 := r_s0
             t0 += 64
             mem64[stack + frame.e0] = t0
@@ -83432,11 +83935,11 @@ prefs_init:
         ret
     end
 
-// @hydro-local prefs_configure ps *PrefsState code_core.hydro 11171 1 0 0 8 7
-// @hydro-local prefs_configure st const*State code_core.hydro 11171 0 0 0 8 3
-// @hydro-local prefs_configure ev const*proto.ConfigureEvent code_core.hydro 11171 1 1 0 8 7
-// @hydro-local prefs_configure sc u32 code_core.hydro 11172 1 2 0 4 6
-// @loc code_core.hydro:11171
+// @hydro-local prefs_configure ps *PrefsState code_core.hydro 11236 1 0 0 8 7
+// @hydro-local prefs_configure st const*State code_core.hydro 11236 0 0 0 8 3
+// @hydro-local prefs_configure ev const*proto.ConfigureEvent code_core.hydro 11236 1 1 0 8 7
+// @hydro-local prefs_configure sc u32 code_core.hydro 11237 1 2 0 4 6
+// @loc code_core.hydro:11236
 align 4
 prefs_configure:
     do
@@ -83448,20 +83951,20 @@ prefs_configure:
             r_s0 := a0
             mem64[stack + frame.l1] = a1
             r_s1 := a2
-        // @loc code_core.hydro:11172
+        // @loc code_core.hydro:11237
             t0 = mem32[r_s1 + 24]
             r_s2 := t0
-        // @loc code_core.hydro:11173
+        // @loc code_core.hydro:11238
             t0 = 32768
             if r_s2 <u t0 then
             movi @t0, 65536
             t0:32 := t0:32
             r_s2 := t0
             end
-        // @loc code_core.hydro:11174
+        // @loc code_core.hydro:11239
             t0 := r_s2
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11175
+        // @loc code_core.hydro:11240
             t0 = mem32[r_s1 + 16]
             if t0 >u 0 then
             t0 = mem32[r_s1 + 16]
@@ -83471,7 +83974,7 @@ prefs_configure:
             t0 = 760
             mem32[r_s0] = t0
             end
-        // @loc code_core.hydro:11176
+        // @loc code_core.hydro:11241
             t0 = mem32[r_s1 + 20]
             if t0 >u 0 then
             t0 = mem32[r_s1 + 20]
@@ -83481,7 +83984,7 @@ prefs_configure:
             t0 = 560
             mem32[r_s0 + 4] = t0
             end
-        // @loc code_core.hydro:11177
+        // @loc code_core.hydro:11242
             t0 = mem32[r_s1 + 28]
             if t0 >u 0 then
             t0 = mem32[r_s1 + 28]
@@ -83496,7 +83999,7 @@ prefs_configure:
             t0 = sext32(t0)
             mem32[r_s0 + 8] = t0
             end
-        // @loc code_core.hydro:11178
+        // @loc code_core.hydro:11243
             t0 = mem32[r_s1 + 32]
             if t0 >u 0 then
             t0 = mem32[r_s1 + 32]
@@ -83511,7 +84014,7 @@ prefs_configure:
             t0 = sext32(t0)
             mem32[r_s0 + 12] = t0
             end
-        // @loc code_core.hydro:11179
+        // @loc code_core.hydro:11244
             t0 = mem32[r_s1 + 44]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -83526,7 +84029,7 @@ prefs_configure:
             t0 = 0
             mem32[r_s0 + 20] = t0
             end
-        // @loc code_core.hydro:11180
+        // @loc code_core.hydro:11245
             t0 = mem32[r_s1 + 44]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -83541,10 +84044,10 @@ prefs_configure:
             t0 = 0
             mem32[r_s0 + 24] = t0
             end
-        // @loc code_core.hydro:11181
+        // @loc code_core.hydro:11246
             a0 := r_s0
             invoke prefs_clamp_scroll
-        // @loc code_core.hydro:11182
+        // @loc code_core.hydro:11247
             t0 = 1
             mem32[r_s0 + 28] = t0
         .ret:
@@ -83552,9 +84055,9 @@ prefs_configure:
         ret
     end
 
-// @hydro-local prefs_set_focus ps *PrefsState code_core.hydro 11185 1 0 0 8 7
-// @hydro-local prefs_set_focus focused u32 code_core.hydro 11185 1 1 0 4 7
-// @loc code_core.hydro:11185
+// @hydro-local prefs_set_focus ps *PrefsState code_core.hydro 11250 1 0 0 8 7
+// @hydro-local prefs_set_focus focused u32 code_core.hydro 11250 1 1 0 4 7
+// @loc code_core.hydro:11250
 align 4
 prefs_set_focus:
     do
@@ -83566,18 +84069,18 @@ prefs_set_focus:
             r_s0 := a0
             r_s1 := a1
             r_s1:32 := r_s1:32
-        // @loc code_core.hydro:11186
+        // @loc code_core.hydro:11251
             t0 = mem32[r_s0 + 20]
             if t0 ~= r_s1 then
-        // @loc code_core.hydro:11187
+        // @loc code_core.hydro:11252
             t0 := r_s1
             mem32[r_s0 + 20] = t0
-        // @loc code_core.hydro:11188
+        // @loc code_core.hydro:11253
             if r_s1 == 0 then
             t0 = 0
             mem8[r_s0 + 57] = t0
             end
-        // @loc code_core.hydro:11189
+        // @loc code_core.hydro:11254
             t0 = 1
             mem32[r_s0 + 28] = t0
             end
@@ -83586,12 +84089,12 @@ prefs_set_focus:
         ret
     end
 
-// @hydro-local prefs_traffic_slot_id order u8 code_core.hydro 11193 1 3 0 1 7
-// @hydro-local prefs_traffic_slot_id slot i32 code_core.hydro 11193 1 4 0 4 7
-// @hydro-local prefs_traffic_slot_id c0 u32 code_core.hydro 11194 1 0 0 4 6
-// @hydro-local prefs_traffic_slot_id c1 u32 code_core.hydro 11195 1 1 0 4 6
-// @hydro-local prefs_traffic_slot_id c2 u32 code_core.hydro 11196 1 2 0 4 6
-// @loc code_core.hydro:11193
+// @hydro-local prefs_traffic_slot_id order u8 code_core.hydro 11258 1 3 0 1 7
+// @hydro-local prefs_traffic_slot_id slot i32 code_core.hydro 11258 1 4 0 4 7
+// @hydro-local prefs_traffic_slot_id c0 u32 code_core.hydro 11259 1 0 0 4 6
+// @hydro-local prefs_traffic_slot_id c1 u32 code_core.hydro 11260 1 1 0 4 6
+// @hydro-local prefs_traffic_slot_id c2 u32 code_core.hydro 11261 1 2 0 4 6
+// @loc code_core.hydro:11258
 align 4
 prefs_traffic_slot_id:
     do
@@ -83604,37 +84107,37 @@ prefs_traffic_slot_id:
             r_s3 = zext8(r_s3)
             r_s4 := a1
             r_s4 = sext32(r_s4)
-        // @loc code_core.hydro:11194
+        // @loc code_core.hydro:11259
             r_s0 = 1
-        // @loc code_core.hydro:11195
+        // @loc code_core.hydro:11260
             r_s1 = 2
-        // @loc code_core.hydro:11196
+        // @loc code_core.hydro:11261
             r_s2 = 3
-        // @loc code_core.hydro:11197
+        // @loc code_core.hydro:11262
             if r_s3 == 1 then
             r_s0 = 1
             r_s1 = 3
             r_s2 = 2
             else
-        // @loc code_core.hydro:11198
+        // @loc code_core.hydro:11263
             if r_s3 == 2 then
             r_s0 = 2
             r_s1 = 3
             r_s2 = 1
             else
-        // @loc code_core.hydro:11199
+        // @loc code_core.hydro:11264
             if r_s3 == 3 then
             r_s0 = 2
             r_s1 = 1
             r_s2 = 3
             else
-        // @loc code_core.hydro:11200
+        // @loc code_core.hydro:11265
             if r_s3 == 4 then
             r_s0 = 3
             r_s1 = 2
             r_s2 = 1
             else
-        // @loc code_core.hydro:11201
+        // @loc code_core.hydro:11266
             if r_s3 == 5 then
             r_s0 = 3
             r_s1 = 1
@@ -83644,19 +84147,19 @@ prefs_traffic_slot_id:
             end
             end
             end
-        // @loc code_core.hydro:11202
+        // @loc code_core.hydro:11267
             if r_s4 == 0 then
             t0 := r_s0
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:11203
+        // @loc code_core.hydro:11268
             if r_s4 == 1 then
             t0 := r_s1
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:11204
+        // @loc code_core.hydro:11269
             t0 := r_s2
             r0 := t0
         .ret:
@@ -83664,11 +84167,11 @@ prefs_traffic_slot_id:
         ret
     end
 
-// @hydro-local prefs_traffic_x_pt ps const*PrefsState code_core.hydro 11207 1 1 0 8 7
-// @hydro-local prefs_traffic_x_pt st const*State code_core.hydro 11207 1 2 0 8 7
-// @hydro-local prefs_traffic_x_pt slot i32 code_core.hydro 11207 1 3 0 4 7
-// @hydro-local prefs_traffic_x_pt base_x i32 code_core.hydro 11208 1 0 0 4 6
-// @loc code_core.hydro:11207
+// @hydro-local prefs_traffic_x_pt ps const*PrefsState code_core.hydro 11272 1 1 0 8 7
+// @hydro-local prefs_traffic_x_pt st const*State code_core.hydro 11272 1 2 0 8 7
+// @hydro-local prefs_traffic_x_pt slot i32 code_core.hydro 11272 1 3 0 4 7
+// @hydro-local prefs_traffic_x_pt base_x i32 code_core.hydro 11273 1 0 0 4 6
+// @loc code_core.hydro:11272
 align 4
 prefs_traffic_x_pt:
     do
@@ -83681,15 +84184,15 @@ prefs_traffic_x_pt:
             r_s2 := a1
             r_s3 := a2
             r_s3 = sext32(r_s3)
-        // @loc code_core.hydro:11208
+        // @loc code_core.hydro:11273
             r_s0 = 16
-        // @loc code_core.hydro:11209
+        // @loc code_core.hydro:11274
             t0 := r_s2
             movi @t1, 163928
             t0 += t1
             t0 = mem8[t0]
             if t0 ~= 0 then
-        // @loc code_core.hydro:11210
+        // @loc code_core.hydro:11275
             t0 = smem32[r_s1]
             t0 -= 16
             t0 = sext32(t0)
@@ -83697,7 +84200,7 @@ prefs_traffic_x_pt:
             t0 = sext32(t0)
             r_s0 := t0
             end
-        // @loc code_core.hydro:11212
+        // @loc code_core.hydro:11277
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -83714,9 +84217,9 @@ prefs_traffic_x_pt:
         ret
     end
 
-// @hydro-local prefs_reset_btn_x_pt ps const*PrefsState code_core.hydro 11215 1 0 0 8 7
-// @hydro-local prefs_reset_btn_x_pt st const*State code_core.hydro 11215 1 1 0 8 7
-// @loc code_core.hydro:11215
+// @hydro-local prefs_reset_btn_x_pt ps const*PrefsState code_core.hydro 11280 1 0 0 8 7
+// @hydro-local prefs_reset_btn_x_pt st const*State code_core.hydro 11280 1 1 0 8 7
+// @loc code_core.hydro:11280
 align 4
 prefs_reset_btn_x_pt:
     do
@@ -83727,7 +84230,7 @@ prefs_reset_btn_x_pt:
         frame save abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc code_core.hydro:11216
+        // @loc code_core.hydro:11281
             t0 := r_s1
             movi @t1, 163928
             t0 += t1
@@ -83737,7 +84240,7 @@ prefs_reset_btn_x_pt:
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:11217
+        // @loc code_core.hydro:11282
             t0 = smem32[r_s0]
             t0 -= 118
             t0 = sext32(t0)
@@ -83747,10 +84250,10 @@ prefs_reset_btn_x_pt:
         ret
     end
 
-// @hydro-local prefs_match_one ps const*PrefsState code_core.hydro 11220 1 0 0 8 7
-// @hydro-local prefs_match_one s const*u8 code_core.hydro 11220 1 2 0 8 7
-// @hydro-local prefs_match_one slen u32 code_core.hydro 11220 1 1 0 4 7
-// @loc code_core.hydro:11220
+// @hydro-local prefs_match_one ps const*PrefsState code_core.hydro 11285 1 0 0 8 7
+// @hydro-local prefs_match_one s const*u8 code_core.hydro 11285 1 2 0 8 7
+// @hydro-local prefs_match_one slen u32 code_core.hydro 11285 1 1 0 4 7
+// @loc code_core.hydro:11285
 align 4
 prefs_match_one:
     do
@@ -83763,20 +84266,20 @@ prefs_match_one:
             r_s2 := a1
             r_s1 := a2
             r_s1:32 := r_s1:32
-        // @loc code_core.hydro:11221
+        // @loc code_core.hydro:11286
             t0 = mem8[r_s0 + 58]
             if t0 == 0 then
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:11222
+        // @loc code_core.hydro:11287
             if r_s1 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:11223
+        // @loc code_core.hydro:11288
             a0 := r_s2
             a1 := r_s1
             t0 := r_s0
@@ -83795,9 +84298,9 @@ prefs_match_one:
         ret
     end
 
-// @hydro-local prefs_setting_info sid u32 code_core.hydro 11226 1 1 0 4 7
-// @hydro-local prefs_setting_info m *PrefsSettingMeta code_core.hydro 11226 1 0 0 8 7
-// @loc code_core.hydro:11226
+// @hydro-local prefs_setting_info sid u32 code_core.hydro 11291 1 1 0 4 7
+// @hydro-local prefs_setting_info m *PrefsSettingMeta code_core.hydro 11291 1 0 0 8 7
+// @loc code_core.hydro:11291
 align 4
 prefs_setting_info:
     do
@@ -83809,623 +84312,623 @@ prefs_setting_info:
             r_s1 := a0
             r_s1:32 := r_s1:32
             r_s0 := a1
-        // @loc code_core.hydro:11228
+        // @loc code_core.hydro:11293
             t0 = 0
             mem8[r_s0 + 27] = t0
-        // @loc code_core.hydro:11229
+        // @loc code_core.hydro:11294
             if r_s1 == 0 then
-        // @loc code_core.hydro:11230
+        // @loc code_core.hydro:11295
             t0 = 0
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11231
-            addr.near @t0, _hstr_59769
+        // @loc code_core.hydro:11296
+            addr.near @t0, _hstr_60215
             mem64[r_s0] = t0
             t0 = 19
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11232
-            addr.near @t0, _hstr_59777
+        // @loc code_core.hydro:11297
+            addr.near @t0, _hstr_60223
             mem64[r_s0 + 8] = t0
             t0 = 51
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11233
+        // @loc code_core.hydro:11298
             if r_s1 == 1 then
-        // @loc code_core.hydro:11234
+        // @loc code_core.hydro:11299
             t0 = 0
             mem8[r_s0 + 24] = t0
             t0 = 1
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11235
-            addr.near @t0, _hstr_59801
+        // @loc code_core.hydro:11300
+            addr.near @t0, _hstr_60247
             mem64[r_s0] = t0
             t0 = 16
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11236
-            addr.near @t0, _hstr_59809
+        // @loc code_core.hydro:11301
+            addr.near @t0, _hstr_60255
             mem64[r_s0 + 8] = t0
             t0 = 47
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11237
+        // @loc code_core.hydro:11302
             if r_s1 == 2 then
-        // @loc code_core.hydro:11238
+        // @loc code_core.hydro:11303
             t0 = 0
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11239
-            addr.near @t0, _hstr_59833
+        // @loc code_core.hydro:11304
+            addr.near @t0, _hstr_60279
             mem64[r_s0] = t0
             t0 = 11
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11240
-            addr.near @t0, _hstr_59841
+        // @loc code_core.hydro:11305
+            addr.near @t0, _hstr_60287
             mem64[r_s0 + 8] = t0
             t0 = 48
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11241
+        // @loc code_core.hydro:11306
             if r_s1 == 3 then
-        // @loc code_core.hydro:11242
+        // @loc code_core.hydro:11307
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11243
-            addr.near @t0, _hstr_59865
+        // @loc code_core.hydro:11308
+            addr.near @t0, _hstr_60311
             mem64[r_s0] = t0
             t0 = 12
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11244
-            addr.near @t0, _hstr_59873
+        // @loc code_core.hydro:11309
+            addr.near @t0, _hstr_60319
             mem64[r_s0 + 8] = t0
             t0 = 49
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11245
+        // @loc code_core.hydro:11310
             if r_s1 == 4 then
-        // @loc code_core.hydro:11246
+        // @loc code_core.hydro:11311
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11247
-            addr.near @t0, _hstr_59897
+        // @loc code_core.hydro:11312
+            addr.near @t0, _hstr_60343
             mem64[r_s0] = t0
             t0 = 21
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11248
-            addr.near @t0, _hstr_59905
+        // @loc code_core.hydro:11313
+            addr.near @t0, _hstr_60351
             mem64[r_s0 + 8] = t0
             t0 = 45
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11249
+        // @loc code_core.hydro:11314
             if r_s1 == 5 then
-        // @loc code_core.hydro:11250
+        // @loc code_core.hydro:11315
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 4
             mem8[r_s0 + 25] = t0
             t0 = 4
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11251
-            addr.near @t0, _hstr_59929
+        // @loc code_core.hydro:11316
+            addr.near @t0, _hstr_60375
             mem64[r_s0] = t0
             t0 = 18
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11252
-            addr.near @t0, _hstr_59937
+        // @loc code_core.hydro:11317
+            addr.near @t0, _hstr_60383
             mem64[r_s0 + 8] = t0
             t0 = 46
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11253
+        // @loc code_core.hydro:11318
             if r_s1 == 6 then
-        // @loc code_core.hydro:11254
+        // @loc code_core.hydro:11319
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11255
-            addr.near @t0, _hstr_59961
+        // @loc code_core.hydro:11320
+            addr.near @t0, _hstr_60407
             mem64[r_s0] = t0
             t0 = 17
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11256
-            addr.near @t0, _hstr_59969
+        // @loc code_core.hydro:11321
+            addr.near @t0, _hstr_60415
             mem64[r_s0 + 8] = t0
             t0 = 47
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11257
+        // @loc code_core.hydro:11322
             if r_s1 == 7 then
-        // @loc code_core.hydro:11258
+        // @loc code_core.hydro:11323
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11259
-            addr.near @t0, _hstr_59993
+        // @loc code_core.hydro:11324
+            addr.near @t0, _hstr_60439
             mem64[r_s0] = t0
             t0 = 13
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11260
-            addr.near @t0, _hstr_60001
+        // @loc code_core.hydro:11325
+            addr.near @t0, _hstr_60447
             mem64[r_s0 + 8] = t0
             t0 = 49
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11261
+        // @loc code_core.hydro:11326
             if r_s1 == 8 then
-        // @loc code_core.hydro:11262
+        // @loc code_core.hydro:11327
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11263
-            addr.near @t0, _hstr_60025
+        // @loc code_core.hydro:11328
+            addr.near @t0, _hstr_60471
             mem64[r_s0] = t0
             t0 = 16
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11264
-            addr.near @t0, _hstr_60033
+        // @loc code_core.hydro:11329
+            addr.near @t0, _hstr_60479
             mem64[r_s0 + 8] = t0
             t0 = 43
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11265
+        // @loc code_core.hydro:11330
             if r_s1 == 9 then
-        // @loc code_core.hydro:11266
+        // @loc code_core.hydro:11331
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11267
-            addr.near @t0, _hstr_60057
+        // @loc code_core.hydro:11332
+            addr.near @t0, _hstr_60503
             mem64[r_s0] = t0
             t0 = 16
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11268
-            addr.near @t0, _hstr_60065
+        // @loc code_core.hydro:11333
+            addr.near @t0, _hstr_60511
             mem64[r_s0 + 8] = t0
             t0 = 51
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11269
+        // @loc code_core.hydro:11334
             if r_s1 == 10 then
-        // @loc code_core.hydro:11270
+        // @loc code_core.hydro:11335
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11271
-            addr.near @t0, _hstr_60089
+        // @loc code_core.hydro:11336
+            addr.near @t0, _hstr_60535
             mem64[r_s0] = t0
             t0 = 12
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11272
-            addr.near @t0, _hstr_60097
+        // @loc code_core.hydro:11337
+            addr.near @t0, _hstr_60543
             mem64[r_s0 + 8] = t0
             t0 = 45
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11273
+        // @loc code_core.hydro:11338
             if r_s1 == 11 then
-        // @loc code_core.hydro:11274
+        // @loc code_core.hydro:11339
             t0 = 1
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11275
-            addr.near @t0, _hstr_60121
+        // @loc code_core.hydro:11340
+            addr.near @t0, _hstr_60567
             mem64[r_s0] = t0
             t0 = 16
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11276
-            addr.near @t0, _hstr_60129
+        // @loc code_core.hydro:11341
+            addr.near @t0, _hstr_60575
             mem64[r_s0 + 8] = t0
             t0 = 49
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11277
+        // @loc code_core.hydro:11342
             if r_s1 == 12 then
-        // @loc code_core.hydro:11278
+        // @loc code_core.hydro:11343
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 2
             mem8[r_s0 + 25] = t0
             t0 = 2
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11279
-            addr.near @t0, _hstr_60153
+        // @loc code_core.hydro:11344
+            addr.near @t0, _hstr_60599
             mem64[r_s0] = t0
             t0 = 16
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11280
-            addr.near @t0, _hstr_60161
+        // @loc code_core.hydro:11345
+            addr.near @t0, _hstr_60607
             mem64[r_s0 + 8] = t0
             t0 = 47
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11281
+        // @loc code_core.hydro:11346
             if r_s1 == 13 then
-        // @loc code_core.hydro:11282
+        // @loc code_core.hydro:11347
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11283
-            addr.near @t0, _hstr_60185
+        // @loc code_core.hydro:11348
+            addr.near @t0, _hstr_60631
             mem64[r_s0] = t0
             t0 = 9
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11284
-            addr.near @t0, _hstr_60193
+        // @loc code_core.hydro:11349
+            addr.near @t0, _hstr_60639
             mem64[r_s0 + 8] = t0
             t0 = 38
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11285
+        // @loc code_core.hydro:11350
             if r_s1 == 14 then
-        // @loc code_core.hydro:11286
+        // @loc code_core.hydro:11351
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11287
-            addr.near @t0, _hstr_60217
+        // @loc code_core.hydro:11352
+            addr.near @t0, _hstr_60663
             mem64[r_s0] = t0
             t0 = 11
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11288
-            addr.near @t0, _hstr_60225
+        // @loc code_core.hydro:11353
+            addr.near @t0, _hstr_60671
             mem64[r_s0 + 8] = t0
             t0 = 42
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11289
+        // @loc code_core.hydro:11354
             if r_s1 == 15 then
-        // @loc code_core.hydro:11290
+        // @loc code_core.hydro:11355
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11291
-            addr.near @t0, _hstr_60249
+        // @loc code_core.hydro:11356
+            addr.near @t0, _hstr_60695
             mem64[r_s0] = t0
             t0 = 24
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11292
-            addr.near @t0, _hstr_60257
+        // @loc code_core.hydro:11357
+            addr.near @t0, _hstr_60703
             mem64[r_s0 + 8] = t0
             t0 = 45
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11293
+        // @loc code_core.hydro:11358
             if r_s1 == 16 then
-        // @loc code_core.hydro:11294
+        // @loc code_core.hydro:11359
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11295
-            addr.near @t0, _hstr_60281
+        // @loc code_core.hydro:11360
+            addr.near @t0, _hstr_60727
             mem64[r_s0] = t0
             t0 = 20
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11296
-            addr.near @t0, _hstr_60289
+        // @loc code_core.hydro:11361
+            addr.near @t0, _hstr_60735
             mem64[r_s0 + 8] = t0
             t0 = 49
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11297
+        // @loc code_core.hydro:11362
             if r_s1 == 17 then
-        // @loc code_core.hydro:11298
+        // @loc code_core.hydro:11363
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11299
-            addr.near @t0, _hstr_60313
+        // @loc code_core.hydro:11364
+            addr.near @t0, _hstr_60759
             mem64[r_s0] = t0
             t0 = 14
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11300
-            addr.near @t0, _hstr_60321
+        // @loc code_core.hydro:11365
+            addr.near @t0, _hstr_60767
             mem64[r_s0 + 8] = t0
             t0 = 47
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11301
+        // @loc code_core.hydro:11366
             if r_s1 == 18 then
-        // @loc code_core.hydro:11302
+        // @loc code_core.hydro:11367
             t0 = 2
             mem8[r_s0 + 24] = t0
             t0 = 2
             mem8[r_s0 + 25] = t0
             t0 = 2
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11303
-            addr.near @t0, _hstr_60345
+        // @loc code_core.hydro:11368
+            addr.near @t0, _hstr_60791
             mem64[r_s0] = t0
             t0 = 20
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11304
-            addr.near @t0, _hstr_60353
+        // @loc code_core.hydro:11369
+            addr.near @t0, _hstr_60799
             mem64[r_s0 + 8] = t0
             t0 = 40
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11305
+        // @loc code_core.hydro:11370
             if r_s1 == 19 then
-        // @loc code_core.hydro:11306
+        // @loc code_core.hydro:11371
             t0 = 3
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11307
-            addr.near @t0, _hstr_60377
+        // @loc code_core.hydro:11372
+            addr.near @t0, _hstr_60823
             mem64[r_s0] = t0
             t0 = 22
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11308
-            addr.near @t0, _hstr_60385
+        // @loc code_core.hydro:11373
+            addr.near @t0, _hstr_60831
             mem64[r_s0 + 8] = t0
             t0 = 47
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11309
+        // @loc code_core.hydro:11374
             if r_s1 == 20 then
-        // @loc code_core.hydro:11310
+        // @loc code_core.hydro:11375
             t0 = 3
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11311
-            addr.near @t0, _hstr_60409
+        // @loc code_core.hydro:11376
+            addr.near @t0, _hstr_60855
             mem64[r_s0] = t0
             t0 = 18
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11312
-            addr.near @t0, _hstr_60417
+        // @loc code_core.hydro:11377
+            addr.near @t0, _hstr_60863
             mem64[r_s0 + 8] = t0
             t0 = 48
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11313
+        // @loc code_core.hydro:11378
             if r_s1 == 21 then
-        // @loc code_core.hydro:11314
+        // @loc code_core.hydro:11379
             t0 = 3
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11315
-            addr.near @t0, _hstr_60441
+        // @loc code_core.hydro:11380
+            addr.near @t0, _hstr_60887
             mem64[r_s0] = t0
             t0 = 18
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11316
-            addr.near @t0, _hstr_60449
+        // @loc code_core.hydro:11381
+            addr.near @t0, _hstr_60895
             mem64[r_s0 + 8] = t0
             t0 = 50
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11317
+        // @loc code_core.hydro:11382
             if r_s1 == 22 then
-        // @loc code_core.hydro:11318
+        // @loc code_core.hydro:11383
             t0 = 3
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11319
-            addr.near @t0, _hstr_60473
+        // @loc code_core.hydro:11384
+            addr.near @t0, _hstr_60919
             mem64[r_s0] = t0
             t0 = 23
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11320
-            addr.near @t0, _hstr_60481
+        // @loc code_core.hydro:11385
+            addr.near @t0, _hstr_60927
             mem64[r_s0 + 8] = t0
             t0 = 49
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11321
+        // @loc code_core.hydro:11386
             if r_s1 == 23 then
-        // @loc code_core.hydro:11322
+        // @loc code_core.hydro:11387
             t0 = 4
             mem8[r_s0 + 24] = t0
             t0 = 2
             mem8[r_s0 + 25] = t0
             t0 = 2
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11323
-            addr.near @t0, _hstr_60505
+        // @loc code_core.hydro:11388
+            addr.near @t0, _hstr_60951
             mem64[r_s0] = t0
             t0 = 16
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11324
-            addr.near @t0, _hstr_60513
+        // @loc code_core.hydro:11389
+            addr.near @t0, _hstr_60959
             mem64[r_s0 + 8] = t0
             t0 = 46
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11325
+        // @loc code_core.hydro:11390
             if r_s1 == 24 then
-        // @loc code_core.hydro:11326
+        // @loc code_core.hydro:11391
             t0 = 4
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11327
-            addr.near @t0, _hstr_60537
+        // @loc code_core.hydro:11392
+            addr.near @t0, _hstr_60983
             mem64[r_s0] = t0
             t0 = 15
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11328
-            addr.near @t0, _hstr_60545
+        // @loc code_core.hydro:11393
+            addr.near @t0, _hstr_60991
             mem64[r_s0 + 8] = t0
             t0 = 49
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11329
+        // @loc code_core.hydro:11394
             if r_s1 == 25 then
-        // @loc code_core.hydro:11330
+        // @loc code_core.hydro:11395
             t0 = 4
             mem8[r_s0 + 24] = t0
             t0 = 3
             mem8[r_s0 + 25] = t0
             t0 = 3
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11331
-            addr.near @t0, _hstr_60569
+        // @loc code_core.hydro:11396
+            addr.near @t0, _hstr_61015
             mem64[r_s0] = t0
             t0 = 20
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11332
-            addr.near @t0, _hstr_60577
+        // @loc code_core.hydro:11397
+            addr.near @t0, _hstr_61023
             mem64[r_s0 + 8] = t0
             t0 = 47
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11333
+        // @loc code_core.hydro:11398
             if r_s1 == 26 then
-        // @loc code_core.hydro:11334
+        // @loc code_core.hydro:11399
             t0 = 4
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11335
-            addr.near @t0, _hstr_60601
+        // @loc code_core.hydro:11400
+            addr.near @t0, _hstr_61047
             mem64[r_s0] = t0
             t0 = 21
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11336
-            addr.near @t0, _hstr_60609
+        // @loc code_core.hydro:11401
+            addr.near @t0, _hstr_61055
             mem64[r_s0 + 8] = t0
             t0 = 48
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11337
+        // @loc code_core.hydro:11402
             if r_s1 == 27 then
-        // @loc code_core.hydro:11338
+        // @loc code_core.hydro:11403
             t0 = 5
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11339
-            addr.near @t0, _hstr_60633
+        // @loc code_core.hydro:11404
+            addr.near @t0, _hstr_61079
             mem64[r_s0] = t0
             t0 = 18
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11340
-            addr.near @t0, _hstr_60641
+        // @loc code_core.hydro:11405
+            addr.near @t0, _hstr_61087
             mem64[r_s0 + 8] = t0
             t0 = 46
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11341
+        // @loc code_core.hydro:11406
             if r_s1 == 28 then
-        // @loc code_core.hydro:11342
+        // @loc code_core.hydro:11407
             t0 = 5
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11343
-            addr.near @t0, _hstr_60665
+        // @loc code_core.hydro:11408
+            addr.near @t0, _hstr_61111
             mem64[r_s0] = t0
             t0 = 22
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11344
-            addr.near @t0, _hstr_60673
+        // @loc code_core.hydro:11409
+            addr.near @t0, _hstr_61119
             mem64[r_s0 + 8] = t0
             t0 = 46
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11345
+        // @loc code_core.hydro:11410
             if r_s1 == 29 then
-        // @loc code_core.hydro:11346
+        // @loc code_core.hydro:11411
             t0 = 5
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11347
-            addr.near @t0, _hstr_60697
+        // @loc code_core.hydro:11412
+            addr.near @t0, _hstr_61143
             mem64[r_s0] = t0
             t0 = 23
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11348
-            addr.near @t0, _hstr_60705
+        // @loc code_core.hydro:11413
+            addr.near @t0, _hstr_61151
             mem64[r_s0 + 8] = t0
             t0 = 48
             mem32[r_s0 + 20] = t0
             else
-        // @loc code_core.hydro:11350
+        // @loc code_core.hydro:11415
             t0 = 5
             mem8[r_s0 + 24] = t0
             t0 = 0
             mem8[r_s0 + 25] = t0
             t0 = 1
             mem8[r_s0 + 26] = t0
-        // @loc code_core.hydro:11351
-            addr.near @t0, _hstr_60726
+        // @loc code_core.hydro:11416
+            addr.near @t0, _hstr_61172
             mem64[r_s0] = t0
             t0 = 17
             mem32[r_s0 + 16] = t0
-        // @loc code_core.hydro:11352
-            addr.near @t0, _hstr_60734
+        // @loc code_core.hydro:11417
+            addr.near @t0, _hstr_61180
             mem64[r_s0 + 8] = t0
             t0 = 46
             mem32[r_s0 + 20] = t0
@@ -84464,9 +84967,9 @@ prefs_setting_info:
         ret
     end
 
-// @hydro-local prefs_setting_value st const*State code_core.hydro 11356 1 0 0 8 7
-// @hydro-local prefs_setting_value sid u32 code_core.hydro 11356 1 1 0 4 7
-// @loc code_core.hydro:11356
+// @hydro-local prefs_setting_value st const*State code_core.hydro 11421 1 0 0 8 7
+// @hydro-local prefs_setting_value sid u32 code_core.hydro 11421 1 1 0 4 7
+// @loc code_core.hydro:11421
 align 4
 prefs_setting_value:
     do
@@ -84478,7 +84981,7 @@ prefs_setting_value:
             r_s0 := a0
             r_s1 := a1
             r_s1:32 := r_s1:32
-        // @loc code_core.hydro:11357
+        // @loc code_core.hydro:11422
             if r_s1 == 0 then
             t0 := r_s0
             movi @t1, 159412
@@ -84487,7 +84990,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11358
+        // @loc code_core.hydro:11423
             if r_s1 == 1 then
             t0 := r_s0
             movi @t1, 159414
@@ -84496,7 +84999,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11359
+        // @loc code_core.hydro:11424
             if r_s1 == 2 then
             t0 := r_s0
             movi @t1, 159420
@@ -84505,7 +85008,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11360
+        // @loc code_core.hydro:11425
             if r_s1 == 3 then
             t0 := r_s0
             movi @t1, 159421
@@ -84514,7 +85017,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11361
+        // @loc code_core.hydro:11426
             if r_s1 == 4 then
             t0 := r_s0
             movi @t1, 159422
@@ -84523,9 +85026,9 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11362
+        // @loc code_core.hydro:11427
             if r_s1 == 5 then
-        // @loc code_core.hydro:11363
+        // @loc code_core.hydro:11428
             t0 := r_s0
             movi @t1, 159423
             t0 += t1
@@ -84535,7 +85038,7 @@ prefs_setting_value:
             r0 := t0
             goto .ret
             else
-        // @loc code_core.hydro:11364
+        // @loc code_core.hydro:11429
             t0 := r_s0
             movi @t1, 159423
             t0 += t1
@@ -84545,7 +85048,7 @@ prefs_setting_value:
             r0 := t0
             goto .ret
             else
-        // @loc code_core.hydro:11365
+        // @loc code_core.hydro:11430
             t0 := r_s0
             movi @t1, 159423
             t0 += t1
@@ -84557,11 +85060,11 @@ prefs_setting_value:
             end
             end
             end
-        // @loc code_core.hydro:11366
+        // @loc code_core.hydro:11431
             t0 = 0
             r0 := t0
             else
-        // @loc code_core.hydro:11367
+        // @loc code_core.hydro:11432
             if r_s1 == 6 then
             t0 := r_s0
             movi @t1, 159424
@@ -84570,7 +85073,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11368
+        // @loc code_core.hydro:11433
             if r_s1 == 7 then
             t0 := r_s0
             movi @t1, 159425
@@ -84579,7 +85082,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11369
+        // @loc code_core.hydro:11434
             if r_s1 == 8 then
             t0 := r_s0
             movi @t1, 159426
@@ -84588,7 +85091,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11370
+        // @loc code_core.hydro:11435
             if r_s1 == 9 then
             t0 := r_s0
             movi @t1, 159427
@@ -84597,7 +85100,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11371
+        // @loc code_core.hydro:11436
             if r_s1 == 10 then
             t0 := r_s0
             movi @t1, 159428
@@ -84606,7 +85109,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11372
+        // @loc code_core.hydro:11437
             if r_s1 == 11 then
             t0 := r_s0
             movi @t1, 159429
@@ -84615,9 +85118,9 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11373
+        // @loc code_core.hydro:11438
             if r_s1 == 12 then
-        // @loc code_core.hydro:11374
+        // @loc code_core.hydro:11439
             t0 := r_s0
             movi @t1, 163618
             t0 += t1
@@ -84630,9 +85133,9 @@ prefs_setting_value:
             r0 := t0
             end
             else
-        // @loc code_core.hydro:11375
+        // @loc code_core.hydro:11440
             if r_s1 == 13 then
-        // @loc code_core.hydro:11376
+        // @loc code_core.hydro:11441
             t0 := r_s0
             movi @t1, 163619
             t0 += t1
@@ -84642,7 +85145,7 @@ prefs_setting_value:
             r0 := t0
             goto .ret
             else
-        // @loc code_core.hydro:11377
+        // @loc code_core.hydro:11442
             t0 := r_s0
             movi @t1, 163619
             t0 += t1
@@ -84653,11 +85156,11 @@ prefs_setting_value:
             goto .ret
             end
             end
-        // @loc code_core.hydro:11378
+        // @loc code_core.hydro:11443
             t0 = 1
             r0 := t0
             else
-        // @loc code_core.hydro:11379
+        // @loc code_core.hydro:11444
             if r_s1 == 14 then
             t0 := r_s0
             movi @t1, 159430
@@ -84666,7 +85169,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11380
+        // @loc code_core.hydro:11445
             if r_s1 == 15 then
             t0 := r_s0
             movi @t1, 159431
@@ -84675,7 +85178,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11381
+        // @loc code_core.hydro:11446
             if r_s1 == 16 then
             t0 := r_s0
             movi @t1, 159432
@@ -84684,7 +85187,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11382
+        // @loc code_core.hydro:11447
             if r_s1 == 17 then
             t0 := r_s0
             movi @t1, 159433
@@ -84693,7 +85196,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11383
+        // @loc code_core.hydro:11448
             if r_s1 == 18 then
             t0 := r_s0
             movi @t1, 159434
@@ -84702,7 +85205,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11384
+        // @loc code_core.hydro:11449
             if r_s1 == 19 then
             t0 := r_s0
             movi @t1, 159417
@@ -84711,7 +85214,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11385
+        // @loc code_core.hydro:11450
             if r_s1 == 20 then
             t0 := r_s0
             movi @t1, 159435
@@ -84720,7 +85223,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11386
+        // @loc code_core.hydro:11451
             if r_s1 == 21 then
             t0 := r_s0
             movi @t1, 159436
@@ -84729,7 +85232,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11387
+        // @loc code_core.hydro:11452
             if r_s1 == 22 then
             t0 := r_s0
             movi @t1, 159437
@@ -84738,7 +85241,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11388
+        // @loc code_core.hydro:11453
             if r_s1 == 23 then
             t0 := r_s0
             movi @t1, 159438
@@ -84747,7 +85250,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11389
+        // @loc code_core.hydro:11454
             if r_s1 == 24 then
             t0 := r_s0
             movi @t1, 159439
@@ -84756,7 +85259,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11390
+        // @loc code_core.hydro:11455
             if r_s1 == 25 then
             t0 := r_s0
             movi @t1, 158949
@@ -84765,7 +85268,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11391
+        // @loc code_core.hydro:11456
             if r_s1 == 26 then
             t0 := r_s0
             movi @t1, 159440
@@ -84774,7 +85277,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11392
+        // @loc code_core.hydro:11457
             if r_s1 == 27 then
             t0 := r_s0
             movi @t1, 159441
@@ -84783,7 +85286,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11393
+        // @loc code_core.hydro:11458
             if r_s1 == 28 then
             t0 := r_s0
             movi @t1, 159442
@@ -84792,7 +85295,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11394
+        // @loc code_core.hydro:11459
             if r_s1 == 29 then
             t0 := r_s0
             movi @t1, 159443
@@ -84801,7 +85304,7 @@ prefs_setting_value:
             t0:32 := t0:32
             r0 := t0
             else
-        // @loc code_core.hydro:11395
+        // @loc code_core.hydro:11460
             t0 := r_s0
             movi @t1, 159444
             t0 += t1
@@ -84843,10 +85346,10 @@ prefs_setting_value:
         ret
     end
 
-// @hydro-local prefs_seg_label sid u32 code_core.hydro 11398 1 2 0 4 7
-// @hydro-local prefs_seg_label sub u32 code_core.hydro 11398 1 1 0 4 7
-// @hydro-local prefs_seg_label out_len *u32 code_core.hydro 11398 1 0 0 8 7
-// @loc code_core.hydro:11398
+// @hydro-local prefs_seg_label sid u32 code_core.hydro 11463 1 2 0 4 7
+// @hydro-local prefs_seg_label sub u32 code_core.hydro 11463 1 1 0 4 7
+// @hydro-local prefs_seg_label out_len *u32 code_core.hydro 11463 1 0 0 8 7
+// @loc code_core.hydro:11463
 align 4
 prefs_seg_label:
     do
@@ -84860,272 +85363,272 @@ prefs_seg_label:
             r_s1 := a1
             r_s1:32 := r_s1:32
             r_s0 := a2
-        // @loc code_core.hydro:11399
+        // @loc code_core.hydro:11464
             if r_s2 == 2 then
-        // @loc code_core.hydro:11400
+        // @loc code_core.hydro:11465
             if r_s1 == 0 then
             t0 = 7
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61148
+            addr.near @t0, _hstr_61594
             r0 := t0
             else
-        // @loc code_core.hydro:11401
+        // @loc code_core.hydro:11466
             if r_s1 == 1 then
             t0 = 6
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61159
+            addr.near @t0, _hstr_61605
             r0 := t0
             else
-        // @loc code_core.hydro:11402
+        // @loc code_core.hydro:11467
             t0 = 7
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61167
+            addr.near @t0, _hstr_61613
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11403
+        // @loc code_core.hydro:11468
             if r_s2 == 3 then
-        // @loc code_core.hydro:11404
+        // @loc code_core.hydro:11469
             if r_s1 == 0 then
             t0 = 2
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61184
+            addr.near @t0, _hstr_61630
             r0 := t0
             else
-        // @loc code_core.hydro:11405
+        // @loc code_core.hydro:11470
             if r_s1 == 1 then
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61195
+            addr.near @t0, _hstr_61641
             r0 := t0
             else
-        // @loc code_core.hydro:11406
+        // @loc code_core.hydro:11471
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61203
+            addr.near @t0, _hstr_61649
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11407
+        // @loc code_core.hydro:11472
             if r_s2 == 4 then
-        // @loc code_core.hydro:11408
+        // @loc code_core.hydro:11473
             if r_s1 == 0 then
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61220
+            addr.near @t0, _hstr_61666
             r0 := t0
             else
-        // @loc code_core.hydro:11409
+        // @loc code_core.hydro:11474
             if r_s1 == 1 then
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61231
+            addr.near @t0, _hstr_61677
             r0 := t0
             else
-        // @loc code_core.hydro:11410
+        // @loc code_core.hydro:11475
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61239
+            addr.near @t0, _hstr_61685
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11411
+        // @loc code_core.hydro:11476
             if r_s2 == 5 then
-        // @loc code_core.hydro:11412
+        // @loc code_core.hydro:11477
             if r_s1 == 0 then
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61256
+            addr.near @t0, _hstr_61702
             r0 := t0
             else
-        // @loc code_core.hydro:11413
+        // @loc code_core.hydro:11478
             if r_s1 == 1 then
             t0 = 2
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61267
+            addr.near @t0, _hstr_61713
             r0 := t0
             else
-        // @loc code_core.hydro:11414
+        // @loc code_core.hydro:11479
             if r_s1 == 2 then
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61278
+            addr.near @t0, _hstr_61724
             r0 := t0
             else
-        // @loc code_core.hydro:11415
+        // @loc code_core.hydro:11480
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61286
+            addr.near @t0, _hstr_61732
             r0 := t0
             end
             end
             end
             else
-        // @loc code_core.hydro:11416
+        // @loc code_core.hydro:11481
             if r_s2 == 6 then
-        // @loc code_core.hydro:11417
+        // @loc code_core.hydro:11482
             if r_s1 == 0 then
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61304
+            addr.near @t0, _hstr_61750
             r0 := t0
             else
-        // @loc code_core.hydro:11418
+        // @loc code_core.hydro:11483
             if r_s1 == 1 then
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61315
+            addr.near @t0, _hstr_61761
             r0 := t0
             else
-        // @loc code_core.hydro:11419
+        // @loc code_core.hydro:11484
             t0 = 3
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61323
+            addr.near @t0, _hstr_61769
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11420
+        // @loc code_core.hydro:11485
             if r_s2 == 10 then
-        // @loc code_core.hydro:11421
+        // @loc code_core.hydro:11486
             if r_s1 == 0 then
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61340
+            addr.near @t0, _hstr_61786
             r0 := t0
             else
-        // @loc code_core.hydro:11422
+        // @loc code_core.hydro:11487
             if r_s1 == 1 then
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61351
+            addr.near @t0, _hstr_61797
             r0 := t0
             else
-        // @loc code_core.hydro:11423
+        // @loc code_core.hydro:11488
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61359
+            addr.near @t0, _hstr_61805
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11424
+        // @loc code_core.hydro:11489
             if r_s2 == 12 then
-        // @loc code_core.hydro:11425
+        // @loc code_core.hydro:11490
             if r_s1 == 0 then
             t0 = 6
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61376
+            addr.near @t0, _hstr_61822
             r0 := t0
             else
-        // @loc code_core.hydro:11426
+        // @loc code_core.hydro:11491
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61384
+            addr.near @t0, _hstr_61830
             r0 := t0
             end
             else
-        // @loc code_core.hydro:11427
+        // @loc code_core.hydro:11492
             if r_s2 == 13 then
-        // @loc code_core.hydro:11428
+        // @loc code_core.hydro:11493
             if r_s1 == 0 then
             t0 = 1
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61400
+            addr.near @t0, _hstr_61846
             r0 := t0
             else
-        // @loc code_core.hydro:11429
+        // @loc code_core.hydro:11494
             if r_s1 == 1 then
             t0 = 1
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61411
+            addr.near @t0, _hstr_61857
             r0 := t0
             else
-        // @loc code_core.hydro:11430
+        // @loc code_core.hydro:11495
             t0 = 1
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61419
+            addr.near @t0, _hstr_61865
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11431
+        // @loc code_core.hydro:11496
             if r_s2 == 18 then
-        // @loc code_core.hydro:11432
+        // @loc code_core.hydro:11497
             if r_s1 == 0 then
             t0 = 2
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61436
+            addr.near @t0, _hstr_61882
             r0 := t0
             else
-        // @loc code_core.hydro:11433
+        // @loc code_core.hydro:11498
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61444
+            addr.near @t0, _hstr_61890
             r0 := t0
             end
             else
-        // @loc code_core.hydro:11434
+        // @loc code_core.hydro:11499
             if r_s2 == 20 then
-        // @loc code_core.hydro:11435
+        // @loc code_core.hydro:11500
             if r_s1 == 0 then
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61460
+            addr.near @t0, _hstr_61906
             r0 := t0
             else
-        // @loc code_core.hydro:11436
+        // @loc code_core.hydro:11501
             if r_s1 == 1 then
             t0 = 6
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61471
+            addr.near @t0, _hstr_61917
             r0 := t0
             else
-        // @loc code_core.hydro:11437
+        // @loc code_core.hydro:11502
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61479
+            addr.near @t0, _hstr_61925
             r0 := t0
             end
             end
             else
-        // @loc code_core.hydro:11438
+        // @loc code_core.hydro:11503
             if r_s2 == 23 then
-        // @loc code_core.hydro:11439
+        // @loc code_core.hydro:11504
             if r_s1 == 0 then
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61496
+            addr.near @t0, _hstr_61942
             r0 := t0
             else
-        // @loc code_core.hydro:11440
+        // @loc code_core.hydro:11505
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61504
+            addr.near @t0, _hstr_61950
             r0 := t0
             end
             else
-        // @loc code_core.hydro:11443
+        // @loc code_core.hydro:11508
             if r_s1 == 0 then
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61517
+            addr.near @t0, _hstr_61963
             r0 := t0
             else
-        // @loc code_core.hydro:11444
+        // @loc code_core.hydro:11509
             if r_s1 == 1 then
             t0 = 4
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61528
+            addr.near @t0, _hstr_61974
             r0 := t0
             else
-        // @loc code_core.hydro:11445
+        // @loc code_core.hydro:11510
             t0 = 5
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61536
+            addr.near @t0, _hstr_61982
             r0 := t0
             end
             end
@@ -85145,9 +85648,9 @@ prefs_seg_label:
         ret
     end
 
-// @hydro-local prefs_cat_name cat u32 code_core.hydro 11449 1 1 0 4 7
-// @hydro-local prefs_cat_name out_len *u32 code_core.hydro 11449 1 0 0 8 7
-// @loc code_core.hydro:11449
+// @hydro-local prefs_cat_name cat u32 code_core.hydro 11514 1 1 0 4 7
+// @hydro-local prefs_cat_name out_len *u32 code_core.hydro 11514 1 0 0 8 7
+// @loc code_core.hydro:11514
 align 4
 prefs_cat_name:
     do
@@ -85159,45 +85662,45 @@ prefs_cat_name:
             r_s1 := a0
             r_s1:32 := r_s1:32
             r_s0 := a1
-        // @loc code_core.hydro:11450
+        // @loc code_core.hydro:11515
             if r_s1 == 0 then
             t0 = 10
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61569
+            addr.near @t0, _hstr_62015
             r0 := t0
             else
-        // @loc code_core.hydro:11451
+        // @loc code_core.hydro:11516
             if r_s1 == 1 then
             t0 = 6
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61580
+            addr.near @t0, _hstr_62026
             r0 := t0
             else
-        // @loc code_core.hydro:11452
+        // @loc code_core.hydro:11517
             if r_s1 == 2 then
             t0 = 18
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61591
+            addr.near @t0, _hstr_62037
             r0 := t0
             else
-        // @loc code_core.hydro:11453
+        // @loc code_core.hydro:11518
             if r_s1 == 3 then
             t0 = 12
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61602
+            addr.near @t0, _hstr_62048
             r0 := t0
             else
-        // @loc code_core.hydro:11454
+        // @loc code_core.hydro:11519
             if r_s1 == 4 then
             t0 = 9
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61613
+            addr.near @t0, _hstr_62059
             r0 := t0
             else
-        // @loc code_core.hydro:11455
+        // @loc code_core.hydro:11520
             t0 = 13
             mem32[r_s0] = t0
-            addr.near @t0, _hstr_61621
+            addr.near @t0, _hstr_62067
             r0 := t0
             end
             end
@@ -85209,9 +85712,9 @@ prefs_cat_name:
         ret
     end
 
-// @hydro-local prefs_apply_indent_to_tabs st *State code_core.hydro 11458 1 0 0 8 7
-// @hydro-local prefs_apply_indent_to_tabs i u32 code_core.hydro 11459 1 1 0 4 6
-// @loc code_core.hydro:11458
+// @hydro-local prefs_apply_indent_to_tabs st *State code_core.hydro 11523 1 0 0 8 7
+// @hydro-local prefs_apply_indent_to_tabs i u32 code_core.hydro 11524 1 1 0 4 6
+// @loc code_core.hydro:11523
 align 4
 prefs_apply_indent_to_tabs:
     do
@@ -85221,15 +85724,15 @@ prefs_apply_indent_to_tabs:
         let r_s0 @ abi.s0, r_s1 @ abi.s1
         frame save abi.s0, abi.s1, locals(e0: u64), align 16
             r_s0 := a0
-        // @loc code_core.hydro:11459
+        // @loc code_core.hydro:11524
             r_s1 = 0
-        // @loc code_core.hydro:11460
-            .L988:
+        // @loc code_core.hydro:11525
+            .L994:
             t0 = mem32[r_s0 + 2936]
             if r_s1 >=u t0 then
-                goto .L989
+                goto .L995
             end
-        // @loc code_core.hydro:11461
+        // @loc code_core.hydro:11526
             t0 := r_s0
             t0 += 440
             mem64[stack + frame.e0] = t0
@@ -85246,7 +85749,7 @@ prefs_apply_indent_to_tabs:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_core.hydro:11462
+        // @loc code_core.hydro:11527
             t0 := r_s0
             t0 += 440
             mem64[stack + frame.e0] = t0
@@ -85263,12 +85766,12 @@ prefs_apply_indent_to_tabs:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_core.hydro:11463
+        // @loc code_core.hydro:11528
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L988
-            .L989:
-        // @loc code_core.hydro:11465
+            goto .L994
+            .L995:
+        // @loc code_core.hydro:11530
             t0 := r_s0
             movi @t1, 163892
             t0 += t1
@@ -85276,7 +85779,7 @@ prefs_apply_indent_to_tabs:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11466
+        // @loc code_core.hydro:11531
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -85289,10 +85792,10 @@ prefs_apply_indent_to_tabs:
         ret
     end
 
-// @hydro-local prefs_apply_setting st *State code_core.hydro 11469 1 0 0 8 7
-// @hydro-local prefs_apply_setting sid u32 code_core.hydro 11469 1 1 0 4 7
-// @hydro-local prefs_apply_setting sub u32 code_core.hydro 11469 1 2 0 4 7
-// @loc code_core.hydro:11469
+// @hydro-local prefs_apply_setting st *State code_core.hydro 11534 1 0 0 8 7
+// @hydro-local prefs_apply_setting sid u32 code_core.hydro 11534 1 1 0 4 7
+// @hydro-local prefs_apply_setting sub u32 code_core.hydro 11534 1 2 0 4 7
+// @loc code_core.hydro:11534
 align 4
 prefs_apply_setting:
     do
@@ -85306,9 +85809,9 @@ prefs_apply_setting:
             r_s1:32 := r_s1:32
             r_s2 := a2
             r_s2:32 := r_s2:32
-        // @loc code_core.hydro:11470
+        // @loc code_core.hydro:11535
             if r_s1 == 0 then
-        // @loc code_core.hydro:11471
+        // @loc code_core.hydro:11536
             t0 := r_s0
             movi @t1, 159412
             t0 += t1
@@ -85331,11 +85834,11 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11472
+        // @loc code_core.hydro:11537
             if r_s1 == 1 then
-        // @loc code_core.hydro:11473
+        // @loc code_core.hydro:11538
             if r_s2 == 0 then
-        // @loc code_core.hydro:11474
+        // @loc code_core.hydro:11539
             t0 := r_s0
             movi @t1, 159414
             t0 += t1
@@ -85350,15 +85853,15 @@ prefs_apply_setting:
             invoke apply_zoom
             end
             else
-        // @loc code_core.hydro:11475
+        // @loc code_core.hydro:11540
             if r_s2 == 1 then
-        // @loc code_core.hydro:11476
+        // @loc code_core.hydro:11541
             a0 := r_s0
             a1 = 0
             a2 = 1
             invoke apply_zoom
             else
-        // @loc code_core.hydro:11478
+        // @loc code_core.hydro:11543
             t0 := r_s0
             movi @t1, 159414
             t0 += t1
@@ -85372,9 +85875,9 @@ prefs_apply_setting:
             end
             end
             else
-        // @loc code_core.hydro:11480
+        // @loc code_core.hydro:11545
             if r_s1 == 2 then
-        // @loc code_core.hydro:11481
+        // @loc code_core.hydro:11546
             t0 := r_s0
             movi @t1, 159420
             t0 += t1
@@ -85383,7 +85886,7 @@ prefs_apply_setting:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_core.hydro:11482
+        // @loc code_core.hydro:11547
             t0 := r_s0
             movi @t1, 159415
             t0 += t1
@@ -85392,9 +85895,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11483
+        // @loc code_core.hydro:11548
             if r_s1 == 3 then
-        // @loc code_core.hydro:11484
+        // @loc code_core.hydro:11549
             t0 := r_s0
             movi @t1, 159421
             t0 += t1
@@ -85404,9 +85907,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11485
+        // @loc code_core.hydro:11550
             if r_s1 == 4 then
-        // @loc code_core.hydro:11486
+        // @loc code_core.hydro:11551
             t0 := r_s0
             movi @t1, 159422
             t0 += t1
@@ -85416,9 +85919,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11487
+        // @loc code_core.hydro:11552
             if r_s1 == 5 then
-        // @loc code_core.hydro:11488
+        // @loc code_core.hydro:11553
             if r_s2 == 0 then
             t0 := r_s0
             movi @t1, 159423
@@ -85435,7 +85938,7 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11489
+        // @loc code_core.hydro:11554
             if r_s2 == 1 then
             t0 := r_s0
             movi @t1, 159423
@@ -85452,7 +85955,7 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11490
+        // @loc code_core.hydro:11555
             if r_s2 == 2 then
             t0 := r_s0
             movi @t1, 159423
@@ -85469,7 +85972,7 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11491
+        // @loc code_core.hydro:11556
             t0 := r_s0
             movi @t1, 159423
             t0 += t1
@@ -85488,9 +85991,9 @@ prefs_apply_setting:
             end
             end
             else
-        // @loc code_core.hydro:11492
+        // @loc code_core.hydro:11557
             if r_s1 == 6 then
-        // @loc code_core.hydro:11493
+        // @loc code_core.hydro:11558
             t0 := r_s0
             movi @t1, 159424
             t0 += t1
@@ -85500,9 +86003,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11494
+        // @loc code_core.hydro:11559
             if r_s1 == 7 then
-        // @loc code_core.hydro:11495
+        // @loc code_core.hydro:11560
             t0 := r_s0
             movi @t1, 159425
             t0 += t1
@@ -85525,9 +86028,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11496
+        // @loc code_core.hydro:11561
             if r_s1 == 8 then
-        // @loc code_core.hydro:11497
+        // @loc code_core.hydro:11562
             t0 := r_s0
             movi @t1, 159426
             t0 += t1
@@ -85549,13 +86052,13 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             end
-        // @loc code_core.hydro:11498
+        // @loc code_core.hydro:11563
             a0 := r_s0
             invoke update_bracket_match
             else
-        // @loc code_core.hydro:11499
+        // @loc code_core.hydro:11564
             if r_s1 == 9 then
-        // @loc code_core.hydro:11500
+        // @loc code_core.hydro:11565
             t0 := r_s0
             movi @t1, 159427
             t0 += t1
@@ -85578,9 +86081,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11501
+        // @loc code_core.hydro:11566
             if r_s1 == 10 then
-        // @loc code_core.hydro:11502
+        // @loc code_core.hydro:11567
             t0 := r_s0
             movi @t1, 159428
             t0 += t1
@@ -85590,9 +86093,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11503
+        // @loc code_core.hydro:11568
             if r_s1 == 11 then
-        // @loc code_core.hydro:11504
+        // @loc code_core.hydro:11569
             t0 := r_s0
             movi @t1, 159429
             t0 += t1
@@ -85615,9 +86118,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11505
+        // @loc code_core.hydro:11570
             if r_s1 == 12 then
-        // @loc code_core.hydro:11506
+        // @loc code_core.hydro:11571
             if r_s2 == 0 then
             t0 := r_s0
             movi @t1, 163618
@@ -85635,13 +86138,13 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             end
-        // @loc code_core.hydro:11507
+        // @loc code_core.hydro:11572
             a0 := r_s0
             invoke prefs_apply_indent_to_tabs
             else
-        // @loc code_core.hydro:11508
+        // @loc code_core.hydro:11573
             if r_s1 == 13 then
-        // @loc code_core.hydro:11509
+        // @loc code_core.hydro:11574
             if r_s2 == 0 then
             t0 := r_s0
             movi @t1, 163619
@@ -85651,7 +86154,7 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11510
+        // @loc code_core.hydro:11575
             if r_s2 == 1 then
             t0 := r_s0
             movi @t1, 163619
@@ -85661,7 +86164,7 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11511
+        // @loc code_core.hydro:11576
             t0 := r_s0
             movi @t1, 163619
             t0 += t1
@@ -85671,13 +86174,13 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             end
-        // @loc code_core.hydro:11512
+        // @loc code_core.hydro:11577
             a0 := r_s0
             invoke prefs_apply_indent_to_tabs
             else
-        // @loc code_core.hydro:11513
+        // @loc code_core.hydro:11578
             if r_s1 == 14 then
-        // @loc code_core.hydro:11514
+        // @loc code_core.hydro:11579
             t0 := r_s0
             movi @t1, 159430
             t0 += t1
@@ -85700,9 +86203,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11515
+        // @loc code_core.hydro:11580
             if r_s1 == 15 then
-        // @loc code_core.hydro:11516
+        // @loc code_core.hydro:11581
             t0 := r_s0
             movi @t1, 159431
             t0 += t1
@@ -85725,9 +86228,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11517
+        // @loc code_core.hydro:11582
             if r_s1 == 16 then
-        // @loc code_core.hydro:11518
+        // @loc code_core.hydro:11583
             t0 := r_s0
             movi @t1, 159432
             t0 += t1
@@ -85750,9 +86253,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11519
+        // @loc code_core.hydro:11584
             if r_s1 == 17 then
-        // @loc code_core.hydro:11520
+        // @loc code_core.hydro:11585
             t0 := r_s0
             movi @t1, 159433
             t0 += t1
@@ -85775,9 +86278,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11521
+        // @loc code_core.hydro:11586
             if r_s1 == 18 then
-        // @loc code_core.hydro:11522
+        // @loc code_core.hydro:11587
             t0 := r_s0
             movi @t1, 159434
             t0 += t1
@@ -85787,9 +86290,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11523
+        // @loc code_core.hydro:11588
             if r_s1 == 19 then
-        // @loc code_core.hydro:11524
+        // @loc code_core.hydro:11589
             t0 := r_s0
             movi @t1, 159417
             t0 += t1
@@ -85812,9 +86315,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11525
+        // @loc code_core.hydro:11590
             if r_s1 == 20 then
-        // @loc code_core.hydro:11526
+        // @loc code_core.hydro:11591
             t0 := r_s0
             movi @t1, 159435
             t0 += t1
@@ -85823,25 +86326,25 @@ prefs_apply_setting:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_core.hydro:11527
+        // @loc code_core.hydro:11592
             t0 := r_s0
             movi @t1, 158952
             t0 += t1
             t0 = mem32[t0]
             if t0 == 0 then
-                goto .L990
+                goto .L996
             end
             t0 = mem32[r_s0 + 2936]
             if t0 <=u 0 then
-                goto .L990
+                goto .L996
             end
             a0 := r_s0
             invoke count_find_matches
-            .L990:
+            .L996:
             else
-        // @loc code_core.hydro:11528
+        // @loc code_core.hydro:11593
             if r_s1 == 21 then
-        // @loc code_core.hydro:11529
+        // @loc code_core.hydro:11594
             t0 := r_s0
             movi @t1, 159436
             t0 += t1
@@ -85864,9 +86367,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11530
+        // @loc code_core.hydro:11595
             if r_s1 == 22 then
-        // @loc code_core.hydro:11531
+        // @loc code_core.hydro:11596
             t0 := r_s0
             movi @t1, 159437
             t0 += t1
@@ -85888,13 +86391,13 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             end
-        // @loc code_core.hydro:11532
+        // @loc code_core.hydro:11597
             a0 := r_s0
             invoke sync_editor_scroller_bounds
             else
-        // @loc code_core.hydro:11533
+        // @loc code_core.hydro:11598
             if r_s1 == 23 then
-        // @loc code_core.hydro:11534
+        // @loc code_core.hydro:11599
             t0 := r_s0
             movi @t1, 159438
             t0 += t1
@@ -85904,9 +86407,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11535
+        // @loc code_core.hydro:11600
             if r_s1 == 24 then
-        // @loc code_core.hydro:11536
+        // @loc code_core.hydro:11601
             t0 := r_s0
             movi @t1, 159439
             t0 += t1
@@ -85928,16 +86431,16 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             end
-        // @loc code_core.hydro:11537
+        // @loc code_core.hydro:11602
             a0 := r_s0
             invoke sync_status_h_px
-        // @loc code_core.hydro:11538
+        // @loc code_core.hydro:11603
             a0 := r_s0
             invoke recompute_visible_lines
             else
-        // @loc code_core.hydro:11539
+        // @loc code_core.hydro:11604
             if r_s1 == 25 then
-        // @loc code_core.hydro:11540
+        // @loc code_core.hydro:11605
             t0 := r_s0
             movi @t1, 158949
             t0 += t1
@@ -85947,9 +86450,9 @@ prefs_apply_setting:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc code_core.hydro:11541
+        // @loc code_core.hydro:11606
             if r_s1 == 26 then
-        // @loc code_core.hydro:11542
+        // @loc code_core.hydro:11607
             t0 := r_s0
             movi @t1, 159440
             t0 += t1
@@ -85972,9 +86475,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11543
+        // @loc code_core.hydro:11608
             if r_s1 == 27 then
-        // @loc code_core.hydro:11544
+        // @loc code_core.hydro:11609
             t0 := r_s0
             movi @t1, 159441
             t0 += t1
@@ -85997,9 +86500,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11545
+        // @loc code_core.hydro:11610
             if r_s1 == 28 then
-        // @loc code_core.hydro:11546
+        // @loc code_core.hydro:11611
             t0 := r_s0
             movi @t1, 159442
             t0 += t1
@@ -86022,9 +86525,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11547
+        // @loc code_core.hydro:11612
             if r_s1 == 29 then
-        // @loc code_core.hydro:11548
+        // @loc code_core.hydro:11613
             t0 := r_s0
             movi @t1, 159443
             t0 += t1
@@ -86047,9 +86550,9 @@ prefs_apply_setting:
             mem8[t1] = t0
             end
             else
-        // @loc code_core.hydro:11549
+        // @loc code_core.hydro:11614
             if r_s1 == 30 then
-        // @loc code_core.hydro:11550
+        // @loc code_core.hydro:11615
             t0 := r_s0
             movi @t1, 159444
             t0 += t1
@@ -86102,7 +86605,7 @@ prefs_apply_setting:
             end
             end
             end
-        // @loc code_core.hydro:11552
+        // @loc code_core.hydro:11617
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -86115,14 +86618,14 @@ prefs_apply_setting:
         ret
     end
 
-// @loc code_core.hydro:11557
+// @loc code_core.hydro:11622
 align 4
 chrome_prefs_count:
     do
         let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
-        // @loc code_core.hydro:11558
+        // @loc code_core.hydro:11623
             t0 = 30
             t0 += 1
             t0:32 := t0:32
@@ -86131,9 +86634,9 @@ chrome_prefs_count:
         ret
     end
 
-// @hydro-local chrome_prefs_setting_info sid u32 code_core.hydro 11561 1 0 0 4 7
-// @hydro-local chrome_prefs_setting_info m *PrefsSettingMeta code_core.hydro 11561 1 1 0 8 7
-// @loc code_core.hydro:11561
+// @hydro-local chrome_prefs_setting_info sid u32 code_core.hydro 11626 1 0 0 4 7
+// @hydro-local chrome_prefs_setting_info m *PrefsSettingMeta code_core.hydro 11626 1 1 0 8 7
+// @loc code_core.hydro:11626
 align 4
 chrome_prefs_setting_info:
     do
@@ -86145,7 +86648,7 @@ chrome_prefs_setting_info:
             r_s0 := a0
             r_s0:32 := r_s0:32
             r_s1 := a1
-        // @loc code_core.hydro:11562
+        // @loc code_core.hydro:11627
             a0 := r_s0
             a1 := r_s1
             invoke prefs_setting_info
@@ -86154,9 +86657,9 @@ chrome_prefs_setting_info:
         ret
     end
 
-// @hydro-local chrome_prefs_setting_value st const*State code_core.hydro 11565 1 0 0 8 7
-// @hydro-local chrome_prefs_setting_value sid u32 code_core.hydro 11565 1 1 0 4 7
-// @loc code_core.hydro:11565
+// @hydro-local chrome_prefs_setting_value st const*State code_core.hydro 11630 1 0 0 8 7
+// @hydro-local chrome_prefs_setting_value sid u32 code_core.hydro 11630 1 1 0 4 7
+// @loc code_core.hydro:11630
 align 4
 chrome_prefs_setting_value:
     do
@@ -86168,7 +86671,7 @@ chrome_prefs_setting_value:
             r_s0 := a0
             r_s1 := a1
             r_s1:32 := r_s1:32
-        // @loc code_core.hydro:11566
+        // @loc code_core.hydro:11631
             a0 := r_s0
             a1 := r_s1
             invoke prefs_setting_value
@@ -86177,16 +86680,16 @@ chrome_prefs_setting_value:
         ret
     end
 
-// @hydro-local chrome_prefs_seg_items sid u32 code_core.hydro 11569 0 0 0 4 3
-// @hydro-local chrome_prefs_seg_items cnt u32 code_core.hydro 11569 0 0 8 4 3
-// @hydro-local chrome_prefs_seg_items out_buf *u8 code_core.hydro 11569 1 2 0 8 7
-// @hydro-local chrome_prefs_seg_items cap u32 code_core.hydro 11569 1 3 0 4 7
-// @hydro-local chrome_prefs_seg_items pos u32 code_core.hydro 11570 1 0 0 4 6
-// @hydro-local chrome_prefs_seg_items i u32 code_core.hydro 11571 1 4 0 4 6
-// @hydro-local chrome_prefs_seg_items slen u32 code_core.hydro 11577 0 0 16 4 2
-// @hydro-local chrome_prefs_seg_items sptr const*u8 code_core.hydro 11578 0 0 24 8 2
-// @hydro-local chrome_prefs_seg_items k u32 code_core.hydro 11579 1 1 0 4 6
-// @loc code_core.hydro:11569
+// @hydro-local chrome_prefs_seg_items sid u32 code_core.hydro 11634 0 0 0 4 3
+// @hydro-local chrome_prefs_seg_items cnt u32 code_core.hydro 11634 0 0 8 4 3
+// @hydro-local chrome_prefs_seg_items out_buf *u8 code_core.hydro 11634 1 2 0 8 7
+// @hydro-local chrome_prefs_seg_items cap u32 code_core.hydro 11634 1 3 0 4 7
+// @hydro-local chrome_prefs_seg_items pos u32 code_core.hydro 11635 1 0 0 4 6
+// @hydro-local chrome_prefs_seg_items i u32 code_core.hydro 11636 1 4 0 4 6
+// @hydro-local chrome_prefs_seg_items slen u32 code_core.hydro 11642 0 0 16 4 2
+// @hydro-local chrome_prefs_seg_items sptr const*u8 code_core.hydro 11643 0 0 24 8 2
+// @hydro-local chrome_prefs_seg_items k u32 code_core.hydro 11644 1 1 0 4 6
+// @loc code_core.hydro:11634
 align 4
 chrome_prefs_seg_items:
     do
@@ -86204,35 +86707,35 @@ chrome_prefs_seg_items:
             r_s2 := a2
             r_s3 := a3
             r_s3:32 := r_s3:32
-        // @loc code_core.hydro:11570
+        // @loc code_core.hydro:11635
             r_s0 = 0
-        // @loc code_core.hydro:11571
+        // @loc code_core.hydro:11636
             r_s4 = 0
-        // @loc code_core.hydro:11572
-            .L991:
+        // @loc code_core.hydro:11637
+            .L997:
             t0 = mem64[stack + frame.l1]
             if r_s4 >=u t0 then
-                goto .L992
+                goto .L998
             end
-        // @loc code_core.hydro:11573
+        // @loc code_core.hydro:11638
             if r_s4 <=u 0 then
-                goto .L993
+                goto .L999
             end
             if r_s0 >=u r_s3 then
-                goto .L993
+                goto .L999
             end
-        // @loc code_core.hydro:11574
+        // @loc code_core.hydro:11639
             t0 = 124
             t0 = zext8(t0)
             mem8[r_s2 + r_s0] = t0
-        // @loc code_core.hydro:11575
+        // @loc code_core.hydro:11640
             r_s0 += 1
             r_s0:32 := r_s0:32
-            .L993:
-        // @loc code_core.hydro:11577
+            .L999:
+        // @loc code_core.hydro:11642
             t0 = 0
             mem64[stack + frame.l6] = t0
-        // @loc code_core.hydro:11578
+        // @loc code_core.hydro:11643
             a0 = mem64[stack + frame.l0]
             a1 := r_s4
             addr_stack @t0, frame.l6
@@ -86240,35 +86743,35 @@ chrome_prefs_seg_items:
             invoke prefs_seg_label
             t0 := r0
             mem64[stack + frame.l7] = t0
-        // @loc code_core.hydro:11579
+        // @loc code_core.hydro:11644
             r_s1 = 0
-        // @loc code_core.hydro:11580
-            .L994:
+        // @loc code_core.hydro:11645
+            .L1000:
             t0 = mem64[stack + frame.l6]
             if r_s1 >=u t0 then
-                goto .L995
+                goto .L1001
             end
             if r_s0 >=u r_s3 then
-                goto .L995
+                goto .L1001
             end
-        // @loc code_core.hydro:11581
+        // @loc code_core.hydro:11646
             t1 = mem64[stack + frame.l7]
             t0 = mem8[t1 + r_s1]
             mem8[r_s2 + r_s0] = t0
-        // @loc code_core.hydro:11582
+        // @loc code_core.hydro:11647
             r_s0 += 1
             r_s0:32 := r_s0:32
-        // @loc code_core.hydro:11583
+        // @loc code_core.hydro:11648
             r_s1 += 1
             r_s1:32 := r_s1:32
-            goto .L994
-            .L995:
-        // @loc code_core.hydro:11585
+            goto .L1000
+            .L1001:
+        // @loc code_core.hydro:11650
             r_s4 += 1
             r_s4:32 := r_s4:32
-            goto .L991
-            .L992:
-        // @loc code_core.hydro:11587
+            goto .L997
+            .L998:
+        // @loc code_core.hydro:11652
             t0 := r_s0
             r0 := t0
         .ret:
@@ -86276,12 +86779,12 @@ chrome_prefs_seg_items:
         ret
     end
 
-// @hydro-local chrome_prefs_cat_name cat u32 code_core.hydro 11590 1 1 0 4 7
-// @hydro-local chrome_prefs_cat_name out_buf *u8 code_core.hydro 11590 1 2 0 8 7
-// @hydro-local chrome_prefs_cat_name cap u32 code_core.hydro 11590 1 0 0 4 7
-// @hydro-local chrome_prefs_cat_name nlen u32 code_core.hydro 11591 0 0 0 4 2
-// @hydro-local chrome_prefs_cat_name nptr const*u8 code_core.hydro 11592 1 3 0 8 6
-// @loc code_core.hydro:11590
+// @hydro-local chrome_prefs_cat_name cat u32 code_core.hydro 11655 1 1 0 4 7
+// @hydro-local chrome_prefs_cat_name out_buf *u8 code_core.hydro 11655 1 2 0 8 7
+// @hydro-local chrome_prefs_cat_name cap u32 code_core.hydro 11655 1 0 0 4 7
+// @hydro-local chrome_prefs_cat_name nlen u32 code_core.hydro 11656 0 0 0 4 2
+// @hydro-local chrome_prefs_cat_name nptr const*u8 code_core.hydro 11657 1 3 0 8 6
+// @loc code_core.hydro:11655
 align 4
 chrome_prefs_cat_name:
     do
@@ -86295,28 +86798,28 @@ chrome_prefs_cat_name:
             r_s2 := a1
             r_s0 := a2
             r_s0:32 := r_s0:32
-        // @loc code_core.hydro:11591
+        // @loc code_core.hydro:11656
             t0 = 0
             mem64[stack + frame.l3] = t0
-        // @loc code_core.hydro:11592
+        // @loc code_core.hydro:11657
             a0 := r_s1
             addr_stack @t0, frame.l3
             a1 := t0
             invoke prefs_cat_name
             t0 := r0
             r_s3 := t0
-        // @loc code_core.hydro:11593
+        // @loc code_core.hydro:11658
             t0 = mem64[stack + frame.l3]
             if t0 >u r_s0 then
             t0 := r_s0
             mem64[stack + frame.l3] = t0
             end
-        // @loc code_core.hydro:11594
+        // @loc code_core.hydro:11659
             a0 := r_s2
             a1 := r_s3
             a2 = mem64[stack + frame.l3]
             invoke copy_bytes
-        // @loc code_core.hydro:11595
+        // @loc code_core.hydro:11660
             t0 = mem64[stack + frame.l3]
             r0 := t0
         .ret:
@@ -86324,8 +86827,8 @@ chrome_prefs_cat_name:
         ret
     end
 
-// @hydro-local chrome_prefs_theme_count st const*State code_core.hydro 11598 1 0 0 8 7
-// @loc code_core.hydro:11598
+// @hydro-local chrome_prefs_theme_count st const*State code_core.hydro 11663 1 0 0 8 7
+// @loc code_core.hydro:11663
 align 4
 chrome_prefs_theme_count:
     do
@@ -86335,14 +86838,14 @@ chrome_prefs_theme_count:
         let r_s0 @ abi.s0
         frame save abi.s0, align 16
             r_s0 := a0
-        // @loc code_core.hydro:11599
+        // @loc code_core.hydro:11664
             t0 = mem64[r_s0 + 32]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_core.hydro:11600
+        // @loc code_core.hydro:11665
             t0 = mem64[r_s0 + 32]
             t0 = mem32[t0]
             r0 := t0
@@ -86351,13 +86854,13 @@ chrome_prefs_theme_count:
         ret
     end
 
-// @hydro-local chrome_prefs_theme_name st const*State code_core.hydro 11603 1 1 0 8 7
-// @hydro-local chrome_prefs_theme_name idx u32 code_core.hydro 11603 1 3 0 4 7
-// @hydro-local chrome_prefs_theme_name out_buf *u8 code_core.hydro 11603 0 0 0 8 3
-// @hydro-local chrome_prefs_theme_name cap u32 code_core.hydro 11603 1 2 0 4 7
-// @hydro-local chrome_prefs_theme_name t const*themes.ThemeDef code_core.hydro 11605 1 4 0 8 6
-// @hydro-local chrome_prefs_theme_name n u32 code_core.hydro 11606 1 0 0 4 6
-// @loc code_core.hydro:11603
+// @hydro-local chrome_prefs_theme_name st const*State code_core.hydro 11668 1 1 0 8 7
+// @hydro-local chrome_prefs_theme_name idx u32 code_core.hydro 11668 1 3 0 4 7
+// @hydro-local chrome_prefs_theme_name out_buf *u8 code_core.hydro 11668 0 0 0 8 3
+// @hydro-local chrome_prefs_theme_name cap u32 code_core.hydro 11668 1 2 0 4 7
+// @hydro-local chrome_prefs_theme_name t const*themes.ThemeDef code_core.hydro 11670 1 4 0 8 6
+// @hydro-local chrome_prefs_theme_name n u32 code_core.hydro 11671 1 0 0 4 6
+// @loc code_core.hydro:11668
 align 4
 chrome_prefs_theme_name:
     do
@@ -86372,25 +86875,25 @@ chrome_prefs_theme_name:
             mem64[stack + frame.l2] = a2
             r_s2 := a3
             r_s2:32 := r_s2:32
-        // @loc code_core.hydro:11604
+        // @loc code_core.hydro:11669
             t0 = mem64[r_s1 + 32]
             if t0 == 0 then
-                goto .L997
+                goto .L1003
             end
             t0 = mem64[r_s1 + 32]
             t0 = mem32[t0]
             if r_s3 >=u t0 then
-                goto .L997
+                goto .L1003
             end
             if r_s2 ~= 0 then
-                goto .L996
+                goto .L1002
             end
-            .L997:
+            .L1003:
             t0 = 0
             r0 := t0
             goto .ret
-            .L996:
-        // @loc code_core.hydro:11605
+            .L1002:
+        // @loc code_core.hydro:11670
             t0 = mem64[r_s1 + 32]
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -86400,15 +86903,15 @@ chrome_prefs_theme_name:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s4 := t0
-        // @loc code_core.hydro:11606
+        // @loc code_core.hydro:11671
             t0 = mem8[r_s4 + 1]
             t0:32 := t0:32
             r_s0 := t0
-        // @loc code_core.hydro:11607
+        // @loc code_core.hydro:11672
             if r_s0 >u r_s2 then
             r_s0 := r_s2
             end
-        // @loc code_core.hydro:11608
+        // @loc code_core.hydro:11673
             a0 = mem64[stack + frame.l2]
             t0 := r_s4
             t0 += 32
@@ -86419,7 +86922,7 @@ chrome_prefs_theme_name:
             a1 := t0
             a2 := r_s0
             invoke copy_bytes
-        // @loc code_core.hydro:11609
+        // @loc code_core.hydro:11674
             t0 := r_s0
             r0 := t0
         .ret:
@@ -86427,9 +86930,9 @@ chrome_prefs_theme_name:
         ret
     end
 
-// @hydro-local chrome_prefs_select_theme st *State code_core.hydro 11612 1 0 0 8 7
-// @hydro-local chrome_prefs_select_theme idx u32 code_core.hydro 11612 1 1 0 4 7
-// @loc code_core.hydro:11612
+// @hydro-local chrome_prefs_select_theme st *State code_core.hydro 11677 1 0 0 8 7
+// @hydro-local chrome_prefs_select_theme idx u32 code_core.hydro 11677 1 1 0 4 7
+// @loc code_core.hydro:11677
 align 4
 chrome_prefs_select_theme:
     do
@@ -86441,17 +86944,17 @@ chrome_prefs_select_theme:
             r_s0 := a0
             r_s1 := a1
             r_s1:32 := r_s1:32
-        // @loc code_core.hydro:11613
+        // @loc code_core.hydro:11678
             t0 = mem64[r_s0 + 32]
             if t0 == 0 then
-                goto .L998
+                goto .L1004
             end
             t0 = mem64[r_s0 + 32]
             t0 = mem32[t0]
             if r_s1 >=u t0 then
-                goto .L998
+                goto .L1004
             end
-        // @loc code_core.hydro:11614
+        // @loc code_core.hydro:11679
             t0 := r_s0
             movi @t1, 159412
             t0 += t1
@@ -86459,7 +86962,7 @@ chrome_prefs_select_theme:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_core.hydro:11615
+        // @loc code_core.hydro:11680
             t0 := r_s0
             movi @t1, 159413
             t0 += t1
@@ -86468,7 +86971,7 @@ chrome_prefs_select_theme:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_core.hydro:11616
+        // @loc code_core.hydro:11681
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -86476,12 +86979,12 @@ chrome_prefs_select_theme:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11617
+        // @loc code_core.hydro:11682
             t0 = 19
             r0 := t0
             goto .ret
-            .L998:
-        // @loc code_core.hydro:11619
+            .L1004:
+        // @loc code_core.hydro:11684
             t0 = 0
             r0 := t0
         .ret:
@@ -86489,10 +86992,10 @@ chrome_prefs_select_theme:
         ret
     end
 
-// @hydro-local chrome_prefs_apply st *State code_core.hydro 11622 1 0 0 8 7
-// @hydro-local chrome_prefs_apply sid u32 code_core.hydro 11622 1 1 0 4 7
-// @hydro-local chrome_prefs_apply sub u32 code_core.hydro 11622 1 2 0 4 7
-// @loc code_core.hydro:11622
+// @hydro-local chrome_prefs_apply st *State code_core.hydro 11687 1 0 0 8 7
+// @hydro-local chrome_prefs_apply sid u32 code_core.hydro 11687 1 1 0 4 7
+// @hydro-local chrome_prefs_apply sub u32 code_core.hydro 11687 1 2 0 4 7
+// @loc code_core.hydro:11687
 align 4
 chrome_prefs_apply:
     do
@@ -86506,12 +87009,12 @@ chrome_prefs_apply:
             r_s1:32 := r_s1:32
             r_s2 := a2
             r_s2:32 := r_s2:32
-        // @loc code_core.hydro:11623
+        // @loc code_core.hydro:11688
             a0 := r_s0
             a1 := r_s1
             a2 := r_s2
             invoke prefs_apply_setting
-        // @loc code_core.hydro:11624
+        // @loc code_core.hydro:11689
             t0 = 19
             r0 := t0
         .ret:
@@ -86519,8 +87022,8 @@ chrome_prefs_apply:
         ret
     end
 
-// @hydro-local chrome_prefs_reset st *State code_core.hydro 11627 1 0 0 8 7
-// @loc code_core.hydro:11627
+// @hydro-local chrome_prefs_reset st *State code_core.hydro 11692 1 0 0 8 7
+// @loc code_core.hydro:11692
 align 4
 chrome_prefs_reset:
     do
@@ -86530,19 +87033,19 @@ chrome_prefs_reset:
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, locals(e0: u64), align 16
             r_s0 := a0
-        // @loc code_core.hydro:11628
+        // @loc code_core.hydro:11693
             a0 := r_s0
             invoke reset_settings_to_defaults
-        // @loc code_core.hydro:11629
+        // @loc code_core.hydro:11694
             a0 := r_s0
             invoke sync_status_h_px
-        // @loc code_core.hydro:11630
+        // @loc code_core.hydro:11695
             a0 := r_s0
             invoke prefs_apply_indent_to_tabs
-        // @loc code_core.hydro:11631
+        // @loc code_core.hydro:11696
             a0 := r_s0
             invoke recompute_visible_lines
-        // @loc code_core.hydro:11632
+        // @loc code_core.hydro:11697
             t0 := r_s0
             movi @t1, 163880
             t0 += t1
@@ -86550,7 +87053,7 @@ chrome_prefs_reset:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_core.hydro:11633
+        // @loc code_core.hydro:11698
             t0 = 19
             r0 := t0
         .ret:
@@ -87141,220 +87644,220 @@ _hstr_57748:
     byte "Line endings: LF", 0
 _hstr_57759:
     byte "Line endings: CRLF", 0
-_hstr_58140:
+_hstr_58586:
     byte "Ruby Code ", 226, 128, 148, " Native Hydro/Kyogre Editor", 0
-_hstr_58158:
+_hstr_58604:
     byte "Shortcuts: Ctrl+N/O/S/F/B, Ctrl+, Prefs, F9 Sidebar", 0
-_hstr_58826:
+_hstr_59272:
     byte "VEX Preview is available for .vex files", 0
-_hstr_59769:
+_hstr_60215:
     byte "Follow System Style", 0
-_hstr_59777:
+_hstr_60223:
     byte "Match desktop Light / Dark appearance automatically", 0
-_hstr_59801:
+_hstr_60247:
     byte "Editor Font Size", 0
-_hstr_59809:
+_hstr_60255:
     byte "Monospace code font size in points (8 to 24 pt)", 0
-_hstr_59833:
+_hstr_60279:
     byte "Line Height", 0
-_hstr_59841:
+_hstr_60287:
     byte "Extra vertical breathing room between code lines", 0
-_hstr_59865:
+_hstr_60311:
     byte "Line Numbers", 0
-_hstr_59873:
+_hstr_60319:
     byte "Show absolute, relative, or hidden gutter numbers", 0
-_hstr_59897:
+_hstr_60343:
     byte "Highlight Active Line", 0
-_hstr_59905:
+_hstr_60351:
     byte "Subtle highlight on the caret line and gutter", 0
-_hstr_59929:
+_hstr_60375:
     byte "Right Margin Guide", 0
-_hstr_59937:
+_hstr_60383:
     byte "Vertical ruler column at 80, 100, or 120 chars", 0
-_hstr_59961:
+_hstr_60407:
     byte "Render Whitespace", 0
-_hstr_59969:
+_hstr_60415:
     byte "Show subtle dots and dashes for spaces and tabs", 0
-_hstr_59993:
+_hstr_60439:
     byte "Indent Guides", 0
-_hstr_60001:
+_hstr_60447:
     byte "Draw 1px vertical hairlines at indentation levels", 0
-_hstr_60025:
+_hstr_60471:
     byte "Bracket Matching", 0
-_hstr_60033:
+_hstr_60479:
     byte "Highlight matching (), [], {}, and <> pairs", 0
-_hstr_60057:
+_hstr_60503:
     byte "Auto-Close Pairs", 0
-_hstr_60065:
+_hstr_60511:
     byte "Automatically pair brackets and quotes while typing", 0
-_hstr_60089:
+_hstr_60535:
     byte "Cursor Style", 0
-_hstr_60097:
+_hstr_60543:
     byte "Caret shape inside the active editor viewport", 0
-_hstr_60121:
+_hstr_60567:
     byte "Overview Minimap", 0
-_hstr_60129:
+_hstr_60575:
     byte "Click-to-scroll code overview strip on right edge", 0
-_hstr_60153:
+_hstr_60599:
     byte "Indentation Mode", 0
-_hstr_60161:
+_hstr_60607:
     byte "Insert spaces or hard tab characters on Tab key", 0
-_hstr_60185:
+_hstr_60631:
     byte "Tab Width", 0
-_hstr_60193:
+_hstr_60639:
     byte "Number of spaces per indentation level", 0
-_hstr_60217:
+_hstr_60663:
     byte "Auto Indent", 0
-_hstr_60225:
+_hstr_60671:
     byte "Preserve current line indentation on Enter", 0
-_hstr_60249:
+_hstr_60695:
     byte "Trim Trailing Whitespace", 0
-_hstr_60257:
+_hstr_60703:
     byte "Remove trailing spaces and tabs before saving", 0
-_hstr_60281:
+_hstr_60727:
     byte "Insert Final Newline", 0
-_hstr_60289:
+_hstr_60735:
     byte "Ensure non-empty files end with a newline on save", 0
-_hstr_60313:
+_hstr_60759:
     byte "Format on Save", 0
-_hstr_60321:
+_hstr_60767:
     byte "Run active code formatter automatically on save", 0
-_hstr_60345:
+_hstr_60791:
     byte "Default Line Endings", 0
-_hstr_60353:
+_hstr_60799:
     byte "Line ending style for newly created tabs", 0
-_hstr_60377:
+_hstr_60823:
     byte "Smart Cut / Copy Lines", 0
-_hstr_60385:
+_hstr_60831:
     byte "Cut or copy entire line when selection is empty", 0
-_hstr_60409:
+_hstr_60855:
     byte "Find Case Matching", 0
-_hstr_60417:
+_hstr_60863:
     byte "Smart Case matches case when query has uppercase", 0
-_hstr_60441:
+_hstr_60887:
     byte "Wrap Around Search", 0
-_hstr_60449:
+_hstr_60895:
     byte "Continue Find from start or end of file seamlessly", 0
-_hstr_60473:
+_hstr_60919:
     byte "Scroll Beyond Last Line", 0
-_hstr_60481:
+_hstr_60927:
     byte "Allow half-viewport overscroll past the last line", 0
-_hstr_60505:
+_hstr_60951:
     byte "Sidebar Position", 0
-_hstr_60513:
+_hstr_60959:
     byte "Dock the project explorer on the left or right", 0
-_hstr_60537:
+_hstr_60983:
     byte "Show Status Bar", 0
-_hstr_60545:
+_hstr_60991:
     byte "Display bottom line/col, indent, and language bar", 0
-_hstr_60569:
+_hstr_61015:
     byte "VEX Preview Backdrop", 0
-_hstr_60577:
+_hstr_61023:
     byte "Canvas backdrop behind live VEX vector previews", 0
-_hstr_60601:
+_hstr_61047:
     byte "Confirm Unsaved Close", 0
-_hstr_60609:
+_hstr_61055:
     byte "Prompt before closing tabs or windows with edits", 0
-_hstr_60633:
+_hstr_61079:
     byte "Inline Diagnostics", 0
-_hstr_60641:
+_hstr_61087:
     byte "Underline errors and warnings directly in code", 0
-_hstr_60665:
+_hstr_61111:
     byte "Gutter Diagnostic Dots", 0
-_hstr_60673:
+_hstr_61119:
     byte "Show red and amber severity dots in the gutter", 0
-_hstr_60697:
+_hstr_61143:
     byte "Auto-Save on Focus Loss", 0
-_hstr_60705:
+_hstr_61151:
     byte "Save modified named tabs when window loses focus", 0
-_hstr_60726:
+_hstr_61172:
     byte "Save Before Build", 0
-_hstr_60734:
+_hstr_61180:
     byte "Automatically save active tab before compiling", 0
-_hstr_61148:
+_hstr_61594:
     byte "Compact", 0
-_hstr_61159:
+_hstr_61605:
     byte "Normal", 0
-_hstr_61167:
-    byte "Relaxed", 0
-_hstr_61184:
-    byte "On", 0
-_hstr_61195:
-    byte "Rel", 0
-_hstr_61203:
-    byte "Off", 0
-_hstr_61220:
-    byte "Off", 0
-_hstr_61231:
-    byte "Line", 0
-_hstr_61239:
-    byte "Both", 0
-_hstr_61256:
-    byte "Off", 0
-_hstr_61267:
-    byte "80", 0
-_hstr_61278:
-    byte "100", 0
-_hstr_61286:
-    byte "120", 0
-_hstr_61304:
-    byte "None", 0
-_hstr_61315:
-    byte "Trail", 0
-_hstr_61323:
-    byte "All", 0
-_hstr_61340:
-    byte "Line", 0
-_hstr_61351:
-    byte "Block", 0
-_hstr_61359:
-    byte "Under", 0
-_hstr_61376:
-    byte "Spaces", 0
-_hstr_61384:
-    byte "Tabs", 0
-_hstr_61400:
-    byte "2", 0
-_hstr_61411:
-    byte "4", 0
-_hstr_61419:
-    byte "8", 0
-_hstr_61436:
-    byte "LF", 0
-_hstr_61444:
-    byte "CRLF", 0
-_hstr_61460:
-    byte "Smart", 0
-_hstr_61471:
-    byte "Insens", 0
-_hstr_61479:
-    byte "Sens", 0
-_hstr_61496:
-    byte "Left", 0
-_hstr_61504:
-    byte "Right", 0
-_hstr_61517:
-    byte "Check", 0
-_hstr_61528:
-    byte "Dark", 0
-_hstr_61536:
-    byte "Light", 0
-_hstr_61569:
-    byte "Appearance", 0
-_hstr_61580:
-    byte "Editor", 0
-_hstr_61591:
-    byte "Formatting & Files", 0
-_hstr_61602:
-    byte "Search & Nav", 0
 _hstr_61613:
+    byte "Relaxed", 0
+_hstr_61630:
+    byte "On", 0
+_hstr_61641:
+    byte "Rel", 0
+_hstr_61649:
+    byte "Off", 0
+_hstr_61666:
+    byte "Off", 0
+_hstr_61677:
+    byte "Line", 0
+_hstr_61685:
+    byte "Both", 0
+_hstr_61702:
+    byte "Off", 0
+_hstr_61713:
+    byte "80", 0
+_hstr_61724:
+    byte "100", 0
+_hstr_61732:
+    byte "120", 0
+_hstr_61750:
+    byte "None", 0
+_hstr_61761:
+    byte "Trail", 0
+_hstr_61769:
+    byte "All", 0
+_hstr_61786:
+    byte "Line", 0
+_hstr_61797:
+    byte "Block", 0
+_hstr_61805:
+    byte "Under", 0
+_hstr_61822:
+    byte "Spaces", 0
+_hstr_61830:
+    byte "Tabs", 0
+_hstr_61846:
+    byte "2", 0
+_hstr_61857:
+    byte "4", 0
+_hstr_61865:
+    byte "8", 0
+_hstr_61882:
+    byte "LF", 0
+_hstr_61890:
+    byte "CRLF", 0
+_hstr_61906:
+    byte "Smart", 0
+_hstr_61917:
+    byte "Insens", 0
+_hstr_61925:
+    byte "Sens", 0
+_hstr_61942:
+    byte "Left", 0
+_hstr_61950:
+    byte "Right", 0
+_hstr_61963:
+    byte "Check", 0
+_hstr_61974:
+    byte "Dark", 0
+_hstr_61982:
+    byte "Light", 0
+_hstr_62015:
+    byte "Appearance", 0
+_hstr_62026:
+    byte "Editor", 0
+_hstr_62037:
+    byte "Formatting & Files", 0
+_hstr_62048:
+    byte "Search & Nav", 0
+_hstr_62059:
     byte "Workspace", 0
-_hstr_61621:
+_hstr_62067:
     byte "Intel & Build", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=code_core.hydro ver=0.0.0 blake3=ceab02825f85ede19b2bab61bb001a4e2d426f8e90674632725747b8460d9ac2
+// @hydro-input kind=hydro path=code_core.hydro ver=0.0.0 blake3=f4b8a51cc1d0267b933cbc3a13b6de04f28ca698b612ab6a9d38cdb75637fa2f
 // @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=fd489b442e3c868fb69edaa9446daf1a9de727bd3bbaa6e0a670523cf282080c
 // @hydro-input kind=hydro path=intel.hydro ver=0.0.0 blake3=bd3ff6aa0b954f8181b40e40807af64b60d593896bcfab4480811a38afdca6fc
 // @hydro-input kind=asm path=kahlua/comp.asm ver=0.0.0 blake3=6a1c18e47b80a43d0836a5ab0fa61634aab14d4c1f18e5118505201f4835407c
@@ -87381,11 +87884,11 @@ end
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
 // @hydro-input kind=asm path=std/unicode.asm ver=1.0.0 blake3=4d080e869c88b7bae7d0611c764a73d47c329d6d0ffd6d0c6d7739f5c36ab736
 // @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=8c2210ede1e22ce26f2fc5692af4b5b7cbcad45a741f7cd241cdfe739c2bf454
-// @hydro-input kind=asm path=user/emerald/common/panel_ui.asm ver=0.0.0 blake3=16f983a69b8304ff231b1625fcbadbf5aba01b1696af29756b47839ef9accc30
+// @hydro-input kind=asm path=user/emerald/common/panel_ui.asm ver=0.0.0 blake3=fa6aac9f773b4db584ef7d510e8fce98c6788a8d81160009a2d0ef8923812e06
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
-// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=d968bd30acff7a3c0dc7e14e8107184c9615a702db902d432a6e776aac3ed09a
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=06ec7e96295bd105b5487da9c46f256827eb9d55b546c13355992a3e30bdf0a3
+// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=8c1c1cbb85c101ab73bfa0b87293391f40f955ebdae12cf69acdd7c8d3857be6
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=fd920f266b0344b8299815f4e5e3ab1e647ae68f86a4ad00175a06b194c49625
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/motion.asm ver=0.0.0 blake3=53509cf421746ace410e17a41fa2b452b9f24dd21963e1bc7a0b4ab565e3d53d
 // @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e

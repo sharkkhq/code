@@ -10823,6 +10823,71 @@ region text
         end
     end
 
+    export function chrome_grammar_count(st: *const State): u32
+        if (st.gram_reg as u64) == 0 then return 0 end
+        return st.gram_reg.count
+    end
+
+    export function chrome_grammar_name(st: *const State, idx: u32, out_buf: *u8, cap: u32): u32
+        if (st.gram_reg as u64) == 0 or idx >= st.gram_reg.count or cap == 0 then return 0 end
+        local gd: *const grammar.GrammarDef = &st.gram_reg.grams[idx]
+        local n: u32 = gd.name_len as u32
+        if n > cap then n = cap end
+        copy_bytes(out_buf, &gd.name[0], n)
+        return n
+    end
+
+    export function chrome_menu_dispatch(st: *State, menu_kind: u32, item_idx: u32, out: *Outcome)
+        out.action = ACTION_NONE
+        out.aux = 0
+        if menu_kind == 1 then
+            // Settings dropdown menu (0=Zoom In, 1=Zoom Out, 2=Reset Zoom, 3=sep, 4=Sidebar, 5=Find, 6=Build, 7=sep, 8=New Window, 9=Prefs, 10=sep, 11=Quit)
+            if item_idx == 0 then
+                apply_zoom(st, 1, false); out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 1 then
+                apply_zoom(st, -1, false); out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 2 then
+                apply_zoom(st, 0, true); out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 4 then
+                if st.sidebar_open ~= 0 then st.sidebar_open = 0 else st.sidebar_open = 1 end
+                if st.tab_count > 0 then ensure_cursor_visible(st) end
+                st.dirty_full = 1; out.action = ACTION_REPAINT
+            elseif item_idx == 5 then
+                if st.tab_count > 0 then
+                    if st.find_mode ~= 0 then st.find_mode = 0 else st.find_mode = 1; st.find_focus = 0 end
+                    recompute_visible_lines(st)
+                    st.dirty_full = 1; out.action = ACTION_REPAINT
+                end
+            elseif item_idx == 6 then
+                if st.build_status == BUILD_RUNNING then out.action = ACTION_STOP_BUILD else out.action = ACTION_RUN_BUILD end
+            elseif item_idx == 8 then
+                out.action = ACTION_NEW_WINDOW
+            elseif item_idx == 9 then
+                out.action = ACTION_OPEN_PREFS
+            elseif item_idx == 11 then
+                out.action = ACTION_CLOSE
+            end
+        elseif menu_kind == 2 and st.tab_count > 0 then
+            // Indentation dropdown (0=Spaces, 1=Tabs, 2=sep, 3=2, 4=4, 5=8)
+            local tab: *TabDoc = cur_tab(st)
+            if item_idx == 0 then tab.indent_spaces = 1; st.default_indent_spaces = 1; out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 1 then tab.indent_spaces = 0; st.default_indent_spaces = 0; out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 3 then tab.indent_width = 2; st.default_indent_width = 2; out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 4 then tab.indent_width = 4; st.default_indent_width = 4; out.action = ACTION_SAVE_PREFS
+            elseif item_idx == 5 then tab.indent_width = 8; st.default_indent_width = 8; out.action = ACTION_SAVE_PREFS
+            end
+            st.dirty_status = 1; st.dirty_full = 1
+        elseif menu_kind == 3 and st.tab_count > 0 then
+            // Language dropdown (item_idx = grammar id)
+            if (st.gram_reg as u64) ~= 0 and item_idx < st.gram_reg.count then
+                local tab: *TabDoc = cur_tab(st)
+                tab.lang = item_idx
+                tab.states_dirty = 1
+                st.dirty_status = 1; st.dirty_full = 1; out.action = ACTION_REPAINT
+            end
+        end
+    end
+
     export function render_viewport_full(st: *State, surf_dst: *blit.BlitSurface, res: *const RenderResources)
         if st.font_metrics_dirty ~= 0 then
             recompute_font_metrics(st, res.fonts)

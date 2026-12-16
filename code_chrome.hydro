@@ -26,6 +26,7 @@ export struct CodePrefs
     sheet:             *mtypes.Stylesheet
     ready:             u32
     id_btn_reset:      i32
+    id_prefs_scroll:   i32
     id_themes_sec:     i32
     id_theme_grid:     i32
     id_cat_title:      i32
@@ -130,6 +131,7 @@ export struct CodeChrome
     last_lang_id:       u32
     last_eol_crlf:      u32
     last_diag_key:      u32
+    active_menu_kind:   u32
     chrome_dirty:       u32
 end
 
@@ -198,6 +200,7 @@ region text
         ch.last_has_vex = 0xFFFFFFFF
         ch.last_indent_key = 0xFFFFFFFF; ch.last_lang_id = 0xFFFFFFFF
         ch.last_eol_crlf = 0xFFFFFFFF; ch.last_diag_key = 0xFFFFFFFF
+        ch.active_menu_kind = 0
         ch.chrome_dirty = 1
 
         local diag: mtypes.Diagnostic
@@ -521,12 +524,124 @@ region text
         return 0
     end
 
+    function add_menu_row(tree: *mtypes.Tree, lbl: *const u8, llen: u64, sc: *const u8, slen: u64, flags: u8)
+        local it: mtypes.MenuItemSpec = {
+            kind = mtypes.MENU_ITEM_NORMAL,
+            flags = flags,
+            label_ptr = lbl, label_len = llen,
+            shortcut_ptr = sc, shortcut_len = slen,
+            ..0,
+        }
+        milotic.menu_add_item(tree, &it)
+    end
+
+    function add_menu_sep(tree: *mtypes.Tree)
+        local it: mtypes.MenuItemSpec = { kind = mtypes.MENU_ITEM_SEPARATOR, ..0 }
+        milotic.menu_add_item(tree, &it)
+    end
+
+    function open_anchored_menu(tree: *mtypes.Tree, anchor_id: i32, placement: u8, min_w: i32)
+        local ar: mtypes.Rect
+        if milotic.node_rect_pt(tree, anchor_id, &ar) == 0 then
+            ar.x = 12; ar.y = 44; ar.w = 28; ar.h = 28
+        end
+        local mp: mtypes.MenuPlaceSpec = {
+            anchor_mode = mtypes.MENU_ANCHOR_WIDGET,
+            placement = placement,
+            opts = mtypes.MENU_OPT_FLIP | mtypes.MENU_OPT_SHIFT,
+            anchor_x = ar.x, anchor_y = ar.y, anchor_w = ar.w, anchor_h = ar.h,
+            offset_dist = 4, padding = 6, min_width = min_w, max_width = 280,
+            ..0,
+        }
+        milotic.menu_begin_placed(tree, &mp)
+    end
+
+    function open_settings_menu(ch: *CodeChrome, st: *const core.State)
+        local tree: *mtypes.Tree = ch.tree
+        if tree.menu.visible ~= 0 and ch.active_menu_kind == 1 then
+            milotic.menu_dismiss(tree)
+            ch.active_menu_kind = 0
+            return
+        end
+        open_anchored_menu(tree, ch.id_btn_settings, mtypes.MENU_PLACE_BOTTOM_END, 220)
+        add_menu_row(tree, "Zoom In", 7, "Ctrl+=", 6, 0)
+        add_menu_row(tree, "Zoom Out", 8, "Ctrl+-", 6, 0)
+        add_menu_row(tree, "Reset Zoom", 10, "Ctrl+0", 6, 0)
+        add_menu_sep(tree)
+        local sb_f: u8 = 0; if st.sidebar_open ~= 0 then sb_f = mtypes.MENU_FLAG_CHECKED end
+        add_menu_row(tree, "Show Sidebar", 12, "Ctrl+B", 6, sb_f)
+        local find_f: u8 = 0; if st.tab_count == 0 then find_f = mtypes.MENU_FLAG_DISABLED end
+        add_menu_row(tree, "Find & Replace", 14, "Ctrl+F", 6, find_f)
+        add_menu_row(tree, "Build & Run", 11, "F5", 2, 0)
+        add_menu_sep(tree)
+        add_menu_row(tree, "New Window", 10, "Ctrl+Shift+N", 12, 0)
+        add_menu_row(tree, "Preferences...", 14, "Ctrl+,", 6, 0)
+        add_menu_sep(tree)
+        add_menu_row(tree, "Quit Code", 9, "Ctrl+Q", 6, mtypes.MENU_FLAG_DESTRUCTIVE)
+        milotic.menu_finish(tree)
+        ch.active_menu_kind = 1
+        ch.chrome_dirty = 1
+    end
+
+    function open_indent_menu(ch: *CodeChrome, st: *const core.State)
+        if st.tab_count == 0 then return end
+        local tree: *mtypes.Tree = ch.tree
+        if tree.menu.visible ~= 0 and ch.active_menu_kind == 2 then
+            milotic.menu_dismiss(tree)
+            ch.active_menu_kind = 0
+            return
+        end
+        local tab: *const core.TabDoc = &st.tabs[st.active_tab]
+        open_anchored_menu(tree, ch.id_btn_indent, mtypes.MENU_PLACE_TOP_END, 180)
+        local f_sp: u8 = 0; if tab.indent_spaces ~= 0 then f_sp = mtypes.MENU_FLAG_CHECKED end
+        local f_tb: u8 = 0; if tab.indent_spaces == 0 then f_tb = mtypes.MENU_FLAG_CHECKED end
+        add_menu_row(tree, "Indent Using Spaces", 19, "", 0, f_sp)
+        add_menu_row(tree, "Indent Using Tabs", 17, "", 0, f_tb)
+        add_menu_sep(tree)
+        local f2: u8 = 0; if tab.indent_width == 2 then f2 = mtypes.MENU_FLAG_CHECKED end
+        local f4: u8 = 0; if tab.indent_width == 4 then f4 = mtypes.MENU_FLAG_CHECKED end
+        local f8: u8 = 0; if tab.indent_width == 8 then f8 = mtypes.MENU_FLAG_CHECKED end
+        add_menu_row(tree, "Tab Size: 2", 11, "", 0, f2)
+        add_menu_row(tree, "Tab Size: 4", 11, "", 0, f4)
+        add_menu_row(tree, "Tab Size: 8", 11, "", 0, f8)
+        milotic.menu_finish(tree)
+        ch.active_menu_kind = 2
+        ch.chrome_dirty = 1
+    end
+
+    function open_lang_menu(ch: *CodeChrome, st: *const core.State)
+        if st.tab_count == 0 then return end
+        local tree: *mtypes.Tree = ch.tree
+        if tree.menu.visible ~= 0 and ch.active_menu_kind == 3 then
+            milotic.menu_dismiss(tree)
+            ch.active_menu_kind = 0
+            return
+        end
+        local tab: *const core.TabDoc = &st.tabs[st.active_tab]
+        open_anchored_menu(tree, ch.id_btn_lang, mtypes.MENU_PLACE_TOP_END, 180)
+        local cnt: u32 = core.chrome_grammar_count(st)
+        if cnt > 20 then cnt = 20 end
+        local gbuf: [32]u8
+        local i: u32 = 0
+        while i < cnt do
+            local glen: u32 = core.chrome_grammar_name(st, i, &gbuf[0], 32)
+            local fl: u8 = 0
+            if i == tab.lang then fl = mtypes.MENU_FLAG_CHECKED end
+            add_menu_row(tree, &gbuf[0], glen as u64, "", 0, fl)
+            i += 1
+        end
+        milotic.menu_finish(tree)
+        ch.active_menu_kind = 3
+        ch.chrome_dirty = 1
+    end
+
     export function on_pointer(ch: *CodeChrome, st: *core.State, ev: *const proto.PointerEvent, now_ns: u64, out: *core.Outcome): u32
         if ch.ready == 0 then return 0 end
-        // Let active Code popovers (until 3b migrates them) handle pointer first
-        if st.popover_mode ~= 0 then return 0 end
-
         local tree: *mtypes.Tree = ch.tree
+        milotic.set_clock_ns(tree, now_ns)
+        // Let active legacy Code popovers (Go To Line / Autocomplete / Intel List) handle pointer when no Milotic menu is open
+        if st.popover_mode ~= 0 and milotic.has_visible_overlay(tree) == 0 then return 0 end
+
         local kind: u32 = ev.kind
         local lx: i32 = ev.x_q8 >> 8
         local ly: i32 = ev.y_q8 >> 8
@@ -593,6 +708,12 @@ region text
         elseif ev_k == (mtypes.EVENT_BEGIN_RESIZE as u32) then
             out.action = core.ACTION_BEGIN_RESIZE
             out.aux = tree.last_event.aux
+        elseif ev_k == (mtypes.EVENT_MENU_ITEM as u32) then
+            local mk: u32 = ch.active_menu_kind
+            ch.active_menu_kind = 0
+            core.chrome_menu_dispatch(st, mk, tree.last_event.value as u32, out)
+            ch.chrome_dirty = 1
+            st.dirty_full = 1
         elseif ev_k == (mtypes.EVENT_CLICK as u32) then
             if nid == ch.id_btn_sidebar then
                 core.chrome_toggle_sidebar(st)
@@ -616,7 +737,7 @@ region text
                 milotic.clear_focus(tree)
                 out.action = core.ACTION_REPAINT
             elseif nid == ch.id_btn_settings then
-                core.chrome_toggle_popover(st, 1, now_ns)
+                open_settings_menu(ch, st)
                 milotic.clear_focus(tree)
                 out.action = core.ACTION_REPAINT
             elseif nid == ch.id_btn_goto then
@@ -624,11 +745,11 @@ region text
                 milotic.clear_focus(tree)
                 out.action = core.ACTION_REPAINT
             elseif nid == ch.id_btn_indent then
-                core.chrome_toggle_popover(st, 5, now_ns)
+                open_indent_menu(ch, st)
                 milotic.clear_focus(tree)
                 out.action = core.ACTION_REPAINT
             elseif nid == ch.id_btn_lang then
-                core.chrome_toggle_popover(st, 4, now_ns)
+                open_lang_menu(ch, st)
                 milotic.clear_focus(tree)
                 out.action = core.ACTION_REPAINT
             elseif nid == ch.id_btn_eol then
@@ -664,7 +785,8 @@ region text
             end
         end
 
-        if tree.dirty_count > 0 then
+        if tree.dirty_count > 0 or tree.dirty_full ~= 0 then
+            ch.chrome_dirty = 1
             st.dirty_full = 1
             if out.action == core.ACTION_NONE then
                 out.action = core.ACTION_REPAINT
@@ -673,9 +795,37 @@ region text
         return 1
     end
 
+    export function on_key(ch: *CodeChrome, st: *core.State, ev: *const proto.KeyEvent, now_ns: u64, out: *core.Outcome): u32
+        if ch.ready == 0 then return 0 end
+        local tree: *mtypes.Tree = ch.tree
+        if milotic.has_visible_overlay(tree) == 0 then
+            return 0
+        end
+        milotic.set_clock_ns(tree, now_ns)
+        out.action = core.ACTION_NONE
+        out.aux = 0
+        local is_down: u32 = 0
+        if (ev.key_flags & ((devt.KEY_DOWN as u32) | (devt.KEY_REPEAT as u32))) ~= 0 then
+            is_down = 1
+        end
+        local ev_k: u32 = milotic.on_key(tree, ev.hid_code as u32, ev.utf32, ev.modifiers, is_down)
+        if ev_k == (mtypes.EVENT_MENU_ITEM as u32) then
+            local mk: u32 = ch.active_menu_kind
+            ch.active_menu_kind = 0
+            core.chrome_menu_dispatch(st, mk, tree.last_event.aux, out)
+            ch.chrome_dirty = 1
+            st.dirty_full = 1
+        elseif tree.dirty_count > 0 or tree.dirty_full ~= 0 then
+            ch.chrome_dirty = 1
+            st.dirty_full = 1
+            out.action = core.ACTION_REPAINT
+        end
+        return 1
+    end
+
     export function needs_chrome_repaint(ch: *const CodeChrome): u32
         if ch.ready == 0 then return 0 end
-        if ch.chrome_dirty ~= 0 or ch.tree.dirty_count > 0 or milotic.has_visible_overlay(ch.tree) ~= 0 then
+        if ch.chrome_dirty ~= 0 or ch.tree.dirty_count > 0 or ch.tree.dirty_full ~= 0 then
             return 1
         end
         return 0
@@ -738,8 +888,9 @@ region text
         tree.host.resize_border_pt = 6
         milotic.set_window_controls(tree, 0, 0, 1)
 
-        cp.id_btn_reset  = milotic.find_by_id(tree, "btn-prefs-reset", 15)
-        cp.id_themes_sec = milotic.find_by_id(tree, "themes-section", 14)
+        cp.id_btn_reset    = milotic.find_by_id(tree, "btn-prefs-reset", 15)
+        cp.id_prefs_scroll = milotic.find_by_id(tree, "prefs-scroll", 12)
+        cp.id_themes_sec   = milotic.find_by_id(tree, "themes-section", 14)
         cp.id_theme_grid = milotic.find_by_id(tree, "theme-grid", 10)
         cp.id_cat_title  = milotic.find_by_id(tree, "lbl-cat-title", 13)
         cp.id_prefs_list = milotic.find_by_id(tree, "prefs-list", 10)
@@ -901,6 +1052,9 @@ region text
             end
             set_hidden(tree, cp.id_themes_sec, cat ~= 0)
             rebuild_prefs_category(cp, st, cat)
+            if cp.id_prefs_scroll >= 0 then
+                milotic.scroll_to(tree, cp.id_prefs_scroll, 0)
+            end
             cp.last_val_hash = prefs_value_hash(st, cat)
             need_resolve = true
             need_layout = true
@@ -921,7 +1075,7 @@ region text
                 if bid < 0 then break end
                 cp.theme_nodes[ti] = bid
                 cp.theme_node_cnt = ti + 1
-                milotic.add_class(tree, bid, "theme-btn", 9)
+                milotic.add_class(tree, bid, "prefs-choice-btn", 16)
                 if ti == athm then
                     milotic.add_class(tree, bid, "active", 6)
                 end
@@ -981,6 +1135,7 @@ region text
         out.aux = 0
         if cp.ready == 0 then return end
         local tree: *mtypes.Tree = cp.tree
+        milotic.set_clock_ns(tree, now_ns)
         local kind: u32 = ev.kind
         local lx: i32 = ev.x_q8 >> 8
         local ly: i32 = ev.y_q8 >> 8
@@ -1080,7 +1235,7 @@ region text
             local k: u32 = 0
             while k < cp.set_count do
                 if nid == cp.set_ctrl_a[k] then
-                    out.action = core.chrome_prefs_apply(st, cp.set_sids[k], tree.last_event.aux)
+                    out.action = core.chrome_prefs_apply(st, cp.set_sids[k], tree.last_event.value as u32)
                     cp.dirty = 1
                     ps.dirty = 1
                     return
@@ -1124,10 +1279,35 @@ region text
 
     export function prefs_needs_repaint(cp: *const CodePrefs, ps: *const core.PrefsState): u32
         if cp.ready == 0 then return 0 end
-        if cp.dirty ~= 0 or ps.dirty ~= 0 or cp.tree.dirty_count > 0 then
+        if cp.dirty ~= 0 or ps.dirty ~= 0 or cp.tree.dirty_count > 0 or cp.tree.dirty_full ~= 0 then
             return 1
         end
         return 0
+    end
+
+    export function chrome_has_active_anim(ch: *const CodeChrome, cp: *const CodePrefs): u32
+        if ch.ready ~= 0 and milotic.has_active_anim(ch.tree) ~= 0 then return 1 end
+        if cp.ready ~= 0 and milotic.has_active_anim(cp.tree) ~= 0 then return 1 end
+        return 0
+    end
+
+    export function chrome_tick_anim(ch: *CodeChrome, cp: *CodePrefs, st: *core.State, ps: *core.PrefsState, now_ns: u64): u32
+        local any: u32 = 0
+        if ch.ready ~= 0 then
+            if milotic.tick_animations(ch.tree, now_ns) ~= 0 then
+                ch.chrome_dirty = 1
+                st.dirty_full = 1
+                any = 1
+            end
+        end
+        if cp.ready ~= 0 then
+            if milotic.tick_animations(cp.tree, now_ns) ~= 0 then
+                cp.dirty = 1
+                ps.dirty = 1
+                any = 1
+            end
+        end
+        return any
     end
 
     export function prefs_paint(cp: *CodePrefs, ps: *core.PrefsState, surf_dst: *blit.BlitSurface, res: *const core.RenderResources)

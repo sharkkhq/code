@@ -3617,6 +3617,11 @@ region text, exec, align=16
                 addr @a0, code_state
                 invoke core.is_animating
                 if r0 == 0 then
+                    addr @a0, code_chrome
+                    addr @a1, code_prefs
+                    invoke cchrome.chrome_has_active_anim
+                end
+                if r0 == 0 then
                     addr @t0, rstate
                     a0 := t0
                     a0 += RuntimeState.anim_timer
@@ -5172,10 +5177,19 @@ region text, exec, align=16
                     if blen <u proto.KeyEvent.SIZE then
                         goto .done
                     end
-                    addr @a0, code_state
-                    a1 := bufp
-                    addr_stack @a2, frame.out
-                    invoke core.on_key
+                    invoke usys.u_clock_monotonic
+                    a3 := r0
+                    addr @a0, code_chrome
+                    addr @a1, code_state
+                    a2 := bufp
+                    addr_stack @a4, frame.out
+                    invoke cchrome.on_key
+                    if r0 == 0 then
+                        addr @a0, code_state
+                        a1 := bufp
+                        addr_stack @a2, frame.out
+                        invoke core.on_key
+                    end
 
                     addr_stack @t0, frame.out
                     a0:32 = mem32[t0 + core.Outcome.action]
@@ -7149,6 +7163,14 @@ region text, exec, align=16
                         a1 := r0
                         addr @a0, code_state
                         invoke core.on_anim_tick
+
+                        invoke usys.u_clock_monotonic
+                        a4 := r0
+                        addr @a0, code_chrome
+                        addr @a1, code_prefs
+                        addr @a2, code_state
+                        addr @a3, prefs_state
+                        invoke cchrome.chrome_tick_anim
                     end
                 elseif ev_key == KEY_BUILD_STREAM then
                     invoke drain_build_stream

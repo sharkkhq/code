@@ -35,11 +35,11 @@
             </list-box>
         </box>
 
-        <scroll-view class="prefs-content">
+        <scroll-view id="prefs-scroll" class="prefs-content">
             <box class="prefs-pane">
                 <box id="themes-section" class="prefs-pane">
                     <label class="prefs-section">COLOR THEME</label>
-                    <box id="theme-grid" class="theme-grid"/>
+                    <box id="theme-grid" class="prefs-choice-grid"/>
                 </box>
 
                 <label id="lbl-cat-title" class="prefs-section">APPEARANCE</label>
