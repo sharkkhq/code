@@ -302,6 +302,8 @@ region text
             eff_theme = color.THEME_DARK as u32
         end
 
+        milotic.set_header_scheme(tree, core.chrome_header_bg(st))
+
         if eff_theme ~= ch.last_theme or st.accent ~= ch.last_accent then
             ch.last_theme = eff_theme
             ch.last_accent = st.accent
@@ -1020,6 +1022,8 @@ region text
             eff_theme = color.THEME_DARK as u32
         end
 
+        milotic.set_header_scheme(tree, core.chrome_header_bg(st))
+
         if eff_theme ~= cp.last_theme or st.accent ~= cp.last_accent then
             cp.last_theme = eff_theme
             cp.last_accent = st.accent
@@ -1075,6 +1079,7 @@ region text
             milotic.clear_children(tree, cp.id_theme_grid)
             cp.theme_node_cnt = 0
             local tbuf: [48]u8
+            local tcols: [5]u32
             local ti: u32 = 0
             while ti < tcnt and ti < 24 do
                 local bid: i32 = milotic.add_node(tree, cp.id_theme_grid, mtypes.Tag.Button)
@@ -1087,6 +1092,8 @@ region text
                 end
                 local tlen: u32 = core.chrome_prefs_theme_name(st, ti, &tbuf[0], 48)
                 milotic.set_text(tree, bid, &tbuf[0], tlen as u64)
+                local ntc: u32 = core.prefs_theme_colors(st, ti, &tcols[0])
+                milotic.set_node_stripes(tree, bid, &tcols[0], ntc)
                 ti += 1
             end
             need_resolve = true

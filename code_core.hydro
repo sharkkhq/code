@@ -10683,6 +10683,12 @@ region text
         return 0
     end
 
+    export function chrome_header_bg(st: *const State): u32
+        local tc: themes.ThemeColors
+        resolve_theme(st, &tc)
+        return 0xFF000000 | (tc.canvas_bg & 0x00FFFFFF)
+    end
+
     export function chrome_tree_item_info(st: *const State, idx: u32, out_buf: *u8, cap: u32, out_is_dir: *u32, out_expanded: *u32): u32
         if idx >= st.tree_count or cap == 0 then
             out_is_dir[0] = 0
@@ -11672,6 +11678,19 @@ region text
         if n > cap then n = cap end
         copy_bytes(out_buf, &t.name[0], n)
         return n
+    end
+
+    export function prefs_theme_colors(st: *const State, idx: u32, out_colors: *u32): u32
+        if (st.theme_reg as u64) == 0 or idx >= st.theme_reg.count or (out_colors as u64) == 0 then
+            return 0
+        end
+        local t: *const themes.ThemeDef = &st.theme_reg.items[idx]
+        out_colors[0] = 0xFF000000 | (t.canvas_bg & 0x00FFFFFF)
+        out_colors[1] = 0xFF000000 | (t.canvas_fg & 0x00FFFFFF)
+        out_colors[2] = 0xFF000000 | (t.tok_keyword & 0x00FFFFFF)
+        out_colors[3] = 0xFF000000 | (t.tok_string & 0x00FFFFFF)
+        out_colors[4] = 0xFF000000 | (t.tok_ident & 0x00FFFFFF)
+        return 5
     end
 
     export function chrome_prefs_select_theme(st: *State, idx: u32): u32

@@ -1405,34 +1405,34 @@ rebuild_sidebar_tree:
 // @hydro-local sync need_resolve bool code_chrome.hydro 297 0 0 16 1 2
 // @hydro-local sync need_layout bool code_chrome.hydro 298 0 0 24 1 2
 // @hydro-local sync eff_theme u32 code_chrome.hydro 300 0 0 32 4 2
-// @hydro-local sync bd u32 code_chrome.hydro 312 0 0 40 4 2
-// @hydro-local sync k u32 code_chrome.hydro 346 1 3 0 4 6
-// @hydro-local sync has_proj u32 code_chrome.hydro 367 0 0 48 4 2
-// @hydro-local sync empty_sb bool code_chrome.hydro 374 0 0 56 1 2
-// @hydro-local sync hvex u32 code_chrome.hydro 390 0 0 64 4 2
-// @hydro-local sync svis u32 code_chrome.hydro 399 0 0 72 4 2
-// @hydro-local sync k u32 code_chrome.hydro 407 1 4 0 4 6
-// @hydro-local sync cln u32 code_chrome.hydro 419 0 0 80 4 2
-// @hydro-local sync ccol u32 code_chrome.hydro 420 0 0 88 4 2
-// @hydro-local sync lcbuf [28]u8 code_chrome.hydro 425 0 0 96 28 2
-// @hydro-local sync p u32 code_chrome.hydro 427 0 0 128 4 2
-// @hydro-local sync tab_p const*core.TabDoc code_chrome.hydro 433 0 0 136 8 2
-// @hydro-local sync ikey u32 code_chrome.hydro 434 0 0 144 4 2
-// @hydro-local sync ibuf [20]u8 code_chrome.hydro 437 0 0 152 20 2
-// @hydro-local sync ip u32 code_chrome.hydro 438 0 0 176 4 2
-// @hydro-local sync gbuf [32]u8 code_chrome.hydro 451 0 0 184 32 2
-// @hydro-local sync glen u32 code_chrome.hydro 452 0 0 216 4 2
-// @hydro-local sync ek u32 code_chrome.hydro 460 0 0 224 4 2
-// @hydro-local sync dk u32 code_chrome.hydro 470 0 0 232 4 2
-// @hydro-local sync dbuf [24]u8 code_chrome.hydro 476 0 0 240 24 2
-// @hydro-local sync dp u32 code_chrome.hydro 477 0 0 264 4 2
-// @hydro-local sync sc u32 code_chrome.hydro 496 0 0 272 4 2
-// @hydro-local sync vp_px mtypes.Rect code_chrome.hydro 500 0 0 280 16 2
-// @hydro-local sync vp_pt mtypes.Rect code_chrome.hydro 501 0 0 296 16 2
-// @hydro-local sync sb_w_pt i32 code_chrome.hydro 505 0 0 312 4 2
-// @hydro-local sync sb_pt mtypes.Rect code_chrome.hydro 507 0 0 320 16 2
-// @hydro-local sync st_h_px i32 code_chrome.hydro 512 0 0 336 4 2
-// @hydro-local sync st_px mtypes.Rect code_chrome.hydro 514 0 0 344 16 2
+// @hydro-local sync bd u32 code_chrome.hydro 314 0 0 40 4 2
+// @hydro-local sync k u32 code_chrome.hydro 348 1 3 0 4 6
+// @hydro-local sync has_proj u32 code_chrome.hydro 369 0 0 48 4 2
+// @hydro-local sync empty_sb bool code_chrome.hydro 376 0 0 56 1 2
+// @hydro-local sync hvex u32 code_chrome.hydro 392 0 0 64 4 2
+// @hydro-local sync svis u32 code_chrome.hydro 401 0 0 72 4 2
+// @hydro-local sync k u32 code_chrome.hydro 409 1 4 0 4 6
+// @hydro-local sync cln u32 code_chrome.hydro 421 0 0 80 4 2
+// @hydro-local sync ccol u32 code_chrome.hydro 422 0 0 88 4 2
+// @hydro-local sync lcbuf [28]u8 code_chrome.hydro 427 0 0 96 28 2
+// @hydro-local sync p u32 code_chrome.hydro 429 0 0 128 4 2
+// @hydro-local sync tab_p const*core.TabDoc code_chrome.hydro 435 0 0 136 8 2
+// @hydro-local sync ikey u32 code_chrome.hydro 436 0 0 144 4 2
+// @hydro-local sync ibuf [20]u8 code_chrome.hydro 439 0 0 152 20 2
+// @hydro-local sync ip u32 code_chrome.hydro 440 0 0 176 4 2
+// @hydro-local sync gbuf [32]u8 code_chrome.hydro 453 0 0 184 32 2
+// @hydro-local sync glen u32 code_chrome.hydro 454 0 0 216 4 2
+// @hydro-local sync ek u32 code_chrome.hydro 462 0 0 224 4 2
+// @hydro-local sync dk u32 code_chrome.hydro 472 0 0 232 4 2
+// @hydro-local sync dbuf [24]u8 code_chrome.hydro 478 0 0 240 24 2
+// @hydro-local sync dp u32 code_chrome.hydro 479 0 0 264 4 2
+// @hydro-local sync sc u32 code_chrome.hydro 498 0 0 272 4 2
+// @hydro-local sync vp_px mtypes.Rect code_chrome.hydro 502 0 0 280 16 2
+// @hydro-local sync vp_pt mtypes.Rect code_chrome.hydro 503 0 0 296 16 2
+// @hydro-local sync sb_w_pt i32 code_chrome.hydro 507 0 0 312 4 2
+// @hydro-local sync sb_pt mtypes.Rect code_chrome.hydro 509 0 0 320 16 2
+// @hydro-local sync st_h_px i32 code_chrome.hydro 514 0 0 336 4 2
+// @hydro-local sync st_px mtypes.Rect code_chrome.hydro 516 0 0 344 16 2
 // @loc code_chrome.hydro:293
 align 4
 sync:
@@ -1480,6 +1480,16 @@ sync:
             mem64[stack + frame.l7] = t0
             end
         // @loc code_chrome.hydro:305
+            t0 := r_s2
+            mem64[stack + frame.e0] = t0
+            a0 := r_s1
+            invoke core.chrome_header_bg
+            t0 := r0
+            t0:32 := t0:32
+            a1 := t0
+            a0 = mem64[stack + frame.e0]
+            invoke milotic.set_header_scheme
+        // @loc code_chrome.hydro:307
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 552]
@@ -1500,20 +1510,20 @@ sync:
                 goto .L8
             end
             .L9:
-        // @loc code_chrome.hydro:306
+        // @loc code_chrome.hydro:308
             t0 = mem64[stack + frame.l7]
             mem32[r_s0 + 552] = t0
-        // @loc code_chrome.hydro:307
+        // @loc code_chrome.hydro:309
             t0 := r_s1
             movi @t1, 163828
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 556] = t0
-        // @loc code_chrome.hydro:308
+        // @loc code_chrome.hydro:310
             t0 = 1
             mem64[stack + frame.l5] = t0
             .L8:
-        // @loc code_chrome.hydro:310
+        // @loc code_chrome.hydro:312
             t0 := r_s1
             movi @t1, 163832
             t0 += t1
@@ -1523,16 +1533,16 @@ sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:311
+        // @loc code_chrome.hydro:313
             t0 := r_s1
             movi @t1, 163832
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 560] = t0
-        // @loc code_chrome.hydro:312
+        // @loc code_chrome.hydro:314
             t0 = 1
             mem64[stack + frame.l8] = t0
-        // @loc code_chrome.hydro:313
+        // @loc code_chrome.hydro:315
             t0 := r_s1
             movi @t1, 163832
             t0 += t1
@@ -1541,15 +1551,15 @@ sync:
             t0 = 0
             mem64[stack + frame.l8] = t0
             end
-        // @loc code_chrome.hydro:314
+        // @loc code_chrome.hydro:316
             a0 := r_s2
             a1 = mem64[stack + frame.l8]
             invoke milotic.set_backdrop
-        // @loc code_chrome.hydro:315
+        // @loc code_chrome.hydro:317
             t0 = 1
             mem64[stack + frame.l5] = t0
             end
-        // @loc code_chrome.hydro:317
+        // @loc code_chrome.hydro:319
             t0 := r_s1
             movi @t1, 163836
             t0 += t1
@@ -1559,13 +1569,13 @@ sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:318
+        // @loc code_chrome.hydro:320
             t0 := r_s1
             movi @t1, 163836
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 564] = t0
-        // @loc code_chrome.hydro:319
+        // @loc code_chrome.hydro:321
             a0 := r_s2
             t0 := r_s1
             movi @t1, 163836
@@ -1573,11 +1583,11 @@ sync:
             t0 = mem32[t0]
             a1 := t0
             invoke milotic.set_maximized
-        // @loc code_chrome.hydro:320
+        // @loc code_chrome.hydro:322
             t0 = 1
             mem64[stack + frame.l5] = t0
             end
-        // @loc code_chrome.hydro:322
+        // @loc code_chrome.hydro:324
             t0 := r_s1
             movi @t1, 163617
             t0 += t1
@@ -1587,13 +1597,13 @@ sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:323
+        // @loc code_chrome.hydro:325
             t0 := r_s1
             movi @t1, 163617
             t0 += t1
             t0 = mem8[t0]
             mem8[r_s0 + 568] = t0
-        // @loc code_chrome.hydro:324
+        // @loc code_chrome.hydro:326
             a0 := r_s2
             t0 := r_s1
             movi @t1, 163617
@@ -1602,11 +1612,11 @@ sync:
             t0:32 := t0:32
             a1 := t0
             invoke milotic.set_text_scale
-        // @loc code_chrome.hydro:325
+        // @loc code_chrome.hydro:327
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:327
+        // @loc code_chrome.hydro:329
             t0 := r_s1
             movi @t1, 163928
             t0 += t1
@@ -1630,19 +1640,19 @@ sync:
                 goto .L10
             end
             .L11:
-        // @loc code_chrome.hydro:328
+        // @loc code_chrome.hydro:330
             t0 := r_s1
             movi @t1, 163928
             t0 += t1
             t0 = mem8[t0]
             mem8[r_s0 + 569] = t0
-        // @loc code_chrome.hydro:329
+        // @loc code_chrome.hydro:331
             t0 := r_s1
             movi @t1, 163929
             t0 += t1
             t0 = mem8[t0]
             mem8[r_s0 + 570] = t0
-        // @loc code_chrome.hydro:330
+        // @loc code_chrome.hydro:332
             a0 := r_s2
             t0 := r_s1
             movi @t1, 163928
@@ -1656,11 +1666,11 @@ sync:
             a2 := t0
             a3 = 1
             invoke milotic.set_window_controls
-        // @loc code_chrome.hydro:331
+        // @loc code_chrome.hydro:333
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L10:
-        // @loc code_chrome.hydro:333
+        // @loc code_chrome.hydro:335
             t0 := r_s1
             movi @t1, 163786
             t0 += t1
@@ -1670,13 +1680,13 @@ sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:334
+        // @loc code_chrome.hydro:336
             t0 := r_s1
             movi @t1, 163786
             t0 += t1
             t0 = mem8[t0]
             mem8[r_s0 + 571] = t0
-        // @loc code_chrome.hydro:335
+        // @loc code_chrome.hydro:337
             a0 := r_s2
             t0 := r_s1
             movi @t1, 163786
@@ -1686,7 +1696,7 @@ sync:
             a1 := t0
             invoke milotic.set_reduce_motion
             end
-        // @loc code_chrome.hydro:337
+        // @loc code_chrome.hydro:339
             t0 := r_s1
             movi @t1, 163804
             t0 += t1
@@ -1721,29 +1731,29 @@ sync:
                 goto .L12
             end
             .L13:
-        // @loc code_chrome.hydro:338
+        // @loc code_chrome.hydro:340
             t0 := r_s1
             movi @t1, 163804
             t0 += t1
             t0 = smem32[t0]
             mem32[r_s0 + 540] = t0
-        // @loc code_chrome.hydro:339
+        // @loc code_chrome.hydro:341
             t0 := r_s1
             movi @t1, 163808
             t0 += t1
             t0 = smem32[t0]
             mem32[r_s0 + 544] = t0
-        // @loc code_chrome.hydro:340
+        // @loc code_chrome.hydro:342
             t0 := r_s1
             movi @t1, 163820
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 548] = t0
-        // @loc code_chrome.hydro:341
+        // @loc code_chrome.hydro:343
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L12:
-        // @loc code_chrome.hydro:345
+        // @loc code_chrome.hydro:347
             t0 := r_s1
             movi @t1, 163944
             t0 += t1
@@ -1771,9 +1781,9 @@ sync:
             if t0 ~= 0 then
                 goto .L14
             end
-        // @loc code_chrome.hydro:346
+        // @loc code_chrome.hydro:348
             r_s3 = 0
-        // @loc code_chrome.hydro:347
+        // @loc code_chrome.hydro:349
             .L15:
             t0 := r_s1
             movi @t1, 163932
@@ -1785,7 +1795,7 @@ sync:
             if r_s3 >=u 64 then
                 goto .L16
             end
-        // @loc code_chrome.hydro:348
+        // @loc code_chrome.hydro:350
             t0 := r_s0
             t0 += 600
             mem64[stack + frame.e0] = t0
@@ -1803,17 +1813,17 @@ sync:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:349
+        // @loc code_chrome.hydro:351
             r_s3 += 1
             r_s3:32 := r_s3:32
             goto .L15
             .L16:
-        // @loc code_chrome.hydro:351
+        // @loc code_chrome.hydro:353
             t0 := r_s3
             mem32[r_s0 + 596] = t0
-        // @loc code_chrome.hydro:352
+        // @loc code_chrome.hydro:354
             if r_s3 >u 0 then
-        // @loc code_chrome.hydro:353
+        // @loc code_chrome.hydro:355
             a0 := r_s2
             t0 = smem32[r_s0 + 24]
             a1 := t0
@@ -1831,22 +1841,22 @@ sync:
             t0 := r0
             t0:32 := t0:32
             else
-        // @loc code_chrome.hydro:355
+        // @loc code_chrome.hydro:357
             a0 := r_s2
             t0 = smem32[r_s0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_1474
+            addr.near @t0, _hstr_1483
             a2 := t0
             a3 = 4
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
             end
-        // @loc code_chrome.hydro:357
+        // @loc code_chrome.hydro:359
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L14:
-        // @loc code_chrome.hydro:361
+        // @loc code_chrome.hydro:363
             t0 := r_s1
             movi @t1, 158612
             t0 += t1
@@ -1856,13 +1866,13 @@ sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:362
+        // @loc code_chrome.hydro:364
             t0 := r_s1
             movi @t1, 158612
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 572] = t0
-        // @loc code_chrome.hydro:363
+        // @loc code_chrome.hydro:365
             a0 := r_s2
             t0 = smem32[r_s0 + 28]
             a1 := t0
@@ -1878,21 +1888,21 @@ sync:
             end
             a2 := t0
             invoke set_hidden
-        // @loc code_chrome.hydro:364
+        // @loc code_chrome.hydro:366
             t0 = 1
             mem64[stack + frame.l5] = t0
-        // @loc code_chrome.hydro:365
+        // @loc code_chrome.hydro:367
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:367
+        // @loc code_chrome.hydro:369
             t0 := r_s1
             movi @t1, 158624
             t0 += t1
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
-        // @loc code_chrome.hydro:368
+        // @loc code_chrome.hydro:370
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 580]
@@ -1929,22 +1939,22 @@ sync:
                 goto .L17
             end
             .L18:
-        // @loc code_chrome.hydro:369
+        // @loc code_chrome.hydro:371
             t0 = mem64[stack + frame.l10]
             mem32[r_s0 + 580] = t0
-        // @loc code_chrome.hydro:370
+        // @loc code_chrome.hydro:372
             t0 := r_s1
             movi @t1, 158600
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 584] = t0
-        // @loc code_chrome.hydro:371
+        // @loc code_chrome.hydro:373
             t0 = mem32[r_s1 + 2940]
             mem32[r_s0 + 588] = t0
-        // @loc code_chrome.hydro:372
+        // @loc code_chrome.hydro:374
             t0 = mem32[r_s1 + 2936]
             mem32[r_s0 + 592] = t0
-        // @loc code_chrome.hydro:373
+        // @loc code_chrome.hydro:375
             a0 := r_s2
             t0 = smem32[r_s0 + 56]
             a1 := t0
@@ -1957,7 +1967,7 @@ sync:
             end
             a2 := t0
             invoke set_hidden
-        // @loc code_chrome.hydro:374
+        // @loc code_chrome.hydro:376
             t0 = mem64[stack + frame.l10]
             t1 = 0
             if t0 == t1 then
@@ -1980,7 +1990,7 @@ sync:
             end
             .L19:
             mem64[stack + frame.l11] = t0
-        // @loc code_chrome.hydro:375
+        // @loc code_chrome.hydro:377
             a0 := r_s2
             t0 = smem32[r_s0 + 36]
             a1 := t0
@@ -1992,13 +2002,13 @@ sync:
             end
             a2 := t0
             invoke set_hidden
-        // @loc code_chrome.hydro:376
+        // @loc code_chrome.hydro:378
             a0 := r_s2
             t0 = smem32[r_s0 + 40]
             a1 := t0
             a2 = mem64[stack + frame.l11]
             invoke set_hidden
-        // @loc code_chrome.hydro:377
+        // @loc code_chrome.hydro:379
             t0 = mem64[stack + frame.l10]
             if t0 == 0 then
                 goto .L20
@@ -2010,7 +2020,7 @@ sync:
             if t0 <=u 0 then
                 goto .L20
             end
-        // @loc code_chrome.hydro:378
+        // @loc code_chrome.hydro:380
             a0 := r_s2
             t0 = smem32[r_s0 + 32]
             a1 := t0
@@ -2032,51 +2042,51 @@ sync:
             t0:32 := t0:32
             goto .L21
             .L20:
-        // @loc code_chrome.hydro:380
+        // @loc code_chrome.hydro:382
             a0 := r_s2
             t0 = smem32[r_s0 + 32]
             a1 := t0
-            addr.near @t0, _hstr_1625
+            addr.near @t0, _hstr_1634
             a2 := t0
             a3 = 14
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
             .L21:
-        // @loc code_chrome.hydro:382
+        // @loc code_chrome.hydro:384
             t0 = mem64[stack + frame.l11]
             if t0 ~= 0 then
                 goto .L22
             end
-        // @loc code_chrome.hydro:383
+        // @loc code_chrome.hydro:385
             a0 := r_s0
             a1 := r_s1
             invoke rebuild_sidebar_tree
             .L22:
-        // @loc code_chrome.hydro:385
+        // @loc code_chrome.hydro:387
             t0 = 1
             mem64[stack + frame.l5] = t0
-        // @loc code_chrome.hydro:386
+        // @loc code_chrome.hydro:388
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L17:
-        // @loc code_chrome.hydro:390
+        // @loc code_chrome.hydro:392
             a0 := r_s1
             invoke core.chrome_has_vex_active
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-        // @loc code_chrome.hydro:391
+        // @loc code_chrome.hydro:393
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 772]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:392
+        // @loc code_chrome.hydro:394
             t0 = mem64[stack + frame.l12]
             mem32[r_s0 + 772] = t0
-        // @loc code_chrome.hydro:393
+        // @loc code_chrome.hydro:395
             a0 := r_s2
             t0 = smem32[r_s0 + 84]
             a1 := t0
@@ -2089,31 +2099,31 @@ sync:
             end
             a2 := t0
             invoke set_hidden
-        // @loc code_chrome.hydro:394
+        // @loc code_chrome.hydro:396
             t0 = 1
             mem64[stack + frame.l5] = t0
-        // @loc code_chrome.hydro:395
+        // @loc code_chrome.hydro:397
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:399
+        // @loc code_chrome.hydro:401
             t0 := r_s1
             movi @t1, 159439
             t0 += t1
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc code_chrome.hydro:400
+        // @loc code_chrome.hydro:402
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 576]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:401
+        // @loc code_chrome.hydro:403
             t0 = mem64[stack + frame.l13]
             mem32[r_s0 + 576] = t0
-        // @loc code_chrome.hydro:402
+        // @loc code_chrome.hydro:404
             a0 := r_s2
             t0 = smem32[r_s0 + 52]
             a1 := t0
@@ -2126,14 +2136,14 @@ sync:
             end
             a2 := t0
             invoke set_hidden
-        // @loc code_chrome.hydro:403
+        // @loc code_chrome.hydro:405
             t0 = 1
             mem64[stack + frame.l5] = t0
-        // @loc code_chrome.hydro:404
+        // @loc code_chrome.hydro:406
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:406
+        // @loc code_chrome.hydro:408
             t0 := r_s1
             movi @t1, 164248
             t0 += t1
@@ -2161,9 +2171,9 @@ sync:
             if t0 ~= 0 then
                 goto .L23
             end
-        // @loc code_chrome.hydro:407
+        // @loc code_chrome.hydro:409
             r_s4 = 0
-        // @loc code_chrome.hydro:408
+        // @loc code_chrome.hydro:410
             .L24:
             t0 := r_s1
             movi @t1, 163940
@@ -2175,7 +2185,7 @@ sync:
             if r_s4 >=u 96 then
                 goto .L25
             end
-        // @loc code_chrome.hydro:409
+        // @loc code_chrome.hydro:411
             t0 := r_s0
             t0 += 668
             mem64[stack + frame.e0] = t0
@@ -2193,15 +2203,15 @@ sync:
             t0 = mem8[t0]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:410
+        // @loc code_chrome.hydro:412
             r_s4 += 1
             r_s4:32 := r_s4:32
             goto .L24
             .L25:
-        // @loc code_chrome.hydro:412
+        // @loc code_chrome.hydro:414
             t0 := r_s4
             mem32[r_s0 + 664] = t0
-        // @loc code_chrome.hydro:413
+        // @loc code_chrome.hydro:415
             a0 := r_s2
             t0 = smem32[r_s0 + 60]
             a1 := t0
@@ -2218,27 +2228,27 @@ sync:
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:414
+        // @loc code_chrome.hydro:416
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L23:
-        // @loc code_chrome.hydro:418
+        // @loc code_chrome.hydro:420
             t0 = mem32[r_s1 + 2936]
             if t0 >u 0 then
-        // @loc code_chrome.hydro:419
+        // @loc code_chrome.hydro:421
             t0 = 1
             mem64[stack + frame.l15] = t0
-        // @loc code_chrome.hydro:420
+        // @loc code_chrome.hydro:422
             t0 = 1
             mem64[stack + frame.l16] = t0
-        // @loc code_chrome.hydro:421
+        // @loc code_chrome.hydro:423
             a0 := r_s1
             addr_stack @t0, frame.l15
             a1 := t0
             addr_stack @t0, frame.l16
             a2 := t0
             invoke core.chrome_cursor_ln_col
-        // @loc code_chrome.hydro:422
+        // @loc code_chrome.hydro:424
             t0 = mem64[stack + frame.l15]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 764]
@@ -2256,14 +2266,14 @@ sync:
                 goto .L26
             end
             .L27:
-        // @loc code_chrome.hydro:423
+        // @loc code_chrome.hydro:425
             t0 = mem64[stack + frame.l15]
             mem32[r_s0 + 764] = t0
-        // @loc code_chrome.hydro:424
+        // @loc code_chrome.hydro:426
             t0 = mem64[stack + frame.l16]
             mem32[r_s0 + 768] = t0
-        // @loc code_chrome.hydro:425
-        // @loc code_chrome.hydro:426
+        // @loc code_chrome.hydro:427
+        // @loc code_chrome.hydro:428
             addr_stack @t0, frame.l17
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2291,7 +2301,7 @@ sync:
             t0 = 32
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:427
+        // @loc code_chrome.hydro:429
             addr_stack @t0, frame.l17
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2305,7 +2315,7 @@ sync:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l18] = t0
-        // @loc code_chrome.hydro:428
+        // @loc code_chrome.hydro:430
             addr_stack @t0, frame.l17
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l18]
@@ -2370,7 +2380,7 @@ sync:
             t0 = 32
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:429
+        // @loc code_chrome.hydro:431
             addr_stack @t0, frame.l17
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2387,7 +2397,7 @@ sync:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l18] = t0
-        // @loc code_chrome.hydro:430
+        // @loc code_chrome.hydro:432
             a0 := r_s2
             t0 = smem32[r_s0 + 100]
             a1 := t0
@@ -2402,11 +2412,11 @@ sync:
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:431
+        // @loc code_chrome.hydro:433
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L26:
-        // @loc code_chrome.hydro:433
+        // @loc code_chrome.hydro:435
             t0 := r_s1
             t0 += 440
             mem64[stack + frame.e0] = t0
@@ -2416,7 +2426,7 @@ sync:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l19] = t0
-        // @loc code_chrome.hydro:434
+        // @loc code_chrome.hydro:436
             t0 = mem64[stack + frame.l19]
             t0 = mem8[t0 + 118]
             t0:32 := t0:32
@@ -2430,18 +2440,18 @@ sync:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l20] = t0
-        // @loc code_chrome.hydro:435
+        // @loc code_chrome.hydro:437
             t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 776]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:436
+        // @loc code_chrome.hydro:438
             t0 = mem64[stack + frame.l20]
             mem32[r_s0 + 776] = t0
-        // @loc code_chrome.hydro:437
-        // @loc code_chrome.hydro:438
+        // @loc code_chrome.hydro:439
+        // @loc code_chrome.hydro:440
             addr_stack @t0, frame.l21
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2458,11 +2468,11 @@ sync:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
-        // @loc code_chrome.hydro:439
+        // @loc code_chrome.hydro:441
             t0 = mem64[stack + frame.l19]
             t0 = mem8[t0 + 118]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:440
+        // @loc code_chrome.hydro:442
             addr_stack @t0, frame.l21
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l22]
@@ -2538,13 +2548,13 @@ sync:
             t0 = 115
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:441
+        // @loc code_chrome.hydro:443
             t0 = mem64[stack + frame.l22]
             t0 += 7
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
             else
-        // @loc code_chrome.hydro:443
+        // @loc code_chrome.hydro:445
             addr_stack @t0, frame.l21
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l22]
@@ -2598,13 +2608,13 @@ sync:
             t0 = 115
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:444
+        // @loc code_chrome.hydro:446
             t0 = mem64[stack + frame.l22]
             t0 += 5
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
             end
-        // @loc code_chrome.hydro:446
+        // @loc code_chrome.hydro:448
             a0 := r_s2
             t0 = smem32[r_s0 + 104]
             a1 := t0
@@ -2619,11 +2629,11 @@ sync:
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:447
+        // @loc code_chrome.hydro:449
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:449
+        // @loc code_chrome.hydro:451
             t0 = mem64[stack + frame.l19]
             t0 = mem32[t0 + 76]
             mem64[stack + frame.e0] = t0
@@ -2631,12 +2641,12 @@ sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:450
+        // @loc code_chrome.hydro:452
             t0 = mem64[stack + frame.l19]
             t0 = mem32[t0 + 76]
             mem32[r_s0 + 780] = t0
-        // @loc code_chrome.hydro:451
-        // @loc code_chrome.hydro:452
+        // @loc code_chrome.hydro:453
+        // @loc code_chrome.hydro:454
             a0 := r_s1
             addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
@@ -2649,10 +2659,10 @@ sync:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l24] = t0
-        // @loc code_chrome.hydro:453
+        // @loc code_chrome.hydro:455
             t0 = mem64[stack + frame.l24]
             if t0 >u 0 then
-        // @loc code_chrome.hydro:454
+        // @loc code_chrome.hydro:456
             a0 := r_s2
             t0 = smem32[r_s0 + 108]
             a1 := t0
@@ -2668,66 +2678,66 @@ sync:
             t0 := r0
             t0:32 := t0:32
             else
-        // @loc code_chrome.hydro:456
+        // @loc code_chrome.hydro:458
             a0 := r_s2
             t0 = smem32[r_s0 + 108]
             a1 := t0
-            addr.near @t0, _hstr_2124
+            addr.near @t0, _hstr_2133
             a2 := t0
             a3 = 10
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
             end
-        // @loc code_chrome.hydro:458
+        // @loc code_chrome.hydro:460
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:460
+        // @loc code_chrome.hydro:462
             t0 = mem64[stack + frame.l19]
             t0 = mem8[t0 + 117]
             t0:32 := t0:32
             mem64[stack + frame.l25] = t0
-        // @loc code_chrome.hydro:461
+        // @loc code_chrome.hydro:463
             t0 = mem64[stack + frame.l25]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 784]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:462
+        // @loc code_chrome.hydro:464
             t0 = mem64[stack + frame.l25]
             mem32[r_s0 + 784] = t0
-        // @loc code_chrome.hydro:463
+        // @loc code_chrome.hydro:465
             t0 = mem64[stack + frame.l25]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:464
+        // @loc code_chrome.hydro:466
             a0 := r_s2
             t0 = smem32[r_s0 + 112]
             a1 := t0
-            addr.near @t0, _hstr_2157
+            addr.near @t0, _hstr_2166
             a2 := t0
             a3 = 13
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
             else
-        // @loc code_chrome.hydro:466
+        // @loc code_chrome.hydro:468
             a0 := r_s2
             t0 = smem32[r_s0 + 112]
             a1 := t0
-            addr.near @t0, _hstr_2167
+            addr.near @t0, _hstr_2176
             a2 := t0
             a3 = 11
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
             end
-        // @loc code_chrome.hydro:468
+        // @loc code_chrome.hydro:470
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:470
+        // @loc code_chrome.hydro:472
             t0 = mem32[r_s1 + 92]
             t0 <<= 16
             t0:32 := t0:32
@@ -2739,17 +2749,17 @@ sync:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l26] = t0
-        // @loc code_chrome.hydro:471
+        // @loc code_chrome.hydro:473
             t0 = mem64[stack + frame.l26]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 788]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:472
+        // @loc code_chrome.hydro:474
             t0 = mem64[stack + frame.l26]
             mem32[r_s0 + 788] = t0
-        // @loc code_chrome.hydro:473
+        // @loc code_chrome.hydro:475
             t0 = mem32[r_s1 + 92]
             if t0 ~= 0 then
                 goto .L28
@@ -2758,11 +2768,11 @@ sync:
             if t0 ~= 0 then
                 goto .L28
             end
-        // @loc code_chrome.hydro:474
+        // @loc code_chrome.hydro:476
             a0 := r_s2
             t0 = smem32[r_s0 + 116]
             a1 := t0
-            addr.near @t0, _hstr_2211
+            addr.near @t0, _hstr_2220
             a2 := t0
             a3 = 10
             invoke milotic.set_text
@@ -2770,8 +2780,8 @@ sync:
             t0:32 := t0:32
             goto .L29
             .L28:
-        // @loc code_chrome.hydro:476
-        // @loc code_chrome.hydro:477
+        // @loc code_chrome.hydro:478
+        // @loc code_chrome.hydro:479
             addr_stack @t0, frame.l27
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2786,7 +2796,7 @@ sync:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc code_chrome.hydro:478
+        // @loc code_chrome.hydro:480
             addr_stack @t0, frame.l27
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l28]
@@ -2811,7 +2821,7 @@ sync:
             t0 += 2
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc code_chrome.hydro:479
+        // @loc code_chrome.hydro:481
             addr_stack @t0, frame.l27
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -2826,7 +2836,7 @@ sync:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc code_chrome.hydro:480
+        // @loc code_chrome.hydro:482
             addr_stack @t0, frame.l27
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l28]
@@ -2840,7 +2850,7 @@ sync:
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc code_chrome.hydro:481
+        // @loc code_chrome.hydro:483
             a0 := r_s2
             t0 = smem32[r_s0 + 116]
             a1 := t0
@@ -2856,12 +2866,12 @@ sync:
             t0 := r0
             t0:32 := t0:32
             .L29:
-        // @loc code_chrome.hydro:483
+        // @loc code_chrome.hydro:485
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
             end
-        // @loc code_chrome.hydro:487
+        // @loc code_chrome.hydro:489
             t0 := r_s2
             t1 = 9432
             t0 += t1
@@ -2870,16 +2880,16 @@ sync:
             t0 = 1
             mem64[stack + frame.l5] = t0
             end
-        // @loc code_chrome.hydro:488
+        // @loc code_chrome.hydro:490
             t0 = mem8[r_s2 + 129]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:490
+        // @loc code_chrome.hydro:492
             t0 = mem64[stack + frame.l5]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:491
+        // @loc code_chrome.hydro:493
             a0 := r_s2
             a1 = mem64[stack + frame.l4]
             a2 = mem64[stack + frame.l7]
@@ -2889,7 +2899,7 @@ sync:
             t0 = mem32[t0]
             a3 := t0
             invoke milotic.resolve
-        // @loc code_chrome.hydro:492
+        // @loc code_chrome.hydro:494
             t0 := r_s2
             t1 = 9432
             t0 += t1
@@ -2897,11 +2907,11 @@ sync:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:493
+        // @loc code_chrome.hydro:495
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:495
+        // @loc code_chrome.hydro:497
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
                 goto .L30
@@ -2920,20 +2930,20 @@ sync:
             if t0 <=s 0 then
                 goto .L30
             end
-        // @loc code_chrome.hydro:496
+        // @loc code_chrome.hydro:498
             t0 := r_s1
             movi @t1, 163820
             t0 += t1
             t0 = mem32[t0]
             mem64[stack + frame.l29] = t0
-        // @loc code_chrome.hydro:497
+        // @loc code_chrome.hydro:499
             t0 = mem64[stack + frame.l29]
             t1 = 32768
             if t0 <u t1 then
             movi @t0, 65536
             mem64[stack + frame.l29] = t0
             end
-        // @loc code_chrome.hydro:498
+        // @loc code_chrome.hydro:500
             a0 := r_s2
             t0 := r_s1
             movi @t1, 163804
@@ -2955,12 +2965,12 @@ sync:
                 mov x4, @t0
             end
             invoke milotic.layout
-        // @loc code_chrome.hydro:499
+        // @loc code_chrome.hydro:501
             t0 = 0
             mem8[r_s2 + 129] = t0
-        // @loc code_chrome.hydro:500
-        // @loc code_chrome.hydro:501
         // @loc code_chrome.hydro:502
+        // @loc code_chrome.hydro:503
+        // @loc code_chrome.hydro:504
             a0 := r_s2
             t0 = smem32[r_s0 + 48]
             a1 := t0
@@ -2983,7 +2993,7 @@ sync:
             if t0 == 0 then
                 goto .L31
             end
-        // @loc code_chrome.hydro:503
+        // @loc code_chrome.hydro:505
             addr_stack @t0, frame.l30
             t0 = smem32[t0]
             mem32[r_s0 + 508] = t0
@@ -2996,7 +3006,7 @@ sync:
             addr_stack @t0, frame.l30
             t0 = smem32[t0 + 12]
             mem32[r_s0 + 520] = t0
-        // @loc code_chrome.hydro:504
+        // @loc code_chrome.hydro:506
             addr_stack @t0, frame.l31
             t0 = smem32[t0]
             mem32[r_s0 + 524] = t0
@@ -3009,17 +3019,17 @@ sync:
             addr_stack @t0, frame.l31
             t0 = smem32[t0 + 12]
             mem32[r_s0 + 536] = t0
-        // @loc code_chrome.hydro:505
+        // @loc code_chrome.hydro:507
             t0 = 0
             mem64[stack + frame.l32] = t0
-        // @loc code_chrome.hydro:506
+        // @loc code_chrome.hydro:508
             t0 := r_s1
             movi @t1, 158612
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:507
-        // @loc code_chrome.hydro:508
+        // @loc code_chrome.hydro:509
+        // @loc code_chrome.hydro:510
             a0 := r_s2
             t0 = smem32[r_s0 + 28]
             a1 := t0
@@ -3029,23 +3039,23 @@ sync:
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:509
+        // @loc code_chrome.hydro:511
             addr_stack @t0, frame.l33
             t0 = smem32[t0 + 8]
             mem64[stack + frame.l32] = t0
             end
             end
-        // @loc code_chrome.hydro:512
+        // @loc code_chrome.hydro:514
             t0 = 0
             mem64[stack + frame.l34] = t0
-        // @loc code_chrome.hydro:513
+        // @loc code_chrome.hydro:515
             t0 := r_s1
             movi @t1, 159439
             t0 += t1
             t0 = mem8[t0]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:514
-        // @loc code_chrome.hydro:515
+        // @loc code_chrome.hydro:516
+        // @loc code_chrome.hydro:517
             a0 := r_s2
             t0 = smem32[r_s0 + 52]
             a1 := t0
@@ -3055,13 +3065,13 @@ sync:
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:516
+        // @loc code_chrome.hydro:518
             addr_stack @t0, frame.l35
             t0 = smem32[t0 + 12]
             mem64[stack + frame.l34] = t0
             end
             end
-        // @loc code_chrome.hydro:519
+        // @loc code_chrome.hydro:521
             a0 := r_s1
             addr_stack @t0, frame.l30
             t0 = smem32[t0 + 4]
@@ -3070,15 +3080,15 @@ sync:
             a3 = mem64[stack + frame.l32]
             invoke core.chrome_sync_metrics
             .L31:
-        // @loc code_chrome.hydro:521
+        // @loc code_chrome.hydro:523
             t0 = 1
             mem32[r_s0 + 796] = t0
-        // @loc code_chrome.hydro:522
+        // @loc code_chrome.hydro:524
             t0 = 1
             r0 := t0
             goto .ret
             .L30:
-        // @loc code_chrome.hydro:524
+        // @loc code_chrome.hydro:526
             t0 = 0
             r0 := t0
         .ret:
@@ -3086,14 +3096,14 @@ sync:
         ret
     end
 
-// @hydro-local add_menu_row tree *mtypes.Tree code_chrome.hydro 527 1 0 0 8 7
-// @hydro-local add_menu_row lbl const*u8 code_chrome.hydro 527 1 1 0 8 7
-// @hydro-local add_menu_row llen u64 code_chrome.hydro 527 1 2 0 8 7
-// @hydro-local add_menu_row sc const*u8 code_chrome.hydro 527 1 3 0 8 7
-// @hydro-local add_menu_row slen u64 code_chrome.hydro 527 1 4 0 8 7
-// @hydro-local add_menu_row flags u8 code_chrome.hydro 527 0 0 0 1 3
-// @hydro-local add_menu_row it mtypes.MenuItemSpec code_chrome.hydro 528 0 0 8 88 2
-// @loc code_chrome.hydro:527
+// @hydro-local add_menu_row tree *mtypes.Tree code_chrome.hydro 529 1 0 0 8 7
+// @hydro-local add_menu_row lbl const*u8 code_chrome.hydro 529 1 1 0 8 7
+// @hydro-local add_menu_row llen u64 code_chrome.hydro 529 1 2 0 8 7
+// @hydro-local add_menu_row sc const*u8 code_chrome.hydro 529 1 3 0 8 7
+// @hydro-local add_menu_row slen u64 code_chrome.hydro 529 1 4 0 8 7
+// @hydro-local add_menu_row flags u8 code_chrome.hydro 529 0 0 0 1 3
+// @hydro-local add_menu_row it mtypes.MenuItemSpec code_chrome.hydro 530 0 0 8 88 2
+// @loc code_chrome.hydro:529
 align 4
 add_menu_row:
     do
@@ -3120,7 +3130,7 @@ add_menu_row:
             r_s1 := a1
             r_s2 := a2
             r_s3 := a3
-        // @loc code_chrome.hydro:528
+        // @loc code_chrome.hydro:530
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             a0 = 0
@@ -3156,7 +3166,7 @@ add_menu_row:
             t1 = mem64[stack + frame.e0]
             t1 += 48
             mem64[t1] = t0
-        // @loc code_chrome.hydro:535
+        // @loc code_chrome.hydro:537
             a0 := r_s0
             addr_stack @t0, frame.l6
             a1 := t0
@@ -3167,9 +3177,9 @@ add_menu_row:
         ret
     end
 
-// @hydro-local add_menu_sep tree *mtypes.Tree code_chrome.hydro 538 1 0 0 8 7
-// @hydro-local add_menu_sep it mtypes.MenuItemSpec code_chrome.hydro 539 0 0 0 88 2
-// @loc code_chrome.hydro:538
+// @hydro-local add_menu_sep tree *mtypes.Tree code_chrome.hydro 540 1 0 0 8 7
+// @hydro-local add_menu_sep it mtypes.MenuItemSpec code_chrome.hydro 541 0 0 0 88 2
+// @loc code_chrome.hydro:540
 align 4
 add_menu_sep:
     do
@@ -3179,7 +3189,7 @@ add_menu_sep:
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, locals(l1: u8[88], e0: u64), align 16
             r_s0 := a0
-        // @loc code_chrome.hydro:539
+        // @loc code_chrome.hydro:541
             addr_stack @t0, frame.l1
             mem64[stack + frame.e0] = t0
             a0 = 0
@@ -3195,7 +3205,7 @@ add_menu_sep:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:540
+        // @loc code_chrome.hydro:542
             a0 := r_s0
             addr_stack @t0, frame.l1
             a1 := t0
@@ -3206,13 +3216,13 @@ add_menu_sep:
         ret
     end
 
-// @hydro-local open_anchored_menu tree *mtypes.Tree code_chrome.hydro 543 1 0 0 8 7
-// @hydro-local open_anchored_menu anchor_id i32 code_chrome.hydro 543 1 1 0 4 7
-// @hydro-local open_anchored_menu placement u8 code_chrome.hydro 543 1 2 0 1 7
-// @hydro-local open_anchored_menu min_w i32 code_chrome.hydro 543 1 3 0 4 7
-// @hydro-local open_anchored_menu ar mtypes.Rect code_chrome.hydro 544 0 0 0 16 2
-// @hydro-local open_anchored_menu mp mtypes.MenuPlaceSpec code_chrome.hydro 548 0 0 16 44 2
-// @loc code_chrome.hydro:543
+// @hydro-local open_anchored_menu tree *mtypes.Tree code_chrome.hydro 545 1 0 0 8 7
+// @hydro-local open_anchored_menu anchor_id i32 code_chrome.hydro 545 1 1 0 4 7
+// @hydro-local open_anchored_menu placement u8 code_chrome.hydro 545 1 2 0 1 7
+// @hydro-local open_anchored_menu min_w i32 code_chrome.hydro 545 1 3 0 4 7
+// @hydro-local open_anchored_menu ar mtypes.Rect code_chrome.hydro 546 0 0 0 16 2
+// @hydro-local open_anchored_menu mp mtypes.MenuPlaceSpec code_chrome.hydro 550 0 0 16 44 2
+// @loc code_chrome.hydro:545
 align 4
 open_anchored_menu:
     do
@@ -3228,8 +3238,8 @@ open_anchored_menu:
             r_s2 = zext8(r_s2)
             r_s3 := a3
             r_s3 = sext32(r_s3)
-        // @loc code_chrome.hydro:544
-        // @loc code_chrome.hydro:545
+        // @loc code_chrome.hydro:546
+        // @loc code_chrome.hydro:547
             a0 := r_s0
             a1 := r_s1
             addr_stack @t0, frame.l4
@@ -3238,7 +3248,7 @@ open_anchored_menu:
             t0 := r0
             t0:32 := t0:32
             if t0 == 0 then
-        // @loc code_chrome.hydro:546
+        // @loc code_chrome.hydro:548
             addr_stack @t0, frame.l4
             mem64[stack + frame.e0] = t0
             t0 = 12
@@ -3263,7 +3273,7 @@ open_anchored_menu:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_chrome.hydro:548
+        // @loc code_chrome.hydro:550
             addr_stack @t0, frame.l5
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -3323,7 +3333,7 @@ open_anchored_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 40
             mem32[t1] = t0
-        // @loc code_chrome.hydro:556
+        // @loc code_chrome.hydro:558
             a0 := r_s0
             addr_stack @t0, frame.l5
             a1 := t0
@@ -3333,12 +3343,12 @@ open_anchored_menu:
         ret
     end
 
-// @hydro-local open_settings_menu ch *CodeChrome code_chrome.hydro 559 1 1 0 8 7
-// @hydro-local open_settings_menu st const*core.State code_chrome.hydro 559 1 2 0 8 7
-// @hydro-local open_settings_menu tree *mtypes.Tree code_chrome.hydro 560 1 0 0 8 6
-// @hydro-local open_settings_menu sb_f u8 code_chrome.hydro 571 1 3 0 1 6
-// @hydro-local open_settings_menu find_f u8 code_chrome.hydro 573 1 4 0 1 6
-// @loc code_chrome.hydro:559
+// @hydro-local open_settings_menu ch *CodeChrome code_chrome.hydro 561 1 1 0 8 7
+// @hydro-local open_settings_menu st const*core.State code_chrome.hydro 561 1 2 0 8 7
+// @hydro-local open_settings_menu tree *mtypes.Tree code_chrome.hydro 562 1 0 0 8 6
+// @hydro-local open_settings_menu sb_f u8 code_chrome.hydro 573 1 3 0 1 6
+// @hydro-local open_settings_menu find_f u8 code_chrome.hydro 575 1 4 0 1 6
+// @loc code_chrome.hydro:561
 align 4
 open_settings_menu:
     do
@@ -3349,10 +3359,10 @@ open_settings_menu:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), outargs 48, align 16
             r_s1 := a0
             r_s2 := a1
-        // @loc code_chrome.hydro:560
+        // @loc code_chrome.hydro:562
             t0 = mem64[r_s1]
             r_s0 := t0
-        // @loc code_chrome.hydro:561
+        // @loc code_chrome.hydro:563
             t0 := r_s0
             t0 += 496
             t0 = mem8[t0]
@@ -3363,76 +3373,28 @@ open_settings_menu:
             if t0 ~= 1 then
                 goto .L34
             end
-        // @loc code_chrome.hydro:562
+        // @loc code_chrome.hydro:564
             a0 := r_s0
             invoke milotic.menu_dismiss
-        // @loc code_chrome.hydro:563
+        // @loc code_chrome.hydro:565
             t0 = 0
             mem32[r_s1 + 792] = t0
-        // @loc code_chrome.hydro:564
+        // @loc code_chrome.hydro:566
             goto .ret
             .L34:
-        // @loc code_chrome.hydro:566
+        // @loc code_chrome.hydro:568
             a0 := r_s0
             t0 = smem32[r_s1 + 88]
             a1 := t0
             a2 = 5
             a3 = 220
             invoke open_anchored_menu
-        // @loc code_chrome.hydro:567
-            a0 := r_s0
-            addr.near @t0, _hstr_2700
-            a1 := t0
-            a2 = 7
-            addr.near @t0, _hstr_2702
-            a3 := t0
-            t0 = 6
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            t0 = 0
-            if_abi win64_x64
-                mov [rsp + 40], @t0
-            elseif_arch x86_64
-                mov r9, @t0
-            elseif_arch aarch64
-                mov x5, @t0
-            end
-            invoke add_menu_row
-        // @loc code_chrome.hydro:568
+        // @loc code_chrome.hydro:569
             a0 := r_s0
             addr.near @t0, _hstr_2709
             a1 := t0
-            a2 = 8
+            a2 = 7
             addr.near @t0, _hstr_2711
-            a3 := t0
-            t0 = 6
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            t0 = 0
-            if_abi win64_x64
-                mov [rsp + 40], @t0
-            elseif_arch x86_64
-                mov r9, @t0
-            elseif_arch aarch64
-                mov x5, @t0
-            end
-            invoke add_menu_row
-        // @loc code_chrome.hydro:569
-            a0 := r_s0
-            addr.near @t0, _hstr_2718
-            a1 := t0
-            a2 = 10
-            addr.near @t0, _hstr_2720
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -3453,8 +3415,56 @@ open_settings_menu:
             invoke add_menu_row
         // @loc code_chrome.hydro:570
             a0 := r_s0
-            invoke add_menu_sep
+            addr.near @t0, _hstr_2718
+            a1 := t0
+            a2 = 8
+            addr.near @t0, _hstr_2720
+            a3 := t0
+            t0 = 6
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
+            invoke add_menu_row
         // @loc code_chrome.hydro:571
+            a0 := r_s0
+            addr.near @t0, _hstr_2727
+            a1 := t0
+            a2 = 10
+            addr.near @t0, _hstr_2729
+            a3 := t0
+            t0 = 6
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
+            invoke add_menu_row
+        // @loc code_chrome.hydro:572
+            a0 := r_s0
+            invoke add_menu_sep
+        // @loc code_chrome.hydro:573
             r_s3 = 0
             t0 := r_s2
             movi @t1, 158612
@@ -3463,12 +3473,12 @@ open_settings_menu:
             if t0 ~= 0 then
             r_s3 = 4
             end
-        // @loc code_chrome.hydro:572
+        // @loc code_chrome.hydro:574
             a0 := r_s0
-            addr.near @t0, _hstr_2744
+            addr.near @t0, _hstr_2753
             a1 := t0
             a2 = 12
-            addr.near @t0, _hstr_2746
+            addr.near @t0, _hstr_2755
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -3487,18 +3497,18 @@ open_settings_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:573
+        // @loc code_chrome.hydro:575
             r_s4 = 0
             t0 = mem32[r_s2 + 2936]
             if t0 == 0 then
             r_s4 = 1
             end
-        // @loc code_chrome.hydro:574
+        // @loc code_chrome.hydro:576
             a0 := r_s0
-            addr.near @t0, _hstr_2766
+            addr.near @t0, _hstr_2775
             a1 := t0
             a2 = 14
-            addr.near @t0, _hstr_2768
+            addr.near @t0, _hstr_2777
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -3517,41 +3527,14 @@ open_settings_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:575
-            a0 := r_s0
-            addr.near @t0, _hstr_2775
-            a1 := t0
-            a2 = 11
-            addr.near @t0, _hstr_2777
-            a3 := t0
-            t0 = 2
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            t0 = 0
-            if_abi win64_x64
-                mov [rsp + 40], @t0
-            elseif_arch x86_64
-                mov r9, @t0
-            elseif_arch aarch64
-                mov x5, @t0
-            end
-            invoke add_menu_row
-        // @loc code_chrome.hydro:576
-            a0 := r_s0
-            invoke add_menu_sep
         // @loc code_chrome.hydro:577
             a0 := r_s0
-            addr.near @t0, _hstr_2788
+            addr.near @t0, _hstr_2784
             a1 := t0
-            a2 = 10
-            addr.near @t0, _hstr_2790
+            a2 = 11
+            addr.near @t0, _hstr_2786
             a3 := t0
-            t0 = 12
+            t0 = 2
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -3570,10 +3553,37 @@ open_settings_menu:
             invoke add_menu_row
         // @loc code_chrome.hydro:578
             a0 := r_s0
+            invoke add_menu_sep
+        // @loc code_chrome.hydro:579
+            a0 := r_s0
             addr.near @t0, _hstr_2797
             a1 := t0
-            a2 = 14
+            a2 = 10
             addr.near @t0, _hstr_2799
+            a3 := t0
+            t0 = 12
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            t0 = 0
+            if_abi win64_x64
+                mov [rsp + 40], @t0
+            elseif_arch x86_64
+                mov r9, @t0
+            elseif_arch aarch64
+                mov x5, @t0
+            end
+            invoke add_menu_row
+        // @loc code_chrome.hydro:580
+            a0 := r_s0
+            addr.near @t0, _hstr_2806
+            a1 := t0
+            a2 = 14
+            addr.near @t0, _hstr_2808
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -3592,15 +3602,15 @@ open_settings_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:579
+        // @loc code_chrome.hydro:581
             a0 := r_s0
             invoke add_menu_sep
-        // @loc code_chrome.hydro:580
+        // @loc code_chrome.hydro:582
             a0 := r_s0
-            addr.near @t0, _hstr_2810
+            addr.near @t0, _hstr_2819
             a1 := t0
             a2 = 9
-            addr.near @t0, _hstr_2812
+            addr.near @t0, _hstr_2821
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -3619,13 +3629,13 @@ open_settings_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:581
+        // @loc code_chrome.hydro:583
             a0 := r_s0
             invoke milotic.menu_finish
-        // @loc code_chrome.hydro:582
+        // @loc code_chrome.hydro:584
             t0 = 1
             mem32[r_s1 + 792] = t0
-        // @loc code_chrome.hydro:583
+        // @loc code_chrome.hydro:585
             t0 = 1
             mem32[r_s1 + 796] = t0
         .ret:
@@ -3633,16 +3643,16 @@ open_settings_menu:
         ret
     end
 
-// @hydro-local open_indent_menu ch *CodeChrome code_chrome.hydro 586 1 1 0 8 7
-// @hydro-local open_indent_menu st const*core.State code_chrome.hydro 586 1 3 0 8 7
-// @hydro-local open_indent_menu tree *mtypes.Tree code_chrome.hydro 588 1 0 0 8 6
-// @hydro-local open_indent_menu tab const*core.TabDoc code_chrome.hydro 594 1 2 0 8 6
-// @hydro-local open_indent_menu f_sp u8 code_chrome.hydro 596 1 4 0 1 6
-// @hydro-local open_indent_menu f_tb u8 code_chrome.hydro 597 0 0 0 1 2
-// @hydro-local open_indent_menu f2 u8 code_chrome.hydro 601 0 0 8 1 2
-// @hydro-local open_indent_menu f4 u8 code_chrome.hydro 602 0 0 16 1 2
-// @hydro-local open_indent_menu f8 u8 code_chrome.hydro 603 0 0 24 1 2
-// @loc code_chrome.hydro:586
+// @hydro-local open_indent_menu ch *CodeChrome code_chrome.hydro 588 1 1 0 8 7
+// @hydro-local open_indent_menu st const*core.State code_chrome.hydro 588 1 3 0 8 7
+// @hydro-local open_indent_menu tree *mtypes.Tree code_chrome.hydro 590 1 0 0 8 6
+// @hydro-local open_indent_menu tab const*core.TabDoc code_chrome.hydro 596 1 2 0 8 6
+// @hydro-local open_indent_menu f_sp u8 code_chrome.hydro 598 1 4 0 1 6
+// @hydro-local open_indent_menu f_tb u8 code_chrome.hydro 599 0 0 0 1 2
+// @hydro-local open_indent_menu f2 u8 code_chrome.hydro 603 0 0 8 1 2
+// @hydro-local open_indent_menu f4 u8 code_chrome.hydro 604 0 0 16 1 2
+// @hydro-local open_indent_menu f8 u8 code_chrome.hydro 605 0 0 24 1 2
+// @loc code_chrome.hydro:588
 align 4
 open_indent_menu:
     do
@@ -3653,15 +3663,15 @@ open_indent_menu:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u64, l6: u64, l7: u64, l8: u64, e0: u64), outargs 48, align 16
             r_s1 := a0
             r_s3 := a1
-        // @loc code_chrome.hydro:587
+        // @loc code_chrome.hydro:589
             t0 = mem32[r_s3 + 2936]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:588
+        // @loc code_chrome.hydro:590
             t0 = mem64[r_s1]
             r_s0 := t0
-        // @loc code_chrome.hydro:589
+        // @loc code_chrome.hydro:591
             t0 := r_s0
             t0 += 496
             t0 = mem8[t0]
@@ -3672,16 +3682,16 @@ open_indent_menu:
             if t0 ~= 2 then
                 goto .L35
             end
-        // @loc code_chrome.hydro:590
+        // @loc code_chrome.hydro:592
             a0 := r_s0
             invoke milotic.menu_dismiss
-        // @loc code_chrome.hydro:591
+        // @loc code_chrome.hydro:593
             t0 = 0
             mem32[r_s1 + 792] = t0
-        // @loc code_chrome.hydro:592
+        // @loc code_chrome.hydro:594
             goto .ret
             .L35:
-        // @loc code_chrome.hydro:594
+        // @loc code_chrome.hydro:596
             t0 := r_s3
             t0 += 440
             mem64[stack + frame.e0] = t0
@@ -3691,20 +3701,20 @@ open_indent_menu:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s2 := t0
-        // @loc code_chrome.hydro:595
+        // @loc code_chrome.hydro:597
             a0 := r_s0
             t0 = smem32[r_s1 + 104]
             a1 := t0
             a2 = 2
             a3 = 180
             invoke open_anchored_menu
-        // @loc code_chrome.hydro:596
+        // @loc code_chrome.hydro:598
             r_s4 = 0
             t0 = mem8[r_s2 + 118]
             if t0 ~= 0 then
             r_s4 = 4
             end
-        // @loc code_chrome.hydro:597
+        // @loc code_chrome.hydro:599
             t0 = 0
             mem64[stack + frame.l5] = t0
             t0 = mem8[r_s2 + 118]
@@ -3712,12 +3722,12 @@ open_indent_menu:
             t0 = 4
             mem64[stack + frame.l5] = t0
             end
-        // @loc code_chrome.hydro:598
+        // @loc code_chrome.hydro:600
             a0 := r_s0
-            addr.near @t0, _hstr_2922
+            addr.near @t0, _hstr_2931
             a1 := t0
             a2 = 19
-            addr.near @t0, _hstr_2924
+            addr.near @t0, _hstr_2933
             a3 := t0
             t0 = 0
             if_abi win64_x64
@@ -3736,12 +3746,12 @@ open_indent_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:599
+        // @loc code_chrome.hydro:601
             a0 := r_s0
-            addr.near @t0, _hstr_2931
+            addr.near @t0, _hstr_2940
             a1 := t0
             a2 = 17
-            addr.near @t0, _hstr_2933
+            addr.near @t0, _hstr_2942
             a3 := t0
             t0 = 0
             if_abi win64_x64
@@ -3760,10 +3770,10 @@ open_indent_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:600
+        // @loc code_chrome.hydro:602
             a0 := r_s0
             invoke add_menu_sep
-        // @loc code_chrome.hydro:601
+        // @loc code_chrome.hydro:603
             t0 = 0
             mem64[stack + frame.l6] = t0
             t0 = mem8[r_s2 + 119]
@@ -3771,7 +3781,7 @@ open_indent_menu:
             t0 = 4
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:602
+        // @loc code_chrome.hydro:604
             t0 = 0
             mem64[stack + frame.l7] = t0
             t0 = mem8[r_s2 + 119]
@@ -3779,7 +3789,7 @@ open_indent_menu:
             t0 = 4
             mem64[stack + frame.l7] = t0
             end
-        // @loc code_chrome.hydro:603
+        // @loc code_chrome.hydro:605
             t0 = 0
             mem64[stack + frame.l8] = t0
             t0 = mem8[r_s2 + 119]
@@ -3787,12 +3797,12 @@ open_indent_menu:
             t0 = 4
             mem64[stack + frame.l8] = t0
             end
-        // @loc code_chrome.hydro:604
+        // @loc code_chrome.hydro:606
             a0 := r_s0
-            addr.near @t0, _hstr_2983
+            addr.near @t0, _hstr_2992
             a1 := t0
             a2 = 11
-            addr.near @t0, _hstr_2985
+            addr.near @t0, _hstr_2994
             a3 := t0
             t0 = 0
             if_abi win64_x64
@@ -3811,12 +3821,12 @@ open_indent_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:605
+        // @loc code_chrome.hydro:607
             a0 := r_s0
-            addr.near @t0, _hstr_2992
+            addr.near @t0, _hstr_3001
             a1 := t0
             a2 = 11
-            addr.near @t0, _hstr_2994
+            addr.near @t0, _hstr_3003
             a3 := t0
             t0 = 0
             if_abi win64_x64
@@ -3835,12 +3845,12 @@ open_indent_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:606
+        // @loc code_chrome.hydro:608
             a0 := r_s0
-            addr.near @t0, _hstr_3001
+            addr.near @t0, _hstr_3010
             a1 := t0
             a2 = 11
-            addr.near @t0, _hstr_3003
+            addr.near @t0, _hstr_3012
             a3 := t0
             t0 = 0
             if_abi win64_x64
@@ -3859,13 +3869,13 @@ open_indent_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:607
+        // @loc code_chrome.hydro:609
             a0 := r_s0
             invoke milotic.menu_finish
-        // @loc code_chrome.hydro:608
+        // @loc code_chrome.hydro:610
             t0 = 2
             mem32[r_s1 + 792] = t0
-        // @loc code_chrome.hydro:609
+        // @loc code_chrome.hydro:611
             t0 = 1
             mem32[r_s1 + 796] = t0
         .ret:
@@ -3873,16 +3883,16 @@ open_indent_menu:
         ret
     end
 
-// @hydro-local open_lang_menu ch *CodeChrome code_chrome.hydro 612 0 0 0 8 3
-// @hydro-local open_lang_menu st const*core.State code_chrome.hydro 612 1 2 0 8 7
-// @hydro-local open_lang_menu tree *mtypes.Tree code_chrome.hydro 614 1 3 0 8 6
-// @hydro-local open_lang_menu tab const*core.TabDoc code_chrome.hydro 620 0 0 8 8 2
-// @hydro-local open_lang_menu cnt u32 code_chrome.hydro 622 0 0 16 4 2
-// @hydro-local open_lang_menu gbuf [32]u8 code_chrome.hydro 624 0 0 24 32 2
-// @hydro-local open_lang_menu i u32 code_chrome.hydro 625 1 0 0 4 6
-// @hydro-local open_lang_menu glen u32 code_chrome.hydro 627 1 4 0 4 6
-// @hydro-local open_lang_menu fl u8 code_chrome.hydro 628 1 1 0 1 6
-// @loc code_chrome.hydro:612
+// @hydro-local open_lang_menu ch *CodeChrome code_chrome.hydro 614 0 0 0 8 3
+// @hydro-local open_lang_menu st const*core.State code_chrome.hydro 614 1 2 0 8 7
+// @hydro-local open_lang_menu tree *mtypes.Tree code_chrome.hydro 616 1 3 0 8 6
+// @hydro-local open_lang_menu tab const*core.TabDoc code_chrome.hydro 622 0 0 8 8 2
+// @hydro-local open_lang_menu cnt u32 code_chrome.hydro 624 0 0 16 4 2
+// @hydro-local open_lang_menu gbuf [32]u8 code_chrome.hydro 626 0 0 24 32 2
+// @hydro-local open_lang_menu i u32 code_chrome.hydro 627 1 0 0 4 6
+// @hydro-local open_lang_menu glen u32 code_chrome.hydro 629 1 4 0 4 6
+// @hydro-local open_lang_menu fl u8 code_chrome.hydro 630 1 1 0 1 6
+// @loc code_chrome.hydro:614
 align 4
 open_lang_menu:
     do
@@ -3893,16 +3903,16 @@ open_lang_menu:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l3: u64, l4: u64, l5: u8[32], e0: u64), outargs 48, align 16
             mem64[stack + frame.l0] = a0
             r_s2 := a1
-        // @loc code_chrome.hydro:613
+        // @loc code_chrome.hydro:615
             t0 = mem32[r_s2 + 2936]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:614
+        // @loc code_chrome.hydro:616
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             r_s3 := t0
-        // @loc code_chrome.hydro:615
+        // @loc code_chrome.hydro:617
             t0 := r_s3
             t0 += 496
             t0 = mem8[t0]
@@ -3914,20 +3924,20 @@ open_lang_menu:
             if t0 ~= 3 then
                 goto .L36
             end
-        // @loc code_chrome.hydro:616
+        // @loc code_chrome.hydro:618
             a0 := r_s3
             invoke milotic.menu_dismiss
-        // @loc code_chrome.hydro:617
+        // @loc code_chrome.hydro:619
             t0 = mem64[stack + frame.l0]
             t0 += 792
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:618
+        // @loc code_chrome.hydro:620
             goto .ret
             .L36:
-        // @loc code_chrome.hydro:620
+        // @loc code_chrome.hydro:622
             t0 := r_s2
             t0 += 440
             mem64[stack + frame.e0] = t0
@@ -3937,7 +3947,7 @@ open_lang_menu:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l3] = t0
-        // @loc code_chrome.hydro:621
+        // @loc code_chrome.hydro:623
             a0 := r_s3
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 108]
@@ -3945,28 +3955,28 @@ open_lang_menu:
             a2 = 2
             a3 = 180
             invoke open_anchored_menu
-        // @loc code_chrome.hydro:622
+        // @loc code_chrome.hydro:624
             a0 := r_s2
             invoke core.chrome_grammar_count
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc code_chrome.hydro:623
+        // @loc code_chrome.hydro:625
             t0 = mem64[stack + frame.l4]
             if t0 >u 20 then
             t0 = 20
             mem64[stack + frame.l4] = t0
             end
-        // @loc code_chrome.hydro:624
-        // @loc code_chrome.hydro:625
-            r_s0 = 0
         // @loc code_chrome.hydro:626
+        // @loc code_chrome.hydro:627
+            r_s0 = 0
+        // @loc code_chrome.hydro:628
             .L37:
             t0 = mem64[stack + frame.l4]
             if r_s0 >=u t0 then
                 goto .L38
             end
-        // @loc code_chrome.hydro:627
+        // @loc code_chrome.hydro:629
             a0 := r_s2
             a1 := r_s0
             addr_stack @t0, frame.l5
@@ -3980,15 +3990,15 @@ open_lang_menu:
             t0 := r0
             t0:32 := t0:32
             r_s4 := t0
-        // @loc code_chrome.hydro:628
+        // @loc code_chrome.hydro:630
             r_s1 = 0
-        // @loc code_chrome.hydro:629
+        // @loc code_chrome.hydro:631
             t0 = mem64[stack + frame.l3]
             t0 = mem32[t0 + 76]
             if r_s0 == t0 then
             r_s1 = 4
             end
-        // @loc code_chrome.hydro:630
+        // @loc code_chrome.hydro:632
             a0 := r_s3
             addr_stack @t0, frame.l5
             mem64[stack + frame.e0] = t0
@@ -3998,7 +4008,7 @@ open_lang_menu:
             a1 := t0
             t0 := r_s4
             a2 := t0
-            addr.near @t0, _hstr_3143
+            addr.near @t0, _hstr_3152
             a3 := t0
             t0 = 0
             if_abi win64_x64
@@ -4017,22 +4027,22 @@ open_lang_menu:
                 mov x5, @t0
             end
             invoke add_menu_row
-        // @loc code_chrome.hydro:631
+        // @loc code_chrome.hydro:633
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L37
             .L38:
-        // @loc code_chrome.hydro:633
+        // @loc code_chrome.hydro:635
             a0 := r_s3
             invoke milotic.menu_finish
-        // @loc code_chrome.hydro:634
+        // @loc code_chrome.hydro:636
             t0 = mem64[stack + frame.l0]
             t0 += 792
             mem64[stack + frame.e0] = t0
             t0 = 3
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:635
+        // @loc code_chrome.hydro:637
             t0 = mem64[stack + frame.l0]
             t0 += 796
             mem64[stack + frame.e0] = t0
@@ -4044,25 +4054,25 @@ open_lang_menu:
         ret
     end
 
-// @hydro-local on_pointer ch *CodeChrome code_chrome.hydro 638 1 0 0 8 7
-// @hydro-local on_pointer st *core.State code_chrome.hydro 638 1 3 0 8 7
-// @hydro-local on_pointer ev const*proto.PointerEvent code_chrome.hydro 638 0 0 0 8 3
-// @hydro-local on_pointer now_ns u64 code_chrome.hydro 638 0 0 8 8 3
-// @hydro-local on_pointer out *core.Outcome code_chrome.hydro 638 1 2 0 8 7
-// @hydro-local on_pointer tree *mtypes.Tree code_chrome.hydro 640 1 1 0 8 6
-// @hydro-local on_pointer kind u32 code_chrome.hydro 645 0 0 16 4 2
-// @hydro-local on_pointer lx i32 code_chrome.hydro 646 0 0 24 4 2
-// @hydro-local on_pointer ly i32 code_chrome.hydro 647 0 0 32 4 2
-// @hydro-local on_pointer in_vp bool code_chrome.hydro 657 0 0 40 1 2
-// @hydro-local on_pointer on_edge bool code_chrome.hydro 658 0 0 48 1 2
-// @hydro-local on_pointer in_chrome bool code_chrome.hydro 659 0 0 56 1 2
-// @hydro-local on_pointer ev_k u32 code_chrome.hydro 681 0 0 64 4 2
-// @hydro-local on_pointer now_ms u64 code_chrome.hydro 682 0 0 72 8 2
-// @hydro-local on_pointer nid i32 code_chrome.hydro 698 1 4 0 4 6
-// @hydro-local on_pointer mk u32 code_chrome.hydro 712 0 0 80 4 2
-// @hydro-local on_pointer ri u32 code_chrome.hydro 765 0 0 88 4 2
-// @hydro-local on_pointer ri u32 code_chrome.hydro 777 0 0 96 4 2
-// @loc code_chrome.hydro:638
+// @hydro-local on_pointer ch *CodeChrome code_chrome.hydro 640 1 0 0 8 7
+// @hydro-local on_pointer st *core.State code_chrome.hydro 640 1 3 0 8 7
+// @hydro-local on_pointer ev const*proto.PointerEvent code_chrome.hydro 640 0 0 0 8 3
+// @hydro-local on_pointer now_ns u64 code_chrome.hydro 640 0 0 8 8 3
+// @hydro-local on_pointer out *core.Outcome code_chrome.hydro 640 1 2 0 8 7
+// @hydro-local on_pointer tree *mtypes.Tree code_chrome.hydro 642 1 1 0 8 6
+// @hydro-local on_pointer kind u32 code_chrome.hydro 647 0 0 16 4 2
+// @hydro-local on_pointer lx i32 code_chrome.hydro 648 0 0 24 4 2
+// @hydro-local on_pointer ly i32 code_chrome.hydro 649 0 0 32 4 2
+// @hydro-local on_pointer in_vp bool code_chrome.hydro 659 0 0 40 1 2
+// @hydro-local on_pointer on_edge bool code_chrome.hydro 660 0 0 48 1 2
+// @hydro-local on_pointer in_chrome bool code_chrome.hydro 661 0 0 56 1 2
+// @hydro-local on_pointer ev_k u32 code_chrome.hydro 683 0 0 64 4 2
+// @hydro-local on_pointer now_ms u64 code_chrome.hydro 684 0 0 72 8 2
+// @hydro-local on_pointer nid i32 code_chrome.hydro 700 1 4 0 4 6
+// @hydro-local on_pointer mk u32 code_chrome.hydro 714 0 0 80 4 2
+// @hydro-local on_pointer ri u32 code_chrome.hydro 767 0 0 88 4 2
+// @hydro-local on_pointer ri u32 code_chrome.hydro 779 0 0 96 4 2
+// @loc code_chrome.hydro:640
 align 4
 on_pointer:
     do
@@ -4083,21 +4093,21 @@ on_pointer:
             r_s3 := a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc code_chrome.hydro:639
+        // @loc code_chrome.hydro:641
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:640
+        // @loc code_chrome.hydro:642
             t0 = mem64[r_s0]
             r_s1 := t0
-        // @loc code_chrome.hydro:641
+        // @loc code_chrome.hydro:643
             a0 := r_s1
             a1 = mem64[stack + frame.l3]
             invoke milotic.set_clock_ns
-        // @loc code_chrome.hydro:643
+        // @loc code_chrome.hydro:645
             t0 := r_s3
             movi @t1, 159380
             t0 += t1
@@ -4116,27 +4126,27 @@ on_pointer:
             r0 := t0
             goto .ret
             .L39:
-        // @loc code_chrome.hydro:645
+        // @loc code_chrome.hydro:647
             t0 = mem64[stack + frame.l2]
             t0 = mem32[t0 + 16]
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:646
+        // @loc code_chrome.hydro:648
             t0 = mem64[stack + frame.l2]
             t0 = smem32[t0 + 20]
             t0 >>>= 8
             mem64[stack + frame.l7] = t0
-        // @loc code_chrome.hydro:647
+        // @loc code_chrome.hydro:649
             t0 = mem64[stack + frame.l2]
             t0 = smem32[t0 + 24]
             t0 >>>= 8
             mem64[stack + frame.l8] = t0
-        // @loc code_chrome.hydro:648
+        // @loc code_chrome.hydro:650
             t0 = 0
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:649
+        // @loc code_chrome.hydro:651
             t0 = 0
             mem32[r_s2 + 4] = t0
-        // @loc code_chrome.hydro:651
+        // @loc code_chrome.hydro:653
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -4144,10 +4154,10 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:652
+        // @loc code_chrome.hydro:654
             a0 := r_s1
             invoke milotic.on_pointer_leave
-        // @loc code_chrome.hydro:653
+        // @loc code_chrome.hydro:655
             t0 = mem32[r_s1 + 204]
             if t0 >u 0 then
             t0 := r_s3
@@ -4158,12 +4168,12 @@ on_pointer:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_chrome.hydro:654
+        // @loc code_chrome.hydro:656
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:657
+        // @loc code_chrome.hydro:659
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 524]
@@ -4229,7 +4239,7 @@ on_pointer:
             end
             .L40:
             mem64[stack + frame.l9] = t0
-        // @loc code_chrome.hydro:658
+        // @loc code_chrome.hydro:660
             t0 := r_s3
             movi @t1, 163836
             t0 += t1
@@ -4301,7 +4311,7 @@ on_pointer:
             .L44:
             .L43:
             mem64[stack + frame.l10] = t0
-        // @loc code_chrome.hydro:659
+        // @loc code_chrome.hydro:661
             t0 = mem64[stack + frame.l9]
             if t0 == 0 then
                 t0 = 1
@@ -4345,7 +4355,7 @@ on_pointer:
             end
             .L47:
             mem64[stack + frame.l11] = t0
-        // @loc code_chrome.hydro:661
+        // @loc code_chrome.hydro:663
             t0 = mem64[stack + frame.l11]
             if t0 ~= 0 then
                 goto .L50
@@ -4354,7 +4364,7 @@ on_pointer:
             if t0 ~= 0 then
                 goto .L50
             end
-        // @loc code_chrome.hydro:662
+        // @loc code_chrome.hydro:664
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -4362,11 +4372,11 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:663
+        // @loc code_chrome.hydro:665
             a0 := r_s1
             invoke milotic.clear_focus
             end
-        // @loc code_chrome.hydro:665
+        // @loc code_chrome.hydro:667
             t0 = smem32[r_s1 + 36]
             if t0 <s 0 then
                 goto .L51
@@ -4379,14 +4389,14 @@ on_pointer:
             if t0 == t1 then
                 goto .L51
             end
-        // @loc code_chrome.hydro:666
+        // @loc code_chrome.hydro:668
             a0 := r_s1
             a1 = mem64[stack + frame.l7]
             a2 = mem64[stack + frame.l8]
             invoke milotic.on_pointer_move
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:667
+        // @loc code_chrome.hydro:669
             t0 = mem32[r_s1 + 204]
             if t0 >u 0 then
             t0 := r_s3
@@ -4398,12 +4408,12 @@ on_pointer:
             mem32[t1] = t0
             end
             .L51:
-        // @loc code_chrome.hydro:669
+        // @loc code_chrome.hydro:671
             t0 = 0
             r0 := t0
             goto .ret
             .L50:
-        // @loc code_chrome.hydro:672
+        // @loc code_chrome.hydro:674
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 6
@@ -4411,7 +4421,7 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:673
+        // @loc code_chrome.hydro:675
             a0 := r_s1
             a1 = mem64[stack + frame.l7]
             a2 = mem64[stack + frame.l8]
@@ -4422,7 +4432,7 @@ on_pointer:
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:674
+        // @loc code_chrome.hydro:676
             t0 := r_s3
             movi @t1, 163880
             t0 += t1
@@ -4430,24 +4440,24 @@ on_pointer:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:675
+        // @loc code_chrome.hydro:677
             t0 = 7
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:676
+        // @loc code_chrome.hydro:678
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:678
+        // @loc code_chrome.hydro:680
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:681
+        // @loc code_chrome.hydro:683
             t0 = 0
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-        // @loc code_chrome.hydro:682
+        // @loc code_chrome.hydro:684
             t0 = mem64[stack + frame.l3]
             movi @t1, 1000000
             if t1 == 0 then
@@ -4463,7 +4473,7 @@ on_pointer:
                 end
             end
             mem64[stack + frame.l13] = t0
-        // @loc code_chrome.hydro:683
+        // @loc code_chrome.hydro:685
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -4483,7 +4493,7 @@ on_pointer:
                 goto .L52
             end
             .L53:
-        // @loc code_chrome.hydro:684
+        // @loc code_chrome.hydro:686
             a0 := r_s1
             a1 = mem64[stack + frame.l7]
             a2 = mem64[stack + frame.l8]
@@ -4491,7 +4501,7 @@ on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-        // @loc code_chrome.hydro:685
+        // @loc code_chrome.hydro:687
             t0 := r_s3
             movi @t1, 163800
             t0 += t1
@@ -4500,10 +4510,10 @@ on_pointer:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:686
+        // @loc code_chrome.hydro:688
             t0 = mem32[r_s1 + 204]
             if t0 >u 0 then
-        // @loc code_chrome.hydro:687
+        // @loc code_chrome.hydro:689
             t0 := r_s3
             movi @t1, 163880
             t0 += t1
@@ -4511,17 +4521,17 @@ on_pointer:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:688
+        // @loc code_chrome.hydro:690
             t0 = 7
             mem32[r_s2] = t0
             end
-        // @loc code_chrome.hydro:690
+        // @loc code_chrome.hydro:692
             t0 = 1
             r0 := t0
             goto .ret
             goto .L54
             .L52:
-        // @loc code_chrome.hydro:691
+        // @loc code_chrome.hydro:693
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -4529,7 +4539,7 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:692
+        // @loc code_chrome.hydro:694
             a0 := r_s1
             a1 = mem64[stack + frame.l7]
             a2 = mem64[stack + frame.l8]
@@ -4557,7 +4567,7 @@ on_pointer:
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
             else
-        // @loc code_chrome.hydro:693
+        // @loc code_chrome.hydro:695
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 5
@@ -4565,7 +4575,7 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:694
+        // @loc code_chrome.hydro:696
             a0 := r_s1
             a1 = mem64[stack + frame.l7]
             a2 = mem64[stack + frame.l8]
@@ -4595,7 +4605,7 @@ on_pointer:
             end
             end
             .L54:
-        // @loc code_chrome.hydro:697
+        // @loc code_chrome.hydro:699
             t0 := r_s3
             movi @t1, 163800
             t0 += t1
@@ -4604,12 +4614,12 @@ on_pointer:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:698
+        // @loc code_chrome.hydro:700
             t0 := r_s1
             t0 += 464
             t0 = smem32[t0 + 4]
             r_s4 := t0
-        // @loc code_chrome.hydro:700
+        // @loc code_chrome.hydro:702
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 6
@@ -4617,11 +4627,11 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:701
+        // @loc code_chrome.hydro:703
             t0 = 1
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:702
+        // @loc code_chrome.hydro:704
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 14
@@ -4629,11 +4639,11 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:703
+        // @loc code_chrome.hydro:705
             t0 = 15
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:704
+        // @loc code_chrome.hydro:706
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 7
@@ -4641,11 +4651,11 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:705
+        // @loc code_chrome.hydro:707
             t0 = 2
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:706
+        // @loc code_chrome.hydro:708
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 8
@@ -4653,11 +4663,11 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:707
+        // @loc code_chrome.hydro:709
             t0 = 3
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:708
+        // @loc code_chrome.hydro:710
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 9
@@ -4665,16 +4675,16 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:709
+        // @loc code_chrome.hydro:711
             t0 = 4
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:710
+        // @loc code_chrome.hydro:712
             t0 := r_s1
             t0 += 464
             t0 = mem32[t0 + 12]
             mem32[r_s2 + 4] = t0
             else
-        // @loc code_chrome.hydro:711
+        // @loc code_chrome.hydro:713
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 12
@@ -4682,13 +4692,13 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:712
+        // @loc code_chrome.hydro:714
             t0 = mem32[r_s0 + 792]
             mem64[stack + frame.l15] = t0
-        // @loc code_chrome.hydro:713
+        // @loc code_chrome.hydro:715
             t0 = 0
             mem32[r_s0 + 792] = t0
-        // @loc code_chrome.hydro:714
+        // @loc code_chrome.hydro:716
             a0 := r_s3
             a1 = mem64[stack + frame.l15]
             t0 := r_s1
@@ -4698,10 +4708,10 @@ on_pointer:
             a2 := t0
             a3 := r_s2
             invoke core.chrome_menu_dispatch
-        // @loc code_chrome.hydro:715
+        // @loc code_chrome.hydro:717
             t0 = 1
             mem32[r_s0 + 796] = t0
-        // @loc code_chrome.hydro:716
+        // @loc code_chrome.hydro:718
             t0 := r_s3
             movi @t1, 163880
             t0 += t1
@@ -4710,7 +4720,7 @@ on_pointer:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc code_chrome.hydro:717
+        // @loc code_chrome.hydro:719
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -4718,20 +4728,20 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:718
+        // @loc code_chrome.hydro:720
             t0 = smem32[r_s0 + 64]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:719
+        // @loc code_chrome.hydro:721
             a0 := r_s3
             invoke core.chrome_toggle_sidebar
-        // @loc code_chrome.hydro:720
+        // @loc code_chrome.hydro:722
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:721
+        // @loc code_chrome.hydro:723
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:722
+        // @loc code_chrome.hydro:724
             t0 = smem32[r_s0 + 68]
             if r_s4 == t0 then
                 goto .L56
@@ -4745,149 +4755,149 @@ on_pointer:
                 goto .L55
             end
             .L56:
-        // @loc code_chrome.hydro:723
+        // @loc code_chrome.hydro:725
             t0 = 32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:724
+        // @loc code_chrome.hydro:726
             a0 := r_s1
             invoke milotic.clear_focus
             goto .L57
             .L55:
-        // @loc code_chrome.hydro:725
+        // @loc code_chrome.hydro:727
             t0 = smem32[r_s0 + 72]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:726
+        // @loc code_chrome.hydro:728
             a0 := r_s3
             invoke core.chrome_new_file
-        // @loc code_chrome.hydro:727
+        // @loc code_chrome.hydro:729
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:728
+        // @loc code_chrome.hydro:730
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:729
+        // @loc code_chrome.hydro:731
             t0 = smem32[r_s0 + 76]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:730
+        // @loc code_chrome.hydro:732
             t0 = 5
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:731
+        // @loc code_chrome.hydro:733
             a0 := r_s1
             invoke milotic.clear_focus
             else
-        // @loc code_chrome.hydro:732
+        // @loc code_chrome.hydro:734
             t0 = smem32[r_s0 + 80]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:733
+        // @loc code_chrome.hydro:735
             a0 := r_s3
             a1 := r_s2
             invoke core.chrome_trigger_build
-        // @loc code_chrome.hydro:734
+        // @loc code_chrome.hydro:736
             a0 := r_s1
             invoke milotic.clear_focus
             else
-        // @loc code_chrome.hydro:735
+        // @loc code_chrome.hydro:737
             t0 = smem32[r_s0 + 84]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:736
+        // @loc code_chrome.hydro:738
             a0 := r_s3
             invoke core.chrome_toggle_preview
-        // @loc code_chrome.hydro:737
+        // @loc code_chrome.hydro:739
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:738
+        // @loc code_chrome.hydro:740
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:739
+        // @loc code_chrome.hydro:741
             t0 = smem32[r_s0 + 88]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:740
+        // @loc code_chrome.hydro:742
             a0 := r_s0
             a1 := r_s3
             invoke open_settings_menu
-        // @loc code_chrome.hydro:741
+        // @loc code_chrome.hydro:743
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:742
+        // @loc code_chrome.hydro:744
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:743
+        // @loc code_chrome.hydro:745
             t0 = smem32[r_s0 + 100]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:744
+        // @loc code_chrome.hydro:746
             a0 := r_s3
             a1 = 3
             a2 = mem64[stack + frame.l3]
             invoke core.chrome_toggle_popover
-        // @loc code_chrome.hydro:745
+        // @loc code_chrome.hydro:747
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:746
+        // @loc code_chrome.hydro:748
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:747
+        // @loc code_chrome.hydro:749
             t0 = smem32[r_s0 + 104]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:748
+        // @loc code_chrome.hydro:750
             a0 := r_s0
             a1 := r_s3
             invoke open_indent_menu
-        // @loc code_chrome.hydro:749
+        // @loc code_chrome.hydro:751
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:750
+        // @loc code_chrome.hydro:752
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:751
+        // @loc code_chrome.hydro:753
             t0 = smem32[r_s0 + 108]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:752
+        // @loc code_chrome.hydro:754
             a0 := r_s0
             a1 := r_s3
             invoke open_lang_menu
-        // @loc code_chrome.hydro:753
+        // @loc code_chrome.hydro:755
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:754
+        // @loc code_chrome.hydro:756
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:755
+        // @loc code_chrome.hydro:757
             t0 = smem32[r_s0 + 112]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:756
+        // @loc code_chrome.hydro:758
             a0 := r_s3
             invoke core.chrome_toggle_eol
-        // @loc code_chrome.hydro:757
+        // @loc code_chrome.hydro:759
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:758
+        // @loc code_chrome.hydro:760
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:759
+        // @loc code_chrome.hydro:761
             t0 = smem32[r_s0 + 116]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:760
+        // @loc code_chrome.hydro:762
             a0 := r_s3
             a1 = mem64[stack + frame.l3]
             invoke core.chrome_open_diags
-        // @loc code_chrome.hydro:761
+        // @loc code_chrome.hydro:763
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:762
+        // @loc code_chrome.hydro:764
             t0 = 7
             mem32[r_s2] = t0
             else
-        // @loc code_chrome.hydro:765
+        // @loc code_chrome.hydro:767
             t0 = 0
             mem64[stack + frame.l16] = t0
-        // @loc code_chrome.hydro:766
+        // @loc code_chrome.hydro:768
             .L58:
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.e0] = t0
@@ -4897,7 +4907,7 @@ on_pointer:
             if t0 >=u t1 then
                 goto .L59
             end
-        // @loc code_chrome.hydro:767
+        // @loc code_chrome.hydro:769
             t0 := r_s0
             t0 += 120
             mem64[stack + frame.e0] = t0
@@ -4907,20 +4917,20 @@ on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:768
+        // @loc code_chrome.hydro:770
             a0 := r_s3
             a1 = mem64[stack + frame.l16]
             a2 := r_s2
             invoke core.chrome_click_tree_row
-        // @loc code_chrome.hydro:769
+        // @loc code_chrome.hydro:771
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:770
+        // @loc code_chrome.hydro:772
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:772
+        // @loc code_chrome.hydro:774
             t0 = mem64[stack + frame.l16]
             t0 += 1
             t0:32 := t0:32
@@ -4940,7 +4950,7 @@ on_pointer:
             .L57:
             end
             else
-        // @loc code_chrome.hydro:775
+        // @loc code_chrome.hydro:777
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -4948,10 +4958,10 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:777
+        // @loc code_chrome.hydro:779
             t0 = 0
             mem64[stack + frame.l17] = t0
-        // @loc code_chrome.hydro:778
+        // @loc code_chrome.hydro:780
             .L60:
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.e0] = t0
@@ -4961,7 +4971,7 @@ on_pointer:
             if t0 >=u t1 then
                 goto .L61
             end
-        // @loc code_chrome.hydro:779
+        // @loc code_chrome.hydro:781
             t0 := r_s0
             t0 += 120
             mem64[stack + frame.e0] = t0
@@ -4971,20 +4981,20 @@ on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:780
+        // @loc code_chrome.hydro:782
             a0 := r_s3
             a1 = mem64[stack + frame.l17]
             a2 := r_s2
             invoke core.chrome_click_tree_row
-        // @loc code_chrome.hydro:781
+        // @loc code_chrome.hydro:783
             a0 := r_s1
             invoke milotic.clear_focus
-        // @loc code_chrome.hydro:782
+        // @loc code_chrome.hydro:784
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:784
+        // @loc code_chrome.hydro:786
             t0 = mem64[stack + frame.l17]
             t0 += 1
             t0:32 := t0:32
@@ -4999,7 +5009,7 @@ on_pointer:
             end
             end
             end
-        // @loc code_chrome.hydro:788
+        // @loc code_chrome.hydro:790
             t0 = mem32[r_s1 + 204]
             if t0 >u 0 then
                 goto .L63
@@ -5009,10 +5019,10 @@ on_pointer:
                 goto .L62
             end
             .L63:
-        // @loc code_chrome.hydro:789
+        // @loc code_chrome.hydro:791
             t0 = 1
             mem32[r_s0 + 796] = t0
-        // @loc code_chrome.hydro:790
+        // @loc code_chrome.hydro:792
             t0 := r_s3
             movi @t1, 163880
             t0 += t1
@@ -5020,15 +5030,15 @@ on_pointer:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:791
+        // @loc code_chrome.hydro:793
             t0 = mem32[r_s2]
             if t0 == 0 then
-        // @loc code_chrome.hydro:792
+        // @loc code_chrome.hydro:794
             t0 = 7
             mem32[r_s2] = t0
             end
             .L62:
-        // @loc code_chrome.hydro:795
+        // @loc code_chrome.hydro:797
             t0 = 1
             r0 := t0
         .ret:
@@ -5036,16 +5046,16 @@ on_pointer:
         ret
     end
 
-// @hydro-local on_key ch *CodeChrome code_chrome.hydro 798 1 0 0 8 7
-// @hydro-local on_key st *core.State code_chrome.hydro 798 1 4 0 8 7
-// @hydro-local on_key ev const*proto.KeyEvent code_chrome.hydro 798 1 2 0 8 7
-// @hydro-local on_key now_ns u64 code_chrome.hydro 798 0 0 0 8 3
-// @hydro-local on_key out *core.Outcome code_chrome.hydro 798 1 3 0 8 7
-// @hydro-local on_key tree *mtypes.Tree code_chrome.hydro 800 1 1 0 8 6
-// @hydro-local on_key is_down u32 code_chrome.hydro 807 0 0 8 4 2
-// @hydro-local on_key ev_k u32 code_chrome.hydro 811 0 0 16 4 2
-// @hydro-local on_key mk u32 code_chrome.hydro 813 0 0 24 4 2
-// @loc code_chrome.hydro:798
+// @hydro-local on_key ch *CodeChrome code_chrome.hydro 800 1 0 0 8 7
+// @hydro-local on_key st *core.State code_chrome.hydro 800 1 4 0 8 7
+// @hydro-local on_key ev const*proto.KeyEvent code_chrome.hydro 800 1 2 0 8 7
+// @hydro-local on_key now_ns u64 code_chrome.hydro 800 0 0 0 8 3
+// @hydro-local on_key out *core.Outcome code_chrome.hydro 800 1 3 0 8 7
+// @hydro-local on_key tree *mtypes.Tree code_chrome.hydro 802 1 1 0 8 6
+// @hydro-local on_key is_down u32 code_chrome.hydro 809 0 0 8 4 2
+// @hydro-local on_key ev_k u32 code_chrome.hydro 813 0 0 16 4 2
+// @hydro-local on_key mk u32 code_chrome.hydro 815 0 0 24 4 2
+// @loc code_chrome.hydro:800
 align 4
 on_key:
     do
@@ -5066,41 +5076,41 @@ on_key:
             r_s4 := a1
             r_s2 := a2
             mem64[stack + frame.l3] = a3
-        // @loc code_chrome.hydro:799
+        // @loc code_chrome.hydro:801
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:800
+        // @loc code_chrome.hydro:802
             t0 = mem64[r_s0]
             r_s1 := t0
-        // @loc code_chrome.hydro:801
+        // @loc code_chrome.hydro:803
             a0 := r_s1
             invoke milotic.has_visible_overlay
             t0 := r0
             t0:32 := t0:32
             if t0 == 0 then
-        // @loc code_chrome.hydro:802
+        // @loc code_chrome.hydro:804
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:804
+        // @loc code_chrome.hydro:806
             a0 := r_s1
             a1 = mem64[stack + frame.l3]
             invoke milotic.set_clock_ns
-        // @loc code_chrome.hydro:805
-            t0 = 0
-            mem32[r_s3] = t0
-        // @loc code_chrome.hydro:806
-            t0 = 0
-            mem32[r_s3 + 4] = t0
         // @loc code_chrome.hydro:807
             t0 = 0
-            mem64[stack + frame.l6] = t0
+            mem32[r_s3] = t0
         // @loc code_chrome.hydro:808
+            t0 = 0
+            mem32[r_s3 + 4] = t0
+        // @loc code_chrome.hydro:809
+            t0 = 0
+            mem64[stack + frame.l6] = t0
+        // @loc code_chrome.hydro:810
             t0 = mem32[r_s2 + 28]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -5115,11 +5125,11 @@ on_key:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:809
+        // @loc code_chrome.hydro:811
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:811
+        // @loc code_chrome.hydro:813
             a0 := r_s1
             t0 = mem32[r_s2 + 16]
             t0:32 := t0:32
@@ -5140,7 +5150,7 @@ on_key:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc code_chrome.hydro:812
+        // @loc code_chrome.hydro:814
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = 12
@@ -5148,13 +5158,13 @@ on_key:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:813
+        // @loc code_chrome.hydro:815
             t0 = mem32[r_s0 + 792]
             mem64[stack + frame.l8] = t0
-        // @loc code_chrome.hydro:814
+        // @loc code_chrome.hydro:816
             t0 = 0
             mem32[r_s0 + 792] = t0
-        // @loc code_chrome.hydro:815
+        // @loc code_chrome.hydro:817
             a0 := r_s4
             a1 = mem64[stack + frame.l8]
             t0 := r_s1
@@ -5163,10 +5173,10 @@ on_key:
             a2 := t0
             a3 := r_s3
             invoke core.chrome_menu_dispatch
-        // @loc code_chrome.hydro:816
+        // @loc code_chrome.hydro:818
             t0 = 1
             mem32[r_s0 + 796] = t0
-        // @loc code_chrome.hydro:817
+        // @loc code_chrome.hydro:819
             t0 := r_s4
             movi @t1, 163880
             t0 += t1
@@ -5175,7 +5185,7 @@ on_key:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc code_chrome.hydro:818
+        // @loc code_chrome.hydro:820
             t0 = mem32[r_s1 + 204]
             if t0 >u 0 then
                 goto .L65
@@ -5185,10 +5195,10 @@ on_key:
                 goto .L64
             end
             .L65:
-        // @loc code_chrome.hydro:819
+        // @loc code_chrome.hydro:821
             t0 = 1
             mem32[r_s0 + 796] = t0
-        // @loc code_chrome.hydro:820
+        // @loc code_chrome.hydro:822
             t0 := r_s4
             movi @t1, 163880
             t0 += t1
@@ -5196,12 +5206,12 @@ on_key:
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:821
+        // @loc code_chrome.hydro:823
             t0 = 7
             mem32[r_s3] = t0
             .L64:
             end
-        // @loc code_chrome.hydro:823
+        // @loc code_chrome.hydro:825
             t0 = 1
             r0 := t0
         .ret:
@@ -5209,8 +5219,8 @@ on_key:
         ret
     end
 
-// @hydro-local needs_chrome_repaint ch const*CodeChrome code_chrome.hydro 826 1 0 0 8 7
-// @loc code_chrome.hydro:826
+// @hydro-local needs_chrome_repaint ch const*CodeChrome code_chrome.hydro 828 1 0 0 8 7
+// @loc code_chrome.hydro:828
 align 4
 needs_chrome_repaint:
     do
@@ -5220,14 +5230,14 @@ needs_chrome_repaint:
         let r_s0 @ abi.s0
         frame save abi.s0, align 16
             r_s0 := a0
-        // @loc code_chrome.hydro:827
+        // @loc code_chrome.hydro:829
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:828
+        // @loc code_chrome.hydro:830
             t0 = mem32[r_s0 + 796]
             if t0 ~= 0 then
                 goto .L67
@@ -5243,12 +5253,12 @@ needs_chrome_repaint:
                 goto .L66
             end
             .L67:
-        // @loc code_chrome.hydro:829
+        // @loc code_chrome.hydro:831
             t0 = 1
             r0 := t0
             goto .ret
             .L66:
-        // @loc code_chrome.hydro:831
+        // @loc code_chrome.hydro:833
             t0 = 0
             r0 := t0
         .ret:
@@ -5256,11 +5266,11 @@ needs_chrome_repaint:
         ret
     end
 
-// @hydro-local paint_chrome ch *CodeChrome code_chrome.hydro 834 1 1 0 8 7
-// @hydro-local paint_chrome surf_dst *blit.BlitSurface code_chrome.hydro 834 1 2 0 8 7
-// @hydro-local paint_chrome res const*core.RenderResources code_chrome.hydro 834 1 0 0 8 7
-// @hydro-local paint_chrome pctx mtypes.PaintContext code_chrome.hydro 836 0 0 0 152 2
-// @loc code_chrome.hydro:834
+// @hydro-local paint_chrome ch *CodeChrome code_chrome.hydro 836 1 1 0 8 7
+// @hydro-local paint_chrome surf_dst *blit.BlitSurface code_chrome.hydro 836 1 2 0 8 7
+// @hydro-local paint_chrome res const*core.RenderResources code_chrome.hydro 836 1 0 0 8 7
+// @hydro-local paint_chrome pctx mtypes.PaintContext code_chrome.hydro 838 0 0 0 152 2
+// @loc code_chrome.hydro:836
 align 4
 paint_chrome:
     do
@@ -5272,12 +5282,12 @@ paint_chrome:
             r_s1 := a0
             r_s2 := a1
             r_s0 := a2
-        // @loc code_chrome.hydro:835
+        // @loc code_chrome.hydro:837
             t0 = mem32[r_s1 + 16]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:836
+        // @loc code_chrome.hydro:838
             addr_stack @t0, frame.l3
             mem64[stack + frame.e0] = t0
             a0 = 0
@@ -5313,7 +5323,7 @@ paint_chrome:
             t1 = mem64[stack + frame.e0]
             t1 += 40
             mem64[t1] = t0
-        // @loc code_chrome.hydro:845
+        // @loc code_chrome.hydro:847
             t0 = mem64[r_s1]
             a0 := t0
             addr_stack @t0, frame.l3
@@ -5324,11 +5334,11 @@ paint_chrome:
         ret
     end
 
-// @hydro-local paint_overlays_and_premul ch *CodeChrome code_chrome.hydro 848 1 0 0 8 7
-// @hydro-local paint_overlays_and_premul surf_dst *blit.BlitSurface code_chrome.hydro 848 1 2 0 8 7
-// @hydro-local paint_overlays_and_premul res const*core.RenderResources code_chrome.hydro 848 1 1 0 8 7
-// @hydro-local paint_overlays_and_premul pctx mtypes.PaintContext code_chrome.hydro 850 0 0 0 152 2
-// @loc code_chrome.hydro:848
+// @hydro-local paint_overlays_and_premul ch *CodeChrome code_chrome.hydro 850 1 0 0 8 7
+// @hydro-local paint_overlays_and_premul surf_dst *blit.BlitSurface code_chrome.hydro 850 1 2 0 8 7
+// @hydro-local paint_overlays_and_premul res const*core.RenderResources code_chrome.hydro 850 1 1 0 8 7
+// @hydro-local paint_overlays_and_premul pctx mtypes.PaintContext code_chrome.hydro 852 0 0 0 152 2
+// @loc code_chrome.hydro:850
 align 4
 paint_overlays_and_premul:
     do
@@ -5340,12 +5350,12 @@ paint_overlays_and_premul:
             r_s0 := a0
             r_s2 := a1
             r_s1 := a2
-        // @loc code_chrome.hydro:849
+        // @loc code_chrome.hydro:851
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:850
+        // @loc code_chrome.hydro:852
             addr_stack @t0, frame.l3
             mem64[stack + frame.e0] = t0
             a0 = 0
@@ -5381,29 +5391,29 @@ paint_overlays_and_premul:
             t1 = mem64[stack + frame.e0]
             t1 += 40
             mem64[t1] = t0
-        // @loc code_chrome.hydro:859
+        // @loc code_chrome.hydro:861
             t0 = mem64[r_s0]
             a0 := t0
             addr_stack @t0, frame.l3
             a1 := t0
             invoke milotic.paint_overlays
-        // @loc code_chrome.hydro:860
+        // @loc code_chrome.hydro:862
             t0 = mem64[r_s0]
             a0 := t0
             invoke milotic.root_is_translucent
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:861
+        // @loc code_chrome.hydro:863
             addr_stack @t0, frame.l3
             a0 := t0
             invoke msink.premul_clip
             end
-        // @loc code_chrome.hydro:863
+        // @loc code_chrome.hydro:865
             t0 = mem64[r_s0]
             a0 := t0
             invoke mtypes.clear_dirty
-        // @loc code_chrome.hydro:864
+        // @loc code_chrome.hydro:866
             t0 = 0
             mem32[r_s0 + 796] = t0
         .ret:
@@ -5411,13 +5421,13 @@ paint_overlays_and_premul:
         ret
     end
 
-// @hydro-local prefs_init cp *CodePrefs code_chrome.hydro 871 1 0 0 8 7
-// @hydro-local prefs_init tree *mtypes.Tree code_chrome.hydro 871 1 1 0 8 7
-// @hydro-local prefs_init sheet *mtypes.Stylesheet code_chrome.hydro 871 1 2 0 8 7
-// @hydro-local prefs_init uiml_ptr const*u8 code_chrome.hydro 871 1 3 0 8 7
-// @hydro-local prefs_init uiml_len u64 code_chrome.hydro 871 1 4 0 8 7
-// @hydro-local prefs_init diag mtypes.Diagnostic code_chrome.hydro 884 0 0 0 16 2
-// @loc code_chrome.hydro:871
+// @hydro-local prefs_init cp *CodePrefs code_chrome.hydro 873 1 0 0 8 7
+// @hydro-local prefs_init tree *mtypes.Tree code_chrome.hydro 873 1 1 0 8 7
+// @hydro-local prefs_init sheet *mtypes.Stylesheet code_chrome.hydro 873 1 2 0 8 7
+// @hydro-local prefs_init uiml_ptr const*u8 code_chrome.hydro 873 1 3 0 8 7
+// @hydro-local prefs_init uiml_len u64 code_chrome.hydro 873 1 4 0 8 7
+// @hydro-local prefs_init diag mtypes.Diagnostic code_chrome.hydro 886 0 0 0 16 2
+// @loc code_chrome.hydro:873
 align 4
 prefs_init:
     do
@@ -5438,53 +5448,53 @@ prefs_init:
             r_s1 := a1
             r_s2 := a2
             r_s3 := a3
-        // @loc code_chrome.hydro:872
+        // @loc code_chrome.hydro:874
             t0 := r_s1
             mem64[r_s0] = t0
-        // @loc code_chrome.hydro:873
+        // @loc code_chrome.hydro:875
             t0 := r_s2
             mem64[r_s0 + 8] = t0
-        // @loc code_chrome.hydro:874
-            t0 = 0
-            mem32[r_s0 + 16] = t0
-        // @loc code_chrome.hydro:875
-            t0 = 0
-            mem32[r_s0 + 164] = t0
         // @loc code_chrome.hydro:876
             t0 = 0
-            mem32[r_s0 + 440] = t0
+            mem32[r_s0 + 16] = t0
         // @loc code_chrome.hydro:877
+            t0 = 0
+            mem32[r_s0 + 164] = t0
+        // @loc code_chrome.hydro:878
+            t0 = 0
+            mem32[r_s0 + 440] = t0
+        // @loc code_chrome.hydro:879
             t0 = 0
             mem32[r_s0 + 444] = t0
             t0 = 0
             mem32[r_s0 + 448] = t0
             t0 = 0
             mem32[r_s0 + 452] = t0
-        // @loc code_chrome.hydro:878
+        // @loc code_chrome.hydro:880
             movi @t0, 4294967295
             mem32[r_s0 + 456] = t0
             movi @t0, 4294967295
             mem32[r_s0 + 460] = t0
-        // @loc code_chrome.hydro:879
+        // @loc code_chrome.hydro:881
             movi @t0, 4294967295
             mem32[r_s0 + 464] = t0
             movi @t0, 4294967295
             mem32[r_s0 + 468] = t0
-        // @loc code_chrome.hydro:880
+        // @loc code_chrome.hydro:882
             movi @t0, 4294967295
             mem32[r_s0 + 472] = t0
             movi @t0, 4294967295
             mem32[r_s0 + 476] = t0
-        // @loc code_chrome.hydro:881
+        // @loc code_chrome.hydro:883
             movi @t0, 4294967295
             mem32[r_s0 + 480] = t0
             movi @t0, 4294967295
             mem32[r_s0 + 484] = t0
-        // @loc code_chrome.hydro:882
+        // @loc code_chrome.hydro:884
             t0 = 1
             mem32[r_s0 + 488] = t0
-        // @loc code_chrome.hydro:884
-        // @loc code_chrome.hydro:885
+        // @loc code_chrome.hydro:886
+        // @loc code_chrome.hydro:887
             a0 := r_s1
             a1 := r_s3
             a2 := r_s4
@@ -5494,12 +5504,12 @@ prefs_init:
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:886
+        // @loc code_chrome.hydro:888
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:888
+        // @loc code_chrome.hydro:890
             t0 := r_s1
             t1 = 9434
             t0 += t1
@@ -5508,67 +5518,67 @@ prefs_init:
             t0 = 6
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:889
+        // @loc code_chrome.hydro:891
             a0 := r_s1
             a1 = 0
             a2 = 0
             a3 = 1
             invoke milotic.set_window_controls
-        // @loc code_chrome.hydro:891
+        // @loc code_chrome.hydro:893
             a0 := r_s1
-            addr.near @t0, _hstr_4453
+            addr.near @t0, _hstr_4462
             a1 := t0
             a2 = 15
             invoke milotic.find_by_id
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 20] = t0
-        // @loc code_chrome.hydro:892
+        // @loc code_chrome.hydro:894
             a0 := r_s1
-            addr.near @t0, _hstr_4462
+            addr.near @t0, _hstr_4471
             a1 := t0
             a2 = 12
             invoke milotic.find_by_id
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 24] = t0
-        // @loc code_chrome.hydro:893
+        // @loc code_chrome.hydro:895
             a0 := r_s1
-            addr.near @t0, _hstr_4471
+            addr.near @t0, _hstr_4480
             a1 := t0
             a2 = 14
             invoke milotic.find_by_id
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 28] = t0
-        // @loc code_chrome.hydro:894
+        // @loc code_chrome.hydro:896
             a0 := r_s1
-            addr.near @t0, _hstr_4480
+            addr.near @t0, _hstr_4489
             a1 := t0
             a2 = 10
             invoke milotic.find_by_id
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 32] = t0
-        // @loc code_chrome.hydro:895
+        // @loc code_chrome.hydro:897
             a0 := r_s1
-            addr.near @t0, _hstr_4489
+            addr.near @t0, _hstr_4498
             a1 := t0
             a2 = 13
             invoke milotic.find_by_id
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 36] = t0
-        // @loc code_chrome.hydro:896
+        // @loc code_chrome.hydro:898
             a0 := r_s1
-            addr.near @t0, _hstr_4498
+            addr.near @t0, _hstr_4507
             a1 := t0
             a2 = 10
             invoke milotic.find_by_id
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 40] = t0
-        // @loc code_chrome.hydro:897
+        // @loc code_chrome.hydro:899
             t0 := r_s0
             t0 += 44
             mem64[stack + frame.e0] = t0
@@ -5578,43 +5588,7 @@ prefs_init:
             t0 += t1
             mem64[stack + frame.e0] = t0
             a0 := r_s1
-            addr.near @t0, _hstr_4509
-            a1 := t0
-            a2 = 5
-            invoke milotic.find_by_id
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-        // @loc code_chrome.hydro:898
-            t0 := r_s0
-            t0 += 44
-            mem64[stack + frame.e0] = t0
-            t0 = 1
-            t0 <<= 2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            a0 := r_s1
-            addr.near @t0, _hstr_4520
-            a1 := t0
-            a2 = 5
-            invoke milotic.find_by_id
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-        // @loc code_chrome.hydro:899
-            t0 := r_s0
-            t0 += 44
-            mem64[stack + frame.e0] = t0
-            t0 = 2
-            t0 <<= 2
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            a0 := r_s1
-            addr.near @t0, _hstr_4531
+            addr.near @t0, _hstr_4518
             a1 := t0
             a2 = 5
             invoke milotic.find_by_id
@@ -5626,13 +5600,13 @@ prefs_init:
             t0 := r_s0
             t0 += 44
             mem64[stack + frame.e0] = t0
-            t0 = 3
+            t0 = 1
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
             a0 := r_s1
-            addr.near @t0, _hstr_4542
+            addr.near @t0, _hstr_4529
             a1 := t0
             a2 = 5
             invoke milotic.find_by_id
@@ -5644,13 +5618,13 @@ prefs_init:
             t0 := r_s0
             t0 += 44
             mem64[stack + frame.e0] = t0
-            t0 = 4
+            t0 = 2
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
             a0 := r_s1
-            addr.near @t0, _hstr_4553
+            addr.near @t0, _hstr_4540
             a1 := t0
             a2 = 5
             invoke milotic.find_by_id
@@ -5662,13 +5636,31 @@ prefs_init:
             t0 := r_s0
             t0 += 44
             mem64[stack + frame.e0] = t0
-            t0 = 5
+            t0 = 3
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
             a0 := r_s1
-            addr.near @t0, _hstr_4564
+            addr.near @t0, _hstr_4551
+            a1 := t0
+            a2 = 5
+            invoke milotic.find_by_id
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc code_chrome.hydro:903
+            t0 := r_s0
+            t0 += 44
+            mem64[stack + frame.e0] = t0
+            t0 = 4
+            t0 <<= 2
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            a0 := r_s1
+            addr.near @t0, _hstr_4562
             a1 := t0
             a2 = 5
             invoke milotic.find_by_id
@@ -5677,9 +5669,27 @@ prefs_init:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
         // @loc code_chrome.hydro:904
+            t0 := r_s0
+            t0 += 44
+            mem64[stack + frame.e0] = t0
+            t0 = 5
+            t0 <<= 2
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            a0 := r_s1
+            addr.near @t0, _hstr_4573
+            a1 := t0
+            a2 = 5
+            invoke milotic.find_by_id
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc code_chrome.hydro:906
             t0 = 1
             mem32[r_s0 + 16] = t0
-        // @loc code_chrome.hydro:905
+        // @loc code_chrome.hydro:907
             t0 = 0
             r0 := t0
         .ret:
@@ -5687,14 +5697,14 @@ prefs_init:
         ret
     end
 
-// @hydro-local prefs_value_hash st const*core.State code_chrome.hydro 908 1 3 0 8 7
-// @hydro-local prefs_value_hash cat u32 code_chrome.hydro 908 1 4 0 4 7
-// @hydro-local prefs_value_hash h u32 code_chrome.hydro 909 1 1 0 4 6
-// @hydro-local prefs_value_hash total u32 code_chrome.hydro 910 0 0 0 4 2
-// @hydro-local prefs_value_hash sid u32 code_chrome.hydro 911 1 0 0 4 6
-// @hydro-local prefs_value_hash m core.PrefsSettingMeta code_chrome.hydro 912 0 0 8 32 2
-// @hydro-local prefs_value_hash v u32 code_chrome.hydro 916 1 2 0 4 6
-// @loc code_chrome.hydro:908
+// @hydro-local prefs_value_hash st const*core.State code_chrome.hydro 910 1 3 0 8 7
+// @hydro-local prefs_value_hash cat u32 code_chrome.hydro 910 1 4 0 4 7
+// @hydro-local prefs_value_hash h u32 code_chrome.hydro 911 1 1 0 4 6
+// @hydro-local prefs_value_hash total u32 code_chrome.hydro 912 0 0 0 4 2
+// @hydro-local prefs_value_hash sid u32 code_chrome.hydro 913 1 0 0 4 6
+// @hydro-local prefs_value_hash m core.PrefsSettingMeta code_chrome.hydro 914 0 0 8 32 2
+// @hydro-local prefs_value_hash v u32 code_chrome.hydro 918 1 2 0 4 6
+// @loc code_chrome.hydro:910
 align 4
 prefs_value_hash:
     do
@@ -5706,40 +5716,40 @@ prefs_value_hash:
             r_s3 := a0
             r_s4 := a1
             r_s4:32 := r_s4:32
-        // @loc code_chrome.hydro:909
+        // @loc code_chrome.hydro:911
             movi @r_s1, 2166136261
-        // @loc code_chrome.hydro:910
+        // @loc code_chrome.hydro:912
             invoke core.chrome_prefs_count
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l3] = t0
-        // @loc code_chrome.hydro:911
-            r_s0 = 0
-        // @loc code_chrome.hydro:912
         // @loc code_chrome.hydro:913
+            r_s0 = 0
+        // @loc code_chrome.hydro:914
+        // @loc code_chrome.hydro:915
             .L70:
             t0 = mem64[stack + frame.l3]
             if r_s0 >=u t0 then
                 goto .L71
             end
-        // @loc code_chrome.hydro:914
+        // @loc code_chrome.hydro:916
             a0 := r_s0
             addr_stack @t0, frame.l5
             a1 := t0
             invoke core.chrome_prefs_setting_info
-        // @loc code_chrome.hydro:915
+        // @loc code_chrome.hydro:917
             addr_stack @t0, frame.l5
             t0 = mem8[t0 + 24]
             t0:32 := t0:32
             if t0 == r_s4 then
-        // @loc code_chrome.hydro:916
+        // @loc code_chrome.hydro:918
             a0 := r_s3
             a1 := r_s0
             invoke core.chrome_prefs_setting_value
             t0 := r0
             t0:32 := t0:32
             r_s2 := t0
-        // @loc code_chrome.hydro:917
+        // @loc code_chrome.hydro:919
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -5759,12 +5769,12 @@ prefs_value_hash:
             t0:32 := t0:32
             r_s1 := t0
             end
-        // @loc code_chrome.hydro:919
+        // @loc code_chrome.hydro:921
             r_s0 += 1
             r_s0:32 := r_s0:32
             goto .L70
             .L71:
-        // @loc code_chrome.hydro:921
+        // @loc code_chrome.hydro:923
             t0 := r_s1
             r0 := t0
         .ret:
@@ -5772,33 +5782,33 @@ prefs_value_hash:
         ret
     end
 
-// @hydro-local rebuild_prefs_category cp *CodePrefs code_chrome.hydro 924 1 1 0 8 7
-// @hydro-local rebuild_prefs_category st const*core.State code_chrome.hydro 924 0 0 0 8 3
-// @hydro-local rebuild_prefs_category cat u32 code_chrome.hydro 924 0 0 8 4 3
-// @hydro-local rebuild_prefs_category tree *mtypes.Tree code_chrome.hydro 925 1 0 0 8 6
-// @hydro-local rebuild_prefs_category cbuf [32]u8 code_chrome.hydro 929 0 0 16 32 2
-// @hydro-local rebuild_prefs_category clen u32 code_chrome.hydro 930 0 0 48 4 2
-// @hydro-local rebuild_prefs_category total u32 code_chrome.hydro 933 0 0 56 4 2
-// @hydro-local rebuild_prefs_category sid u32 code_chrome.hydro 934 1 3 0 4 6
-// @hydro-local rebuild_prefs_category m core.PrefsSettingMeta code_chrome.hydro 935 0 0 64 32 2
-// @hydro-local rebuild_prefs_category sbuf [64]u8 code_chrome.hydro 936 0 0 96 64 2
-// @hydro-local rebuild_prefs_category fbuf [16]u8 code_chrome.hydro 937 0 0 160 16 2
-// @hydro-local rebuild_prefs_category idx u32 code_chrome.hydro 941 1 2 0 4 6
-// @hydro-local rebuild_prefs_category sep_id i32 code_chrome.hydro 943 0 0 176 4 2
-// @hydro-local rebuild_prefs_category row_id i32 code_chrome.hydro 948 1 4 0 4 6
-// @hydro-local rebuild_prefs_category txt_id i32 code_chrome.hydro 952 0 0 184 4 2
-// @hydro-local rebuild_prefs_category tl i32 code_chrome.hydro 955 0 0 192 4 2
-// @hydro-local rebuild_prefs_category dl i32 code_chrome.hydro 960 0 0 200 4 2
-// @hydro-local rebuild_prefs_category val u32 code_chrome.hydro 967 0 0 208 4 2
-// @hydro-local rebuild_prefs_category sw i32 code_chrome.hydro 975 0 0 216 4 2
-// @hydro-local rebuild_prefs_category lnk i32 code_chrome.hydro 981 0 0 224 4 2
-// @hydro-local rebuild_prefs_category bm i32 code_chrome.hydro 984 0 0 232 4 2
-// @hydro-local rebuild_prefs_category br i32 code_chrome.hydro 986 0 0 240 4 2
-// @hydro-local rebuild_prefs_category fp u32 code_chrome.hydro 988 0 0 248 4 2
-// @hydro-local rebuild_prefs_category bp i32 code_chrome.hydro 993 0 0 256 4 2
-// @hydro-local rebuild_prefs_category mb i32 code_chrome.hydro 997 0 0 264 4 2
-// @hydro-local rebuild_prefs_category slen u32 code_chrome.hydro 999 0 0 272 4 2
-// @loc code_chrome.hydro:924
+// @hydro-local rebuild_prefs_category cp *CodePrefs code_chrome.hydro 926 1 1 0 8 7
+// @hydro-local rebuild_prefs_category st const*core.State code_chrome.hydro 926 0 0 0 8 3
+// @hydro-local rebuild_prefs_category cat u32 code_chrome.hydro 926 0 0 8 4 3
+// @hydro-local rebuild_prefs_category tree *mtypes.Tree code_chrome.hydro 927 1 0 0 8 6
+// @hydro-local rebuild_prefs_category cbuf [32]u8 code_chrome.hydro 931 0 0 16 32 2
+// @hydro-local rebuild_prefs_category clen u32 code_chrome.hydro 932 0 0 48 4 2
+// @hydro-local rebuild_prefs_category total u32 code_chrome.hydro 935 0 0 56 4 2
+// @hydro-local rebuild_prefs_category sid u32 code_chrome.hydro 936 1 3 0 4 6
+// @hydro-local rebuild_prefs_category m core.PrefsSettingMeta code_chrome.hydro 937 0 0 64 32 2
+// @hydro-local rebuild_prefs_category sbuf [64]u8 code_chrome.hydro 938 0 0 96 64 2
+// @hydro-local rebuild_prefs_category fbuf [16]u8 code_chrome.hydro 939 0 0 160 16 2
+// @hydro-local rebuild_prefs_category idx u32 code_chrome.hydro 943 1 2 0 4 6
+// @hydro-local rebuild_prefs_category sep_id i32 code_chrome.hydro 945 0 0 176 4 2
+// @hydro-local rebuild_prefs_category row_id i32 code_chrome.hydro 950 1 4 0 4 6
+// @hydro-local rebuild_prefs_category txt_id i32 code_chrome.hydro 954 0 0 184 4 2
+// @hydro-local rebuild_prefs_category tl i32 code_chrome.hydro 957 0 0 192 4 2
+// @hydro-local rebuild_prefs_category dl i32 code_chrome.hydro 962 0 0 200 4 2
+// @hydro-local rebuild_prefs_category val u32 code_chrome.hydro 969 0 0 208 4 2
+// @hydro-local rebuild_prefs_category sw i32 code_chrome.hydro 977 0 0 216 4 2
+// @hydro-local rebuild_prefs_category lnk i32 code_chrome.hydro 983 0 0 224 4 2
+// @hydro-local rebuild_prefs_category bm i32 code_chrome.hydro 986 0 0 232 4 2
+// @hydro-local rebuild_prefs_category br i32 code_chrome.hydro 988 0 0 240 4 2
+// @hydro-local rebuild_prefs_category fp u32 code_chrome.hydro 990 0 0 248 4 2
+// @hydro-local rebuild_prefs_category bp i32 code_chrome.hydro 995 0 0 256 4 2
+// @hydro-local rebuild_prefs_category mb i32 code_chrome.hydro 999 0 0 264 4 2
+// @hydro-local rebuild_prefs_category slen u32 code_chrome.hydro 1001 0 0 272 4 2
+// @loc code_chrome.hydro:926
 align 4
 rebuild_prefs_category:
     do
@@ -5812,19 +5822,19 @@ rebuild_prefs_category:
             t0 := a2
             t0:32 := t0:32
             mem64[stack + frame.l2] = t0
-        // @loc code_chrome.hydro:925
+        // @loc code_chrome.hydro:927
             t0 = mem64[r_s1]
             r_s0 := t0
-        // @loc code_chrome.hydro:926
+        // @loc code_chrome.hydro:928
             a0 := r_s0
             t0 = smem32[r_s1 + 40]
             a1 := t0
             invoke milotic.clear_children
-        // @loc code_chrome.hydro:927
+        // @loc code_chrome.hydro:929
             t0 = 0
             mem32[r_s1 + 440] = t0
-        // @loc code_chrome.hydro:929
-        // @loc code_chrome.hydro:930
+        // @loc code_chrome.hydro:931
+        // @loc code_chrome.hydro:932
             a0 = mem64[stack + frame.l2]
             addr_stack @t0, frame.l4
             mem64[stack + frame.e0] = t0
@@ -5837,7 +5847,7 @@ rebuild_prefs_category:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l5] = t0
-        // @loc code_chrome.hydro:931
+        // @loc code_chrome.hydro:933
             a0 := r_s0
             t0 = smem32[r_s1 + 36]
             a1 := t0
@@ -5852,17 +5862,17 @@ rebuild_prefs_category:
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:933
+        // @loc code_chrome.hydro:935
             invoke core.chrome_prefs_count
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:934
-            r_s3 = 0
-        // @loc code_chrome.hydro:935
         // @loc code_chrome.hydro:936
+            r_s3 = 0
         // @loc code_chrome.hydro:937
         // @loc code_chrome.hydro:938
+        // @loc code_chrome.hydro:939
+        // @loc code_chrome.hydro:940
             .L72:
             t0 = mem64[stack + frame.l6]
             if r_s3 >=u t0 then
@@ -5872,23 +5882,23 @@ rebuild_prefs_category:
             if t0 >=u 16 then
                 goto .L73
             end
-        // @loc code_chrome.hydro:939
+        // @loc code_chrome.hydro:941
             a0 := r_s3
             addr_stack @t0, frame.l8
             a1 := t0
             invoke core.chrome_prefs_setting_info
-        // @loc code_chrome.hydro:940
+        // @loc code_chrome.hydro:942
             addr_stack @t0, frame.l8
             t0 = mem8[t0 + 24]
             t0:32 := t0:32
             t1 = mem64[stack + frame.l2]
             if t0 == t1 then
-        // @loc code_chrome.hydro:941
+        // @loc code_chrome.hydro:943
             t0 = mem32[r_s1 + 440]
             r_s2 := t0
-        // @loc code_chrome.hydro:942
+        // @loc code_chrome.hydro:944
             if r_s2 >u 0 then
-        // @loc code_chrome.hydro:943
+        // @loc code_chrome.hydro:945
             a0 := r_s0
             t0 = smem32[r_s1 + 40]
             a1 := t0
@@ -5897,13 +5907,13 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc code_chrome.hydro:944
+        // @loc code_chrome.hydro:946
             t0 = mem64[stack + frame.l12]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:945
+        // @loc code_chrome.hydro:947
             a0 := r_s0
             a1 = mem64[stack + frame.l12]
-            addr.near @t0, _hstr_4766
+            addr.near @t0, _hstr_4775
             a2 := t0
             a3 = 9
             invoke milotic.add_class
@@ -5911,7 +5921,7 @@ rebuild_prefs_category:
             t0:32 := t0:32
             end
             end
-        // @loc code_chrome.hydro:948
+        // @loc code_chrome.hydro:950
             a0 := r_s0
             t0 = smem32[r_s1 + 40]
             a1 := t0
@@ -5920,20 +5930,20 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc code_chrome.hydro:949
+        // @loc code_chrome.hydro:951
             if r_s4 <s 0 then
             goto .L73
             end
-        // @loc code_chrome.hydro:950
+        // @loc code_chrome.hydro:952
             a0 := r_s0
             a1 := r_s4
-            addr.near @t0, _hstr_4793
+            addr.near @t0, _hstr_4802
             a2 := t0
             a3 = 9
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:952
+        // @loc code_chrome.hydro:954
             a0 := r_s0
             a1 := r_s4
             a2 = 4
@@ -5941,19 +5951,19 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
-        // @loc code_chrome.hydro:953
+        // @loc code_chrome.hydro:955
             t0 = mem64[stack + frame.l14]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:954
+        // @loc code_chrome.hydro:956
             a0 := r_s0
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_4815
+            addr.near @t0, _hstr_4824
             a2 := t0
             a3 = 14
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:955
+        // @loc code_chrome.hydro:957
             a0 := r_s0
             a1 = mem64[stack + frame.l14]
             a2 = 20
@@ -5961,19 +5971,19 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l15] = t0
-        // @loc code_chrome.hydro:956
+        // @loc code_chrome.hydro:958
             t0 = mem64[stack + frame.l15]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:957
+        // @loc code_chrome.hydro:959
             a0 := r_s0
             a1 = mem64[stack + frame.l15]
-            addr.near @t0, _hstr_4837
+            addr.near @t0, _hstr_4846
             a2 := t0
             a3 = 15
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:958
+        // @loc code_chrome.hydro:960
             a0 := r_s0
             a1 = mem64[stack + frame.l15]
             addr_stack @t0, frame.l8
@@ -5986,7 +5996,7 @@ rebuild_prefs_category:
             t0 := r0
             t0:32 := t0:32
             end
-        // @loc code_chrome.hydro:960
+        // @loc code_chrome.hydro:962
             a0 := r_s0
             a1 = mem64[stack + frame.l14]
             a2 = 20
@@ -5994,19 +6004,19 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-        // @loc code_chrome.hydro:961
+        // @loc code_chrome.hydro:963
             t0 = mem64[stack + frame.l16]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:962
+        // @loc code_chrome.hydro:964
             a0 := r_s0
             a1 = mem64[stack + frame.l16]
-            addr.near @t0, _hstr_4872
+            addr.near @t0, _hstr_4881
             a2 := t0
             a3 = 7
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:963
+        // @loc code_chrome.hydro:965
             a0 := r_s0
             a1 = mem64[stack + frame.l16]
             addr_stack @t0, frame.l8
@@ -6020,14 +6030,14 @@ rebuild_prefs_category:
             t0:32 := t0:32
             end
             end
-        // @loc code_chrome.hydro:967
+        // @loc code_chrome.hydro:969
             a0 = mem64[stack + frame.l1]
             a1 := r_s3
             invoke core.chrome_prefs_setting_value
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
-        // @loc code_chrome.hydro:968
+        // @loc code_chrome.hydro:970
             t0 := r_s1
             t0 += 168
             mem64[stack + frame.e0] = t0
@@ -6039,7 +6049,7 @@ rebuild_prefs_category:
             t0 := r_s3
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:969
+        // @loc code_chrome.hydro:971
             t0 := r_s1
             t0 += 232
             mem64[stack + frame.e0] = t0
@@ -6051,7 +6061,7 @@ rebuild_prefs_category:
             t0 = mem8[t0 + 25]
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:970
+        // @loc code_chrome.hydro:972
             t0 := r_s1
             t0 += 248
             mem64[stack + frame.e0] = t0
@@ -6065,7 +6075,7 @@ rebuild_prefs_category:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:971
+        // @loc code_chrome.hydro:973
             t0 := r_s1
             t0 += 312
             mem64[stack + frame.e0] = t0
@@ -6079,7 +6089,7 @@ rebuild_prefs_category:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:972
+        // @loc code_chrome.hydro:974
             t0 := r_s1
             t0 += 376
             mem64[stack + frame.e0] = t0
@@ -6093,11 +6103,11 @@ rebuild_prefs_category:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:974
+        // @loc code_chrome.hydro:976
             addr_stack @t0, frame.l8
             t0 = mem8[t0 + 25]
             if t0 == 0 then
-        // @loc code_chrome.hydro:975
+        // @loc code_chrome.hydro:977
             a0 := r_s0
             a1 := r_s4
             a2 = 13
@@ -6105,15 +6115,15 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc code_chrome.hydro:976
+        // @loc code_chrome.hydro:978
             t0 = mem64[stack + frame.l18]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:977
+        // @loc code_chrome.hydro:979
             a0 := r_s0
             a1 = mem64[stack + frame.l18]
             a2 = mem64[stack + frame.l17]
             invoke milotic.set_checked
-        // @loc code_chrome.hydro:978
+        // @loc code_chrome.hydro:980
             t0 := r_s1
             t0 += 248
             mem64[stack + frame.e0] = t0
@@ -6127,11 +6137,11 @@ rebuild_prefs_category:
             mem32[t1] = t0
             end
             else
-        // @loc code_chrome.hydro:980
+        // @loc code_chrome.hydro:982
             addr_stack @t0, frame.l8
             t0 = mem8[t0 + 25]
             if t0 == 1 then
-        // @loc code_chrome.hydro:981
+        // @loc code_chrome.hydro:983
             a0 := r_s0
             a1 := r_s4
             a2 = 4
@@ -6139,19 +6149,19 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l19] = t0
-        // @loc code_chrome.hydro:982
+        // @loc code_chrome.hydro:984
             t0 = mem64[stack + frame.l19]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:983
+        // @loc code_chrome.hydro:985
             a0 := r_s0
             a1 = mem64[stack + frame.l19]
-            addr.near @t0, _hstr_4987
+            addr.near @t0, _hstr_4996
             a2 := t0
             a3 = 6
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:984
+        // @loc code_chrome.hydro:986
             a0 := r_s0
             a1 = mem64[stack + frame.l19]
             a2 = 11
@@ -6159,12 +6169,12 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l20] = t0
-        // @loc code_chrome.hydro:985
+        // @loc code_chrome.hydro:987
             t0 = mem64[stack + frame.l20]
             if t0 >=s 0 then
             a0 := r_s0
             a1 = mem64[stack + frame.l20]
-            addr.near @t0, _hstr_5009
+            addr.near @t0, _hstr_5018
             a2 := t0
             a3 = 1
             invoke milotic.set_text
@@ -6182,7 +6192,7 @@ rebuild_prefs_category:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_chrome.hydro:986
+        // @loc code_chrome.hydro:988
             a0 := r_s0
             a1 = mem64[stack + frame.l19]
             a2 = 11
@@ -6190,10 +6200,10 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l21] = t0
-        // @loc code_chrome.hydro:987
+        // @loc code_chrome.hydro:989
             t0 = mem64[stack + frame.l21]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:988
+        // @loc code_chrome.hydro:990
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -6207,7 +6217,7 @@ rebuild_prefs_category:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
-        // @loc code_chrome.hydro:989
+        // @loc code_chrome.hydro:991
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l22]
@@ -6243,7 +6253,7 @@ rebuild_prefs_category:
             t0 += 3
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
-        // @loc code_chrome.hydro:990
+        // @loc code_chrome.hydro:992
             a0 := r_s0
             a1 = mem64[stack + frame.l21]
             addr_stack @t0, frame.l10
@@ -6257,7 +6267,7 @@ rebuild_prefs_category:
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:991
+        // @loc code_chrome.hydro:993
             t0 := r_s1
             t0 += 312
             mem64[stack + frame.e0] = t0
@@ -6270,7 +6280,7 @@ rebuild_prefs_category:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc code_chrome.hydro:993
+        // @loc code_chrome.hydro:995
             a0 := r_s0
             a1 = mem64[stack + frame.l19]
             a2 = 11
@@ -6278,12 +6288,12 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l23] = t0
-        // @loc code_chrome.hydro:994
+        // @loc code_chrome.hydro:996
             t0 = mem64[stack + frame.l23]
             if t0 >=s 0 then
             a0 := r_s0
             a1 = mem64[stack + frame.l23]
-            addr.near @t0, _hstr_5105
+            addr.near @t0, _hstr_5114
             a2 := t0
             a3 = 1
             invoke milotic.set_text
@@ -6303,7 +6313,7 @@ rebuild_prefs_category:
             end
             end
             else
-        // @loc code_chrome.hydro:997
+        // @loc code_chrome.hydro:999
             a0 := r_s0
             a1 := r_s4
             a2 = 12
@@ -6311,10 +6321,10 @@ rebuild_prefs_category:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l24] = t0
-        // @loc code_chrome.hydro:998
+        // @loc code_chrome.hydro:1000
             t0 = mem64[stack + frame.l24]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:999
+        // @loc code_chrome.hydro:1001
             a0 := r_s3
             addr_stack @t0, frame.l8
             t0 = mem8[t0 + 26]
@@ -6331,7 +6341,7 @@ rebuild_prefs_category:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l25] = t0
-        // @loc code_chrome.hydro:1000
+        // @loc code_chrome.hydro:1002
             a0 := r_s0
             a1 = mem64[stack + frame.l24]
             addr_stack @t0, frame.l9
@@ -6345,14 +6355,14 @@ rebuild_prefs_category:
             invoke mtypes.set_text_value
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:1001
+        // @loc code_chrome.hydro:1003
             a0 := r_s0
             a1 = mem64[stack + frame.l24]
             t0 = mem64[stack + frame.l17]
             t0 = sext32(t0)
             a2 := t0
             invoke milotic.set_value
-        // @loc code_chrome.hydro:1002
+        // @loc code_chrome.hydro:1004
             t0 := r_s1
             t0 += 248
             mem64[stack + frame.e0] = t0
@@ -6367,13 +6377,13 @@ rebuild_prefs_category:
             end
             end
             end
-        // @loc code_chrome.hydro:1005
+        // @loc code_chrome.hydro:1007
             t0 := r_s2
             t0 += 1
             t0:32 := t0:32
             mem32[r_s1 + 440] = t0
             end
-        // @loc code_chrome.hydro:1007
+        // @loc code_chrome.hydro:1009
             r_s3 += 1
             r_s3:32 := r_s3:32
             goto .L72
@@ -6383,32 +6393,34 @@ rebuild_prefs_category:
         ret
     end
 
-// @hydro-local prefs_sync cp *CodePrefs code_chrome.hydro 1011 1 0 0 8 7
-// @hydro-local prefs_sync ps *core.PrefsState code_chrome.hydro 1011 0 0 0 8 3
-// @hydro-local prefs_sync st const*core.State code_chrome.hydro 1011 0 0 8 8 3
-// @hydro-local prefs_sync fonts *font.Service code_chrome.hydro 1011 0 0 16 8 3
-// @hydro-local prefs_sync tree *mtypes.Tree code_chrome.hydro 1013 1 1 0 8 6
-// @hydro-local prefs_sync sheet const*mtypes.Stylesheet code_chrome.hydro 1014 0 0 24 8 2
-// @hydro-local prefs_sync need_resolve bool code_chrome.hydro 1015 0 0 32 1 2
-// @hydro-local prefs_sync need_layout bool code_chrome.hydro 1016 0 0 40 1 2
-// @hydro-local prefs_sync eff_theme u32 code_chrome.hydro 1018 0 0 48 4 2
-// @hydro-local prefs_sync bd u32 code_chrome.hydro 1031 0 0 56 4 2
-// @hydro-local prefs_sync cat u32 code_chrome.hydro 1048 0 0 64 4 2
-// @hydro-local prefs_sync ci u32 code_chrome.hydro 1052 0 0 72 4 2
-// @hydro-local prefs_sync chk u32 code_chrome.hydro 1054 0 0 80 4 2
-// @hydro-local prefs_sync tcnt u32 code_chrome.hydro 1070 0 0 88 4 2
-// @hydro-local prefs_sync athm u32 code_chrome.hydro 1071 0 0 96 4 2
-// @hydro-local prefs_sync tbuf [48]u8 code_chrome.hydro 1077 0 0 104 48 2
-// @hydro-local prefs_sync ti u32 code_chrome.hydro 1078 1 3 0 4 6
-// @hydro-local prefs_sync bid i32 code_chrome.hydro 1080 0 0 152 4 2
-// @hydro-local prefs_sync tlen u32 code_chrome.hydro 1088 0 0 160 4 2
-// @hydro-local prefs_sync vh u32 code_chrome.hydro 1097 0 0 168 4 2
-// @hydro-local prefs_sync k u32 code_chrome.hydro 1100 1 2 0 4 6
-// @hydro-local prefs_sync fbuf [16]u8 code_chrome.hydro 1101 0 0 176 16 2
-// @hydro-local prefs_sync val u32 code_chrome.hydro 1103 0 0 192 4 2
-// @hydro-local prefs_sync fp u32 code_chrome.hydro 1107 1 4 0 4 6
-// @hydro-local prefs_sync sc u32 code_chrome.hydro 1128 0 0 200 4 2
-// @loc code_chrome.hydro:1011
+// @hydro-local prefs_sync cp *CodePrefs code_chrome.hydro 1013 1 0 0 8 7
+// @hydro-local prefs_sync ps *core.PrefsState code_chrome.hydro 1013 0 0 0 8 3
+// @hydro-local prefs_sync st const*core.State code_chrome.hydro 1013 0 0 8 8 3
+// @hydro-local prefs_sync fonts *font.Service code_chrome.hydro 1013 0 0 16 8 3
+// @hydro-local prefs_sync tree *mtypes.Tree code_chrome.hydro 1015 1 1 0 8 6
+// @hydro-local prefs_sync sheet const*mtypes.Stylesheet code_chrome.hydro 1016 0 0 24 8 2
+// @hydro-local prefs_sync need_resolve bool code_chrome.hydro 1017 0 0 32 1 2
+// @hydro-local prefs_sync need_layout bool code_chrome.hydro 1018 0 0 40 1 2
+// @hydro-local prefs_sync eff_theme u32 code_chrome.hydro 1020 0 0 48 4 2
+// @hydro-local prefs_sync bd u32 code_chrome.hydro 1035 0 0 56 4 2
+// @hydro-local prefs_sync cat u32 code_chrome.hydro 1052 0 0 64 4 2
+// @hydro-local prefs_sync ci u32 code_chrome.hydro 1056 0 0 72 4 2
+// @hydro-local prefs_sync chk u32 code_chrome.hydro 1058 0 0 80 4 2
+// @hydro-local prefs_sync tcnt u32 code_chrome.hydro 1074 0 0 88 4 2
+// @hydro-local prefs_sync athm u32 code_chrome.hydro 1075 0 0 96 4 2
+// @hydro-local prefs_sync tbuf [48]u8 code_chrome.hydro 1081 0 0 104 48 2
+// @hydro-local prefs_sync tcols [5]u32 code_chrome.hydro 1082 0 0 152 20 2
+// @hydro-local prefs_sync ti u32 code_chrome.hydro 1083 1 2 0 4 6
+// @hydro-local prefs_sync bid i32 code_chrome.hydro 1085 1 4 0 4 6
+// @hydro-local prefs_sync tlen u32 code_chrome.hydro 1093 0 0 176 4 2
+// @hydro-local prefs_sync ntc u32 code_chrome.hydro 1095 0 0 184 4 2
+// @hydro-local prefs_sync vh u32 code_chrome.hydro 1104 0 0 192 4 2
+// @hydro-local prefs_sync k u32 code_chrome.hydro 1107 1 3 0 4 6
+// @hydro-local prefs_sync fbuf [16]u8 code_chrome.hydro 1108 0 0 200 16 2
+// @hydro-local prefs_sync val u32 code_chrome.hydro 1110 0 0 216 4 2
+// @hydro-local prefs_sync fp u32 code_chrome.hydro 1114 0 0 224 4 2
+// @hydro-local prefs_sync sc u32 code_chrome.hydro 1135 0 0 232 4 2
+// @loc code_chrome.hydro:1013
 align 4
 prefs_sync:
     do
@@ -6416,46 +6428,56 @@ prefs_sync:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u8[48], l17: u64, l18: u64, l19: u64, l21: u8[16], l22: u64, l24: u64, e0: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u8[48], l16: u8[24], l19: u64, l20: u64, l21: u64, l23: u8[16], l24: u64, l25: u64, l26: u64, e0: u64), outargs 48, align 16
             r_s0 := a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc code_chrome.hydro:1012
+        // @loc code_chrome.hydro:1014
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:1013
+        // @loc code_chrome.hydro:1015
             t0 = mem64[r_s0]
             r_s1 := t0
-        // @loc code_chrome.hydro:1014
+        // @loc code_chrome.hydro:1016
             t0 = mem64[r_s0 + 8]
             mem64[stack + frame.l5] = t0
-        // @loc code_chrome.hydro:1015
+        // @loc code_chrome.hydro:1017
             t0 = 0
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:1016
+        // @loc code_chrome.hydro:1018
             t0 = 0
             mem64[stack + frame.l7] = t0
-        // @loc code_chrome.hydro:1018
+        // @loc code_chrome.hydro:1020
             t0 = 0
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
-        // @loc code_chrome.hydro:1019
+        // @loc code_chrome.hydro:1021
             a0 = mem64[stack + frame.l2]
             invoke core.chrome_effective_dark
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:1020
+        // @loc code_chrome.hydro:1022
             t0 = 1
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
             end
-        // @loc code_chrome.hydro:1023
+        // @loc code_chrome.hydro:1025
+            t0 := r_s1
+            mem64[stack + frame.e0] = t0
+            a0 = mem64[stack + frame.l2]
+            invoke core.chrome_header_bg
+            t0 := r0
+            t0:32 := t0:32
+            a1 := t0
+            a0 = mem64[stack + frame.e0]
+            invoke milotic.set_header_scheme
+        // @loc code_chrome.hydro:1027
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 456]
@@ -6476,20 +6498,20 @@ prefs_sync:
                 goto .L74
             end
             .L75:
-        // @loc code_chrome.hydro:1024
+        // @loc code_chrome.hydro:1028
             t0 = mem64[stack + frame.l8]
             mem32[r_s0 + 456] = t0
-        // @loc code_chrome.hydro:1025
+        // @loc code_chrome.hydro:1029
             t0 = mem64[stack + frame.l2]
             movi @t1, 163828
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s0 + 460] = t0
-        // @loc code_chrome.hydro:1026
+        // @loc code_chrome.hydro:1030
             t0 = 1
             mem64[stack + frame.l6] = t0
             .L74:
-        // @loc code_chrome.hydro:1028
+        // @loc code_chrome.hydro:1032
             a0 := r_s1
             t0 = mem64[stack + frame.l2]
             movi @t1, 163786
@@ -6498,7 +6520,7 @@ prefs_sync:
             t0:32 := t0:32
             a1 := t0
             invoke milotic.set_reduce_motion
-        // @loc code_chrome.hydro:1029
+        // @loc code_chrome.hydro:1033
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 20]
             mem64[stack + frame.e0] = t0
@@ -6506,29 +6528,29 @@ prefs_sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:1030
+        // @loc code_chrome.hydro:1034
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 20]
             mem32[r_s0 + 464] = t0
-        // @loc code_chrome.hydro:1031
+        // @loc code_chrome.hydro:1035
             t0 = 1
             mem64[stack + frame.l9] = t0
-        // @loc code_chrome.hydro:1032
+        // @loc code_chrome.hydro:1036
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 20]
             if t0 ~= 0 then
             t0 = 0
             mem64[stack + frame.l9] = t0
             end
-        // @loc code_chrome.hydro:1033
+        // @loc code_chrome.hydro:1037
             a0 := r_s1
             a1 = mem64[stack + frame.l9]
             invoke milotic.set_backdrop
-        // @loc code_chrome.hydro:1034
+        // @loc code_chrome.hydro:1038
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:1036
+        // @loc code_chrome.hydro:1040
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 24]
             mem64[stack + frame.e0] = t0
@@ -6536,21 +6558,21 @@ prefs_sync:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:1037
+        // @loc code_chrome.hydro:1041
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 24]
             mem32[r_s0 + 468] = t0
-        // @loc code_chrome.hydro:1038
+        // @loc code_chrome.hydro:1042
             a0 := r_s1
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 24]
             a1 := t0
             invoke milotic.set_maximized
-        // @loc code_chrome.hydro:1039
+        // @loc code_chrome.hydro:1043
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:1041
+        // @loc code_chrome.hydro:1045
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0]
             mem64[stack + frame.e0] = t0
@@ -6579,63 +6601,63 @@ prefs_sync:
                 goto .L76
             end
             .L77:
-        // @loc code_chrome.hydro:1042
+        // @loc code_chrome.hydro:1046
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0]
             mem32[r_s0 + 444] = t0
-        // @loc code_chrome.hydro:1043
+        // @loc code_chrome.hydro:1047
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 4]
             mem32[r_s0 + 448] = t0
-        // @loc code_chrome.hydro:1044
+        // @loc code_chrome.hydro:1048
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 16]
             mem32[r_s0 + 452] = t0
-        // @loc code_chrome.hydro:1045
+        // @loc code_chrome.hydro:1049
             t0 = 1
             mem64[stack + frame.l7] = t0
             .L76:
-        // @loc code_chrome.hydro:1048
+        // @loc code_chrome.hydro:1052
             t0 = mem64[stack + frame.l1]
             t0 = mem8[t0 + 56]
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
-        // @loc code_chrome.hydro:1049
+        // @loc code_chrome.hydro:1053
             t0 = mem64[stack + frame.l10]
             if t0 >=u 6 then
             t0 = 0
             mem64[stack + frame.l10] = t0
             end
-        // @loc code_chrome.hydro:1050
+        // @loc code_chrome.hydro:1054
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 472]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:1051
+        // @loc code_chrome.hydro:1055
             t0 = mem64[stack + frame.l10]
             mem32[r_s0 + 472] = t0
-        // @loc code_chrome.hydro:1052
+        // @loc code_chrome.hydro:1056
             t0 = 0
             mem64[stack + frame.l11] = t0
-        // @loc code_chrome.hydro:1053
+        // @loc code_chrome.hydro:1057
             .L78:
             t0 = mem64[stack + frame.l11]
             if t0 >=u 6 then
                 goto .L79
             end
-        // @loc code_chrome.hydro:1054
+        // @loc code_chrome.hydro:1058
             t0 = 0
             mem64[stack + frame.l12] = t0
-        // @loc code_chrome.hydro:1055
+        // @loc code_chrome.hydro:1059
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l10]
             if t0 == t1 then
             t0 = 1
             mem64[stack + frame.l12] = t0
             end
-        // @loc code_chrome.hydro:1056
+        // @loc code_chrome.hydro:1060
             a0 := r_s1
             t0 := r_s0
             t0 += 44
@@ -6648,14 +6670,14 @@ prefs_sync:
             a1 := t0
             a2 = mem64[stack + frame.l12]
             invoke milotic.set_checked
-        // @loc code_chrome.hydro:1057
+        // @loc code_chrome.hydro:1061
             t0 = mem64[stack + frame.l11]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l11] = t0
             goto .L78
             .L79:
-        // @loc code_chrome.hydro:1059
+        // @loc code_chrome.hydro:1063
             a0 := r_s1
             t0 = smem32[r_s0 + 28]
             a1 := t0
@@ -6668,49 +6690,49 @@ prefs_sync:
             end
             a2 := t0
             invoke set_hidden
-        // @loc code_chrome.hydro:1060
+        // @loc code_chrome.hydro:1064
             a0 := r_s0
             a1 = mem64[stack + frame.l2]
             a2 = mem64[stack + frame.l10]
             invoke rebuild_prefs_category
-        // @loc code_chrome.hydro:1061
+        // @loc code_chrome.hydro:1065
             t0 = smem32[r_s0 + 24]
             if t0 >=s 0 then
-        // @loc code_chrome.hydro:1062
+        // @loc code_chrome.hydro:1066
             a0 := r_s1
             t0 = smem32[r_s0 + 24]
             a1 := t0
             a2 = 0
             invoke milotic.scroll_to
             end
-        // @loc code_chrome.hydro:1064
+        // @loc code_chrome.hydro:1068
             a0 = mem64[stack + frame.l2]
             a1 = mem64[stack + frame.l10]
             invoke prefs_value_hash
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 484] = t0
-        // @loc code_chrome.hydro:1065
+        // @loc code_chrome.hydro:1069
             t0 = 1
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:1066
+        // @loc code_chrome.hydro:1070
             t0 = 1
             mem64[stack + frame.l7] = t0
             end
-        // @loc code_chrome.hydro:1070
+        // @loc code_chrome.hydro:1074
             a0 = mem64[stack + frame.l2]
             invoke core.chrome_prefs_theme_count
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc code_chrome.hydro:1071
+        // @loc code_chrome.hydro:1075
             t0 = mem64[stack + frame.l2]
             movi @t1, 159413
             t0 += t1
             t0 = mem8[t0]
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
-        // @loc code_chrome.hydro:1072
+        // @loc code_chrome.hydro:1076
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 476]
@@ -6728,33 +6750,34 @@ prefs_sync:
                 goto .L80
             end
             .L81:
-        // @loc code_chrome.hydro:1073
+        // @loc code_chrome.hydro:1077
             t0 = mem64[stack + frame.l13]
             mem32[r_s0 + 476] = t0
-        // @loc code_chrome.hydro:1074
+        // @loc code_chrome.hydro:1078
             t0 = mem64[stack + frame.l14]
             mem32[r_s0 + 480] = t0
-        // @loc code_chrome.hydro:1075
+        // @loc code_chrome.hydro:1079
             a0 := r_s1
             t0 = smem32[r_s0 + 32]
             a1 := t0
             invoke milotic.clear_children
-        // @loc code_chrome.hydro:1076
+        // @loc code_chrome.hydro:1080
             t0 = 0
             mem32[r_s0 + 164] = t0
-        // @loc code_chrome.hydro:1077
-        // @loc code_chrome.hydro:1078
-            r_s3 = 0
-        // @loc code_chrome.hydro:1079
+        // @loc code_chrome.hydro:1081
+        // @loc code_chrome.hydro:1082
+        // @loc code_chrome.hydro:1083
+            r_s2 = 0
+        // @loc code_chrome.hydro:1084
             .L82:
             t0 = mem64[stack + frame.l13]
-            if r_s3 >=u t0 then
+            if r_s2 >=u t0 then
                 goto .L83
             end
-            if r_s3 >=u 24 then
+            if r_s2 >=u 24 then
                 goto .L83
             end
-        // @loc code_chrome.hydro:1080
+        // @loc code_chrome.hydro:1085
             a0 := r_s1
             t0 = smem32[r_s0 + 32]
             a1 := t0
@@ -6762,54 +6785,53 @@ prefs_sync:
             invoke milotic.add_node
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
-        // @loc code_chrome.hydro:1081
-            t0 = mem64[stack + frame.l17]
-            if t0 <s 0 then
+            r_s4 := t0
+        // @loc code_chrome.hydro:1086
+            if r_s4 <s 0 then
             goto .L83
             end
-        // @loc code_chrome.hydro:1082
+        // @loc code_chrome.hydro:1087
             t0 := r_s0
             t0 += 68
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
+            t0 := r_s2
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 := r_s4
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:1083
-            t0 := r_s3
+        // @loc code_chrome.hydro:1088
+            t0 := r_s2
             t0 += 1
             t0:32 := t0:32
             mem32[r_s0 + 164] = t0
-        // @loc code_chrome.hydro:1084
+        // @loc code_chrome.hydro:1089
             a0 := r_s1
-            a1 = mem64[stack + frame.l17]
-            addr.near @t0, _hstr_5565
+            a1 := r_s4
+            addr.near @t0, _hstr_5587
             a2 := t0
             a3 = 16
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:1085
+        // @loc code_chrome.hydro:1090
             t0 = mem64[stack + frame.l14]
-            if r_s3 == t0 then
-        // @loc code_chrome.hydro:1086
+            if r_s2 == t0 then
+        // @loc code_chrome.hydro:1091
             a0 := r_s1
-            a1 = mem64[stack + frame.l17]
-            addr.near @t0, _hstr_5577
+            a1 := r_s4
+            addr.near @t0, _hstr_5599
             a2 := t0
             a3 = 6
             invoke milotic.add_class
             t0 := r0
             t0:32 := t0:32
             end
-        // @loc code_chrome.hydro:1088
+        // @loc code_chrome.hydro:1093
             a0 = mem64[stack + frame.l2]
-            a1 := r_s3
+            a1 := r_s2
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -6820,65 +6842,91 @@ prefs_sync:
             invoke core.chrome_prefs_theme_name
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l18] = t0
-        // @loc code_chrome.hydro:1089
+            mem64[stack + frame.l19] = t0
+        // @loc code_chrome.hydro:1094
             a0 := r_s1
-            a1 = mem64[stack + frame.l17]
+            a1 := r_s4
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a2 := t0
-            t0 = mem64[stack + frame.l18]
+            t0 = mem64[stack + frame.l19]
             a3 := t0
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:1090
-            r_s3 += 1
-            r_s3:32 := r_s3:32
+        // @loc code_chrome.hydro:1095
+            a0 = mem64[stack + frame.l2]
+            a1 := r_s2
+            addr_stack @t0, frame.l16
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t0 <<= 2
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a2 := t0
+            invoke core.prefs_theme_colors
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.l20] = t0
+        // @loc code_chrome.hydro:1096
+            a0 := r_s1
+            a1 := r_s4
+            addr_stack @t0, frame.l16
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t0 <<= 2
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a2 := t0
+            a3 = mem64[stack + frame.l20]
+            invoke milotic.set_node_stripes
+        // @loc code_chrome.hydro:1097
+            r_s2 += 1
+            r_s2:32 := r_s2:32
             goto .L82
             .L83:
-        // @loc code_chrome.hydro:1092
+        // @loc code_chrome.hydro:1099
             t0 = 1
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:1093
+        // @loc code_chrome.hydro:1100
             t0 = 1
             mem64[stack + frame.l7] = t0
             .L80:
-        // @loc code_chrome.hydro:1097
+        // @loc code_chrome.hydro:1104
             a0 = mem64[stack + frame.l2]
             a1 = mem64[stack + frame.l10]
             invoke prefs_value_hash
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l19] = t0
-        // @loc code_chrome.hydro:1098
-            t0 = mem64[stack + frame.l19]
+            mem64[stack + frame.l21] = t0
+        // @loc code_chrome.hydro:1105
+            t0 = mem64[stack + frame.l21]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 484]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc code_chrome.hydro:1099
-            t0 = mem64[stack + frame.l19]
+        // @loc code_chrome.hydro:1106
+            t0 = mem64[stack + frame.l21]
             mem32[r_s0 + 484] = t0
-        // @loc code_chrome.hydro:1100
-            r_s2 = 0
-        // @loc code_chrome.hydro:1101
-        // @loc code_chrome.hydro:1102
+        // @loc code_chrome.hydro:1107
+            r_s3 = 0
+        // @loc code_chrome.hydro:1108
+        // @loc code_chrome.hydro:1109
             .L84:
             t0 = mem32[r_s0 + 440]
-            if r_s2 >=u t0 then
+            if r_s3 >=u t0 then
                 goto .L85
             end
-        // @loc code_chrome.hydro:1103
+        // @loc code_chrome.hydro:1110
             a0 = mem64[stack + frame.l2]
             t0 := r_s0
             t0 += 168
             mem64[stack + frame.e0] = t0
-            t0 := r_s2
+            t0 := r_s3
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
@@ -6887,41 +6935,41 @@ prefs_sync:
             invoke core.chrome_prefs_setting_value
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l22] = t0
-        // @loc code_chrome.hydro:1104
+            mem64[stack + frame.l24] = t0
+        // @loc code_chrome.hydro:1111
             t0 := r_s0
             t0 += 232
             mem64[stack + frame.e0] = t0
-            t0 := r_s2
+            t0 := r_s3
             t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = mem8[t0]
             if t0 == 0 then
-        // @loc code_chrome.hydro:1105
+        // @loc code_chrome.hydro:1112
             a0 := r_s1
             t0 := r_s0
             t0 += 248
             mem64[stack + frame.e0] = t0
-            t0 := r_s2
+            t0 := r_s3
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = smem32[t0]
             a1 := t0
-            a2 = mem64[stack + frame.l22]
+            a2 = mem64[stack + frame.l24]
             invoke milotic.set_checked
             else
-        // @loc code_chrome.hydro:1106
+        // @loc code_chrome.hydro:1113
             t0 := r_s0
             t0 += 232
             mem64[stack + frame.e0] = t0
-            t0 := r_s2
+            t0 := r_s3
             t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = mem8[t0]
             if t0 == 1 then
-        // @loc code_chrome.hydro:1107
-            addr_stack @t0, frame.l21
+        // @loc code_chrome.hydro:1114
+            addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
@@ -6929,18 +6977,24 @@ prefs_sync:
             a0 := t0
             a1 = 0
             a2 = 12
-            a3 = mem64[stack + frame.l22]
+            a3 = mem64[stack + frame.l24]
             invoke append_u32
             t0 := r0
             t0:32 := t0:32
-            r_s4 := t0
-        // @loc code_chrome.hydro:1108
-            t0 = 32
-            addr_stack @t1, frame.l21
-            mem8[t1 + r_s4] = t0
-            addr_stack @t0, frame.l21
+            mem64[stack + frame.l25] = t0
+        // @loc code_chrome.hydro:1115
+            addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
-            t0 := r_s4
+            t0 = mem64[stack + frame.l25]
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 32
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+            addr_stack @t0, frame.l23
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l25]
             t0 += 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
@@ -6949,9 +7003,9 @@ prefs_sync:
             t0 = 112
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            addr_stack @t0, frame.l21
+            addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
-            t0 := r_s4
+            t0 = mem64[stack + frame.l25]
             t0 += 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
@@ -6960,61 +7014,63 @@ prefs_sync:
             t0 = 116
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            r_s4 += 3
-            r_s4:32 := r_s4:32
-        // @loc code_chrome.hydro:1109
+            t0 = mem64[stack + frame.l25]
+            t0 += 3
+            t0:32 := t0:32
+            mem64[stack + frame.l25] = t0
+        // @loc code_chrome.hydro:1116
             a0 := r_s1
             t0 := r_s0
             t0 += 312
             mem64[stack + frame.e0] = t0
-            t0 := r_s2
+            t0 := r_s3
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = smem32[t0]
             a1 := t0
-            addr_stack @t0, frame.l21
+            addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a2 := t0
-            t0 := r_s4
+            t0 = mem64[stack + frame.l25]
             a3 := t0
             invoke milotic.set_text
             t0 := r0
             t0:32 := t0:32
             else
-        // @loc code_chrome.hydro:1111
+        // @loc code_chrome.hydro:1118
             a0 := r_s1
             t0 := r_s0
             t0 += 248
             mem64[stack + frame.e0] = t0
-            t0 := r_s2
+            t0 := r_s3
             t0 <<= 2
             t1 = mem64[stack + frame.e0]
             t0 += t1
             t0 = smem32[t0]
             a1 := t0
-            t0 = mem64[stack + frame.l22]
+            t0 = mem64[stack + frame.l24]
             t0 = sext32(t0)
             a2 := t0
             invoke milotic.set_value
             end
             end
-        // @loc code_chrome.hydro:1113
-            r_s2 += 1
-            r_s2:32 := r_s2:32
+        // @loc code_chrome.hydro:1120
+            r_s3 += 1
+            r_s3:32 := r_s3:32
             goto .L84
             .L85:
-        // @loc code_chrome.hydro:1115
+        // @loc code_chrome.hydro:1122
             t0 = 1
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:1116
+        // @loc code_chrome.hydro:1123
             t0 = 1
             mem64[stack + frame.l7] = t0
             end
-        // @loc code_chrome.hydro:1119
+        // @loc code_chrome.hydro:1126
             t0 := r_s1
             t1 = 9432
             t0 += t1
@@ -7023,16 +7079,16 @@ prefs_sync:
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc code_chrome.hydro:1120
+        // @loc code_chrome.hydro:1127
             t0 = mem8[r_s1 + 129]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l7] = t0
             end
-        // @loc code_chrome.hydro:1122
+        // @loc code_chrome.hydro:1129
             t0 = mem64[stack + frame.l6]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:1123
+        // @loc code_chrome.hydro:1130
             a0 := r_s1
             a1 = mem64[stack + frame.l5]
             a2 = mem64[stack + frame.l8]
@@ -7042,7 +7098,7 @@ prefs_sync:
             t0 = mem32[t0]
             a3 := t0
             invoke milotic.resolve
-        // @loc code_chrome.hydro:1124
+        // @loc code_chrome.hydro:1131
             t0 := r_s1
             t1 = 9432
             t0 += t1
@@ -7050,11 +7106,11 @@ prefs_sync:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc code_chrome.hydro:1125
+        // @loc code_chrome.hydro:1132
             t0 = 1
             mem64[stack + frame.l7] = t0
             end
-        // @loc code_chrome.hydro:1127
+        // @loc code_chrome.hydro:1134
             t0 = mem64[stack + frame.l7]
             if t0 == 0 then
                 goto .L86
@@ -7069,18 +7125,18 @@ prefs_sync:
             if t0 <=s 0 then
                 goto .L86
             end
-        // @loc code_chrome.hydro:1128
+        // @loc code_chrome.hydro:1135
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 16]
-            mem64[stack + frame.l24] = t0
-        // @loc code_chrome.hydro:1129
-            t0 = mem64[stack + frame.l24]
+            mem64[stack + frame.l26] = t0
+        // @loc code_chrome.hydro:1136
+            t0 = mem64[stack + frame.l26]
             t1 = 32768
             if t0 <u t1 then
             movi @t0, 65536
-            mem64[stack + frame.l24] = t0
+            mem64[stack + frame.l26] = t0
             end
-        // @loc code_chrome.hydro:1130
+        // @loc code_chrome.hydro:1137
             a0 := r_s1
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0]
@@ -7088,7 +7144,7 @@ prefs_sync:
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 4]
             a2 := t0
-            a3 = mem64[stack + frame.l24]
+            a3 = mem64[stack + frame.l26]
             t0 = mem64[stack + frame.l3]
             if_abi win64_x64
                 mov [rsp + 32], @t0
@@ -7098,25 +7154,25 @@ prefs_sync:
                 mov x4, @t0
             end
             invoke milotic.layout
-        // @loc code_chrome.hydro:1131
+        // @loc code_chrome.hydro:1138
             t0 = 0
             mem8[r_s1 + 129] = t0
-        // @loc code_chrome.hydro:1132
+        // @loc code_chrome.hydro:1139
             t0 = 1
             mem32[r_s0 + 488] = t0
-        // @loc code_chrome.hydro:1133
+        // @loc code_chrome.hydro:1140
             t0 = mem64[stack + frame.l1]
             t0 += 28
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:1134
+        // @loc code_chrome.hydro:1141
             t0 = 1
             r0 := t0
             goto .ret
             .L86:
-        // @loc code_chrome.hydro:1136
+        // @loc code_chrome.hydro:1143
             t0 = 0
             r0 := t0
         .ret:
@@ -7124,24 +7180,24 @@ prefs_sync:
         ret
     end
 
-// @hydro-local prefs_on_pointer cp *CodePrefs code_chrome.hydro 1139 1 0 0 8 7
-// @hydro-local prefs_on_pointer ps *core.PrefsState code_chrome.hydro 1139 1 3 0 8 7
-// @hydro-local prefs_on_pointer st *core.State code_chrome.hydro 1139 0 0 0 8 3
-// @hydro-local prefs_on_pointer ev const*proto.PointerEvent code_chrome.hydro 1139 0 0 8 8 3
-// @hydro-local prefs_on_pointer now_ns u64 code_chrome.hydro 1139 0 0 16 8 3
-// @hydro-local prefs_on_pointer out *core.Outcome code_chrome.hydro 1139 1 2 0 8 7
-// @hydro-local prefs_on_pointer tree *mtypes.Tree code_chrome.hydro 1143 0 0 24 8 2
-// @hydro-local prefs_on_pointer kind u32 code_chrome.hydro 1145 0 0 32 4 2
-// @hydro-local prefs_on_pointer lx i32 code_chrome.hydro 1146 0 0 40 4 2
-// @hydro-local prefs_on_pointer ly i32 code_chrome.hydro 1147 0 0 48 4 2
-// @hydro-local prefs_on_pointer ev_k u32 code_chrome.hydro 1161 0 0 56 4 2
-// @hydro-local prefs_on_pointer now_ms u64 code_chrome.hydro 1162 0 0 64 8 2
-// @hydro-local prefs_on_pointer nid i32 code_chrome.hydro 1178 1 4 0 4 6
-// @hydro-local prefs_on_pointer ti u32 code_chrome.hydro 1203 0 0 72 4 2
-// @hydro-local prefs_on_pointer k u32 code_chrome.hydro 1213 1 1 0 4 6
-// @hydro-local prefs_on_pointer ci u32 code_chrome.hydro 1230 0 0 80 4 2
-// @hydro-local prefs_on_pointer k u32 code_chrome.hydro 1241 0 0 88 4 2
-// @loc code_chrome.hydro:1139
+// @hydro-local prefs_on_pointer cp *CodePrefs code_chrome.hydro 1146 1 0 0 8 7
+// @hydro-local prefs_on_pointer ps *core.PrefsState code_chrome.hydro 1146 1 3 0 8 7
+// @hydro-local prefs_on_pointer st *core.State code_chrome.hydro 1146 0 0 0 8 3
+// @hydro-local prefs_on_pointer ev const*proto.PointerEvent code_chrome.hydro 1146 0 0 8 8 3
+// @hydro-local prefs_on_pointer now_ns u64 code_chrome.hydro 1146 0 0 16 8 3
+// @hydro-local prefs_on_pointer out *core.Outcome code_chrome.hydro 1146 1 2 0 8 7
+// @hydro-local prefs_on_pointer tree *mtypes.Tree code_chrome.hydro 1150 0 0 24 8 2
+// @hydro-local prefs_on_pointer kind u32 code_chrome.hydro 1152 0 0 32 4 2
+// @hydro-local prefs_on_pointer lx i32 code_chrome.hydro 1153 0 0 40 4 2
+// @hydro-local prefs_on_pointer ly i32 code_chrome.hydro 1154 0 0 48 4 2
+// @hydro-local prefs_on_pointer ev_k u32 code_chrome.hydro 1168 0 0 56 4 2
+// @hydro-local prefs_on_pointer now_ms u64 code_chrome.hydro 1169 0 0 64 8 2
+// @hydro-local prefs_on_pointer nid i32 code_chrome.hydro 1185 1 4 0 4 6
+// @hydro-local prefs_on_pointer ti u32 code_chrome.hydro 1210 0 0 72 4 2
+// @hydro-local prefs_on_pointer k u32 code_chrome.hydro 1220 1 1 0 4 6
+// @hydro-local prefs_on_pointer ci u32 code_chrome.hydro 1237 0 0 80 4 2
+// @hydro-local prefs_on_pointer k u32 code_chrome.hydro 1248 0 0 88 4 2
+// @loc code_chrome.hydro:1146
 align 4
 prefs_on_pointer:
     do
@@ -7167,39 +7223,39 @@ prefs_on_pointer:
             r_s3 := a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc code_chrome.hydro:1140
+        // @loc code_chrome.hydro:1147
             t0 = 0
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1141
+        // @loc code_chrome.hydro:1148
             t0 = 0
             mem32[r_s2 + 4] = t0
-        // @loc code_chrome.hydro:1142
+        // @loc code_chrome.hydro:1149
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:1143
+        // @loc code_chrome.hydro:1150
             t0 = mem64[r_s0]
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:1144
+        // @loc code_chrome.hydro:1151
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l4]
             invoke milotic.set_clock_ns
-        // @loc code_chrome.hydro:1145
+        // @loc code_chrome.hydro:1152
             t0 = mem64[stack + frame.l3]
             t0 = mem32[t0 + 16]
             mem64[stack + frame.l7] = t0
-        // @loc code_chrome.hydro:1146
+        // @loc code_chrome.hydro:1153
             t0 = mem64[stack + frame.l3]
             t0 = smem32[t0 + 20]
             t0 >>>= 8
             mem64[stack + frame.l8] = t0
-        // @loc code_chrome.hydro:1147
+        // @loc code_chrome.hydro:1154
             t0 = mem64[stack + frame.l3]
             t0 = smem32[t0 + 24]
             t0 >>>= 8
             mem64[stack + frame.l9] = t0
-        // @loc code_chrome.hydro:1149
+        // @loc code_chrome.hydro:1156
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -7207,20 +7263,20 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1150
+        // @loc code_chrome.hydro:1157
             a0 = mem64[stack + frame.l6]
             invoke milotic.on_pointer_leave
-        // @loc code_chrome.hydro:1151
+        // @loc code_chrome.hydro:1158
             t0 = mem64[stack + frame.l6]
             t0 = mem32[t0 + 204]
             if t0 >u 0 then
             t0 = 1
             mem32[r_s3 + 28] = t0
             end
-        // @loc code_chrome.hydro:1152
+        // @loc code_chrome.hydro:1159
             goto .ret
             else
-        // @loc code_chrome.hydro:1153
+        // @loc code_chrome.hydro:1160
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = 6
@@ -7228,7 +7284,7 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1154
+        // @loc code_chrome.hydro:1161
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l8]
             a2 = mem64[stack + frame.l9]
@@ -7239,22 +7295,22 @@ prefs_on_pointer:
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:1155
+        // @loc code_chrome.hydro:1162
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1156
+        // @loc code_chrome.hydro:1163
             t0 = 7
             mem32[r_s2] = t0
             end
-        // @loc code_chrome.hydro:1158
+        // @loc code_chrome.hydro:1165
             goto .ret
             end
             end
-        // @loc code_chrome.hydro:1161
+        // @loc code_chrome.hydro:1168
             t0 = 0
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
-        // @loc code_chrome.hydro:1162
+        // @loc code_chrome.hydro:1169
             t0 = mem64[stack + frame.l4]
             movi @t1, 1000000
             if t1 == 0 then
@@ -7270,7 +7326,7 @@ prefs_on_pointer:
                 end
             end
             mem64[stack + frame.l11] = t0
-        // @loc code_chrome.hydro:1163
+        // @loc code_chrome.hydro:1170
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -7290,7 +7346,7 @@ prefs_on_pointer:
                 goto .L87
             end
             .L88:
-        // @loc code_chrome.hydro:1164
+        // @loc code_chrome.hydro:1171
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l8]
             a2 = mem64[stack + frame.l9]
@@ -7298,27 +7354,27 @@ prefs_on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
-        // @loc code_chrome.hydro:1165
+        // @loc code_chrome.hydro:1172
             t0 = mem64[stack + frame.l6]
             t0 = mem8[t0 + 127]
             t0:32 := t0:32
             mem32[r_s3 + 32] = t0
-        // @loc code_chrome.hydro:1166
+        // @loc code_chrome.hydro:1173
             t0 = mem64[stack + frame.l6]
             t0 = mem32[t0 + 204]
             if t0 >u 0 then
-        // @loc code_chrome.hydro:1167
+        // @loc code_chrome.hydro:1174
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1168
+        // @loc code_chrome.hydro:1175
             t0 = 7
             mem32[r_s2] = t0
             end
-        // @loc code_chrome.hydro:1170
+        // @loc code_chrome.hydro:1177
             goto .ret
             goto .L89
             .L87:
-        // @loc code_chrome.hydro:1171
+        // @loc code_chrome.hydro:1178
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -7326,7 +7382,7 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1172
+        // @loc code_chrome.hydro:1179
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l8]
             a2 = mem64[stack + frame.l9]
@@ -7354,7 +7410,7 @@ prefs_on_pointer:
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
             else
-        // @loc code_chrome.hydro:1173
+        // @loc code_chrome.hydro:1180
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = 5
@@ -7362,7 +7418,7 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1174
+        // @loc code_chrome.hydro:1181
             a0 = mem64[stack + frame.l6]
             a1 = mem64[stack + frame.l8]
             a2 = mem64[stack + frame.l9]
@@ -7392,17 +7448,17 @@ prefs_on_pointer:
             end
             end
             .L89:
-        // @loc code_chrome.hydro:1177
+        // @loc code_chrome.hydro:1184
             t0 = mem64[stack + frame.l6]
             t0 = mem8[t0 + 127]
             t0:32 := t0:32
             mem32[r_s3 + 32] = t0
-        // @loc code_chrome.hydro:1178
+        // @loc code_chrome.hydro:1185
             t0 = mem64[stack + frame.l6]
             t0 += 464
             t0 = smem32[t0 + 4]
             r_s4 := t0
-        // @loc code_chrome.hydro:1180
+        // @loc code_chrome.hydro:1187
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 6
@@ -7410,13 +7466,13 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1181
+        // @loc code_chrome.hydro:1188
             t0 = 1
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1182
+        // @loc code_chrome.hydro:1189
             goto .ret
             else
-        // @loc code_chrome.hydro:1183
+        // @loc code_chrome.hydro:1190
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 14
@@ -7424,13 +7480,13 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1184
+        // @loc code_chrome.hydro:1191
             t0 = 15
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1185
+        // @loc code_chrome.hydro:1192
             goto .ret
             else
-        // @loc code_chrome.hydro:1186
+        // @loc code_chrome.hydro:1193
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 7
@@ -7438,13 +7494,13 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1187
+        // @loc code_chrome.hydro:1194
             t0 = 2
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1188
+        // @loc code_chrome.hydro:1195
             goto .ret
             else
-        // @loc code_chrome.hydro:1189
+        // @loc code_chrome.hydro:1196
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 8
@@ -7452,13 +7508,13 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1190
+        // @loc code_chrome.hydro:1197
             t0 = 3
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1191
+        // @loc code_chrome.hydro:1198
             goto .ret
             else
-        // @loc code_chrome.hydro:1192
+        // @loc code_chrome.hydro:1199
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 9
@@ -7466,18 +7522,18 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1193
+        // @loc code_chrome.hydro:1200
             t0 = 4
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1194
+        // @loc code_chrome.hydro:1201
             t0 = mem64[stack + frame.l6]
             t0 += 464
             t0 = mem32[t0 + 12]
             mem32[r_s2 + 4] = t0
-        // @loc code_chrome.hydro:1195
+        // @loc code_chrome.hydro:1202
             goto .ret
             else
-        // @loc code_chrome.hydro:1196
+        // @loc code_chrome.hydro:1203
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -7485,28 +7541,28 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1197
+        // @loc code_chrome.hydro:1204
             t0 = smem32[r_s0 + 20]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1198
+        // @loc code_chrome.hydro:1205
             a0 = mem64[stack + frame.l2]
             invoke core.chrome_prefs_reset
             t0 := r0
             t0:32 := t0:32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1199
+        // @loc code_chrome.hydro:1206
             t0 = 1
             mem32[r_s0 + 488] = t0
-        // @loc code_chrome.hydro:1200
+        // @loc code_chrome.hydro:1207
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1201
+        // @loc code_chrome.hydro:1208
             goto .ret
             end
-        // @loc code_chrome.hydro:1203
+        // @loc code_chrome.hydro:1210
             t0 = 0
             mem64[stack + frame.l13] = t0
-        // @loc code_chrome.hydro:1204
+        // @loc code_chrome.hydro:1211
             .L90:
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e0] = t0
@@ -7516,7 +7572,7 @@ prefs_on_pointer:
             if t0 >=u t1 then
                 goto .L91
             end
-        // @loc code_chrome.hydro:1205
+        // @loc code_chrome.hydro:1212
             t0 := r_s0
             t0 += 68
             mem64[stack + frame.e0] = t0
@@ -7526,38 +7582,38 @@ prefs_on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1206
+        // @loc code_chrome.hydro:1213
             a0 = mem64[stack + frame.l2]
             a1 = mem64[stack + frame.l13]
             invoke core.chrome_prefs_select_theme
             t0 := r0
             t0:32 := t0:32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1207
+        // @loc code_chrome.hydro:1214
             t0 = 1
             mem32[r_s0 + 488] = t0
-        // @loc code_chrome.hydro:1208
+        // @loc code_chrome.hydro:1215
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1209
+        // @loc code_chrome.hydro:1216
             goto .ret
             end
-        // @loc code_chrome.hydro:1211
+        // @loc code_chrome.hydro:1218
             t0 = mem64[stack + frame.l13]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             goto .L90
             .L91:
-        // @loc code_chrome.hydro:1213
+        // @loc code_chrome.hydro:1220
             r_s1 = 0
-        // @loc code_chrome.hydro:1214
+        // @loc code_chrome.hydro:1221
             .L92:
             t0 = mem32[r_s0 + 440]
             if r_s1 >=u t0 then
                 goto .L93
             end
-        // @loc code_chrome.hydro:1215
+        // @loc code_chrome.hydro:1222
             t0 := r_s0
             t0 += 232
             mem64[stack + frame.e0] = t0
@@ -7566,7 +7622,7 @@ prefs_on_pointer:
             t0 += t1
             t0 = mem8[t0]
             if t0 == 1 then
-        // @loc code_chrome.hydro:1216
+        // @loc code_chrome.hydro:1223
             t0 := r_s0
             t0 += 248
             mem64[stack + frame.e0] = t0
@@ -7576,7 +7632,7 @@ prefs_on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1217
+        // @loc code_chrome.hydro:1224
             a0 = mem64[stack + frame.l2]
             t0 := r_s0
             t0 += 168
@@ -7592,14 +7648,14 @@ prefs_on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1218
+        // @loc code_chrome.hydro:1225
             t0 = 1
             mem32[r_s0 + 488] = t0
             t0 = 1
             mem32[r_s3 + 28] = t0
             goto .ret
             else
-        // @loc code_chrome.hydro:1219
+        // @loc code_chrome.hydro:1226
             t0 := r_s0
             t0 += 312
             mem64[stack + frame.e0] = t0
@@ -7609,7 +7665,7 @@ prefs_on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1220
+        // @loc code_chrome.hydro:1227
             a0 = mem64[stack + frame.l2]
             t0 := r_s0
             t0 += 168
@@ -7625,14 +7681,14 @@ prefs_on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1221
+        // @loc code_chrome.hydro:1228
             t0 = 1
             mem32[r_s0 + 488] = t0
             t0 = 1
             mem32[r_s3 + 28] = t0
             goto .ret
             else
-        // @loc code_chrome.hydro:1222
+        // @loc code_chrome.hydro:1229
             t0 := r_s0
             t0 += 376
             mem64[stack + frame.e0] = t0
@@ -7642,7 +7698,7 @@ prefs_on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1223
+        // @loc code_chrome.hydro:1230
             a0 = mem64[stack + frame.l2]
             t0 := r_s0
             t0 += 168
@@ -7658,7 +7714,7 @@ prefs_on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1224
+        // @loc code_chrome.hydro:1231
             t0 = 1
             mem32[r_s0 + 488] = t0
             t0 = 1
@@ -7668,13 +7724,13 @@ prefs_on_pointer:
             end
             end
             end
-        // @loc code_chrome.hydro:1227
+        // @loc code_chrome.hydro:1234
             r_s1 += 1
             r_s1:32 := r_s1:32
             goto .L92
             .L93:
             else
-        // @loc code_chrome.hydro:1229
+        // @loc code_chrome.hydro:1236
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -7682,16 +7738,16 @@ prefs_on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc code_chrome.hydro:1230
+        // @loc code_chrome.hydro:1237
             t0 = 0
             mem64[stack + frame.l15] = t0
-        // @loc code_chrome.hydro:1231
+        // @loc code_chrome.hydro:1238
             .L94:
             t0 = mem64[stack + frame.l15]
             if t0 >=u 6 then
                 goto .L95
             end
-        // @loc code_chrome.hydro:1232
+        // @loc code_chrome.hydro:1239
             t0 := r_s0
             t0 += 44
             mem64[stack + frame.e0] = t0
@@ -7701,33 +7757,33 @@ prefs_on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1233
+        // @loc code_chrome.hydro:1240
             t0 = mem64[stack + frame.l15]
             t0 = zext8(t0)
             mem8[r_s3 + 56] = t0
-        // @loc code_chrome.hydro:1234
+        // @loc code_chrome.hydro:1241
             t0 = 1
             mem32[r_s0 + 488] = t0
-        // @loc code_chrome.hydro:1235
+        // @loc code_chrome.hydro:1242
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1236
+        // @loc code_chrome.hydro:1243
             t0 = 7
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1237
+        // @loc code_chrome.hydro:1244
             goto .ret
             end
-        // @loc code_chrome.hydro:1239
+        // @loc code_chrome.hydro:1246
             t0 = mem64[stack + frame.l15]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
             goto .L94
             .L95:
-        // @loc code_chrome.hydro:1241
+        // @loc code_chrome.hydro:1248
             t0 = 0
             mem64[stack + frame.l16] = t0
-        // @loc code_chrome.hydro:1242
+        // @loc code_chrome.hydro:1249
             .L96:
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.e0] = t0
@@ -7737,7 +7793,7 @@ prefs_on_pointer:
             if t0 >=u t1 then
                 goto .L97
             end
-        // @loc code_chrome.hydro:1243
+        // @loc code_chrome.hydro:1250
             t0 := r_s0
             t0 += 248
             mem64[stack + frame.e0] = t0
@@ -7747,7 +7803,7 @@ prefs_on_pointer:
             t0 += t1
             t0 = smem32[t0]
             if r_s4 == t0 then
-        // @loc code_chrome.hydro:1244
+        // @loc code_chrome.hydro:1251
             a0 = mem64[stack + frame.l2]
             t0 := r_s0
             t0 += 168
@@ -7767,16 +7823,16 @@ prefs_on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s2] = t0
-        // @loc code_chrome.hydro:1245
+        // @loc code_chrome.hydro:1252
             t0 = 1
             mem32[r_s0 + 488] = t0
-        // @loc code_chrome.hydro:1246
+        // @loc code_chrome.hydro:1253
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1247
+        // @loc code_chrome.hydro:1254
             goto .ret
             end
-        // @loc code_chrome.hydro:1249
+        // @loc code_chrome.hydro:1256
             t0 = mem64[stack + frame.l16]
             t0 += 1
             t0:32 := t0:32
@@ -7790,14 +7846,14 @@ prefs_on_pointer:
             end
             end
             end
-        // @loc code_chrome.hydro:1253
+        // @loc code_chrome.hydro:1260
             t0 = mem64[stack + frame.l6]
             t0 = mem32[t0 + 204]
             if t0 >u 0 then
-        // @loc code_chrome.hydro:1254
+        // @loc code_chrome.hydro:1261
             t0 = 1
             mem32[r_s3 + 28] = t0
-        // @loc code_chrome.hydro:1255
+        // @loc code_chrome.hydro:1262
             t0 = mem32[r_s2]
             if t0 == 0 then
             t0 = 7
@@ -7809,14 +7865,14 @@ prefs_on_pointer:
         ret
     end
 
-// @hydro-local prefs_on_key cp *CodePrefs code_chrome.hydro 1259 1 3 0 8 7
-// @hydro-local prefs_on_key ps *core.PrefsState code_chrome.hydro 1259 0 0 0 8 3
-// @hydro-local prefs_on_key ev const*proto.KeyEvent code_chrome.hydro 1259 1 1 0 8 7
-// @hydro-local prefs_on_key out *core.Outcome code_chrome.hydro 1259 1 0 0 8 7
-// @hydro-local prefs_on_key is_down u32 code_chrome.hydro 1262 1 4 0 4 6
-// @hydro-local prefs_on_key kc u32 code_chrome.hydro 1267 1 2 0 4 6
-// @hydro-local prefs_on_key has_ctrl bool code_chrome.hydro 1268 0 0 8 1 2
-// @loc code_chrome.hydro:1259
+// @hydro-local prefs_on_key cp *CodePrefs code_chrome.hydro 1266 1 3 0 8 7
+// @hydro-local prefs_on_key ps *core.PrefsState code_chrome.hydro 1266 0 0 0 8 3
+// @hydro-local prefs_on_key ev const*proto.KeyEvent code_chrome.hydro 1266 1 1 0 8 7
+// @hydro-local prefs_on_key out *core.Outcome code_chrome.hydro 1266 1 0 0 8 7
+// @hydro-local prefs_on_key is_down u32 code_chrome.hydro 1269 1 4 0 4 6
+// @hydro-local prefs_on_key kc u32 code_chrome.hydro 1274 1 2 0 4 6
+// @hydro-local prefs_on_key has_ctrl bool code_chrome.hydro 1275 0 0 8 1 2
+// @loc code_chrome.hydro:1266
 align 4
 prefs_on_key:
     do
@@ -7829,15 +7885,15 @@ prefs_on_key:
             mem64[stack + frame.l1] = a1
             r_s1 := a2
             r_s0 := a3
-        // @loc code_chrome.hydro:1260
+        // @loc code_chrome.hydro:1267
             t0 = 0
             mem32[r_s0] = t0
-        // @loc code_chrome.hydro:1261
+        // @loc code_chrome.hydro:1268
             t0 = 0
             mem32[r_s0 + 4] = t0
-        // @loc code_chrome.hydro:1262
+        // @loc code_chrome.hydro:1269
             r_s4 = 0
-        // @loc code_chrome.hydro:1263
+        // @loc code_chrome.hydro:1270
             t0 = mem32[r_s1 + 28]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -7852,18 +7908,18 @@ prefs_on_key:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:1264
+        // @loc code_chrome.hydro:1271
             r_s4 = 1
             end
-        // @loc code_chrome.hydro:1266
+        // @loc code_chrome.hydro:1273
             if r_s4 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:1267
+        // @loc code_chrome.hydro:1274
             t0 = mem32[r_s1 + 16]
             t0:32 := t0:32
             r_s2 := t0
-        // @loc code_chrome.hydro:1268
+        // @loc code_chrome.hydro:1275
             t0 = mem32[r_s1 + 24]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -7878,7 +7934,7 @@ prefs_on_key:
                 t0 = 0
             end
             mem64[stack + frame.l6] = t0
-        // @loc code_chrome.hydro:1269
+        // @loc code_chrome.hydro:1276
             if r_s2 == 41 then
                 goto .L99
             end
@@ -7890,14 +7946,14 @@ prefs_on_key:
                 goto .L98
             end
             .L99:
-        // @loc code_chrome.hydro:1270
+        // @loc code_chrome.hydro:1277
             t0 = 1
             mem32[r_s0] = t0
-        // @loc code_chrome.hydro:1271
+        // @loc code_chrome.hydro:1278
             goto .ret
             goto .L100
             .L98:
-        // @loc code_chrome.hydro:1272
+        // @loc code_chrome.hydro:1279
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
                 goto .L101
@@ -7905,20 +7961,20 @@ prefs_on_key:
             if r_s2 ~= 20 then
                 goto .L101
             end
-        // @loc code_chrome.hydro:1273
+        // @loc code_chrome.hydro:1280
             t0 = 1
             mem32[r_s0] = t0
-        // @loc code_chrome.hydro:1274
+        // @loc code_chrome.hydro:1281
             t0 = 1
             mem32[r_s0 + 4] = t0
-        // @loc code_chrome.hydro:1275
+        // @loc code_chrome.hydro:1282
             goto .ret
             .L101:
             .L100:
-        // @loc code_chrome.hydro:1277
+        // @loc code_chrome.hydro:1284
             t0 = mem32[r_s3 + 16]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:1278
+        // @loc code_chrome.hydro:1285
             t0 = mem64[r_s3]
             a0 := t0
             a1 := r_s2
@@ -7937,18 +7993,18 @@ prefs_on_key:
             invoke milotic.on_key
             t0 := r0
             t0:32 := t0:32
-        // @loc code_chrome.hydro:1279
+        // @loc code_chrome.hydro:1286
             t0 = mem64[r_s3]
             t0 = mem32[t0 + 204]
             if t0 >u 0 then
-        // @loc code_chrome.hydro:1280
+        // @loc code_chrome.hydro:1287
             t0 = mem64[stack + frame.l1]
             t0 += 28
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc code_chrome.hydro:1281
+        // @loc code_chrome.hydro:1288
             t0 = 7
             mem32[r_s0] = t0
             end
@@ -7958,9 +8014,9 @@ prefs_on_key:
         ret
     end
 
-// @hydro-local prefs_needs_repaint cp const*CodePrefs code_chrome.hydro 1286 1 0 0 8 7
-// @hydro-local prefs_needs_repaint ps const*core.PrefsState code_chrome.hydro 1286 1 1 0 8 7
-// @loc code_chrome.hydro:1286
+// @hydro-local prefs_needs_repaint cp const*CodePrefs code_chrome.hydro 1293 1 0 0 8 7
+// @hydro-local prefs_needs_repaint ps const*core.PrefsState code_chrome.hydro 1293 1 1 0 8 7
+// @loc code_chrome.hydro:1293
 align 4
 prefs_needs_repaint:
     do
@@ -7971,14 +8027,14 @@ prefs_needs_repaint:
         frame save abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc code_chrome.hydro:1287
+        // @loc code_chrome.hydro:1294
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc code_chrome.hydro:1288
+        // @loc code_chrome.hydro:1295
             t0 = mem32[r_s0 + 488]
             if t0 ~= 0 then
                 goto .L103
@@ -7998,12 +8054,12 @@ prefs_needs_repaint:
                 goto .L102
             end
             .L103:
-        // @loc code_chrome.hydro:1289
+        // @loc code_chrome.hydro:1296
             t0 = 1
             r0 := t0
             goto .ret
             .L102:
-        // @loc code_chrome.hydro:1291
+        // @loc code_chrome.hydro:1298
             t0 = 0
             r0 := t0
         .ret:
@@ -8011,9 +8067,9 @@ prefs_needs_repaint:
         ret
     end
 
-// @hydro-local chrome_has_active_anim ch const*CodeChrome code_chrome.hydro 1294 1 0 0 8 7
-// @hydro-local chrome_has_active_anim cp const*CodePrefs code_chrome.hydro 1294 1 1 0 8 7
-// @loc code_chrome.hydro:1294
+// @hydro-local chrome_has_active_anim ch const*CodeChrome code_chrome.hydro 1301 1 0 0 8 7
+// @hydro-local chrome_has_active_anim cp const*CodePrefs code_chrome.hydro 1301 1 1 0 8 7
+// @loc code_chrome.hydro:1301
 align 4
 chrome_has_active_anim:
     do
@@ -8024,7 +8080,7 @@ chrome_has_active_anim:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc code_chrome.hydro:1295
+        // @loc code_chrome.hydro:1302
             t0 = mem32[r_s0 + 16]
             if t0 == 0 then
                 goto .L104
@@ -8041,7 +8097,7 @@ chrome_has_active_anim:
             r0 := t0
             goto .ret
             .L104:
-        // @loc code_chrome.hydro:1296
+        // @loc code_chrome.hydro:1303
             t0 = mem32[r_s1 + 16]
             if t0 == 0 then
                 goto .L105
@@ -8058,7 +8114,7 @@ chrome_has_active_anim:
             r0 := t0
             goto .ret
             .L105:
-        // @loc code_chrome.hydro:1297
+        // @loc code_chrome.hydro:1304
             t0 = 0
             r0 := t0
         .ret:
@@ -8066,13 +8122,13 @@ chrome_has_active_anim:
         ret
     end
 
-// @hydro-local chrome_tick_anim ch *CodeChrome code_chrome.hydro 1300 1 0 0 8 7
-// @hydro-local chrome_tick_anim cp *CodePrefs code_chrome.hydro 1300 1 1 0 8 7
-// @hydro-local chrome_tick_anim st *core.State code_chrome.hydro 1300 1 4 0 8 7
-// @hydro-local chrome_tick_anim ps *core.PrefsState code_chrome.hydro 1300 0 0 0 8 3
-// @hydro-local chrome_tick_anim now_ns u64 code_chrome.hydro 1300 1 3 0 8 7
-// @hydro-local chrome_tick_anim any u32 code_chrome.hydro 1301 1 2 0 4 6
-// @loc code_chrome.hydro:1300
+// @hydro-local chrome_tick_anim ch *CodeChrome code_chrome.hydro 1307 1 0 0 8 7
+// @hydro-local chrome_tick_anim cp *CodePrefs code_chrome.hydro 1307 1 1 0 8 7
+// @hydro-local chrome_tick_anim st *core.State code_chrome.hydro 1307 1 4 0 8 7
+// @hydro-local chrome_tick_anim ps *core.PrefsState code_chrome.hydro 1307 0 0 0 8 3
+// @hydro-local chrome_tick_anim now_ns u64 code_chrome.hydro 1307 1 3 0 8 7
+// @hydro-local chrome_tick_anim any u32 code_chrome.hydro 1308 1 2 0 4 6
+// @loc code_chrome.hydro:1307
 align 4
 chrome_tick_anim:
     do
@@ -8093,39 +8149,13 @@ chrome_tick_anim:
             r_s1 := a1
             r_s4 := a2
             mem64[stack + frame.l3] = a3
-        // @loc code_chrome.hydro:1301
+        // @loc code_chrome.hydro:1308
             r_s2 = 0
-        // @loc code_chrome.hydro:1302
+        // @loc code_chrome.hydro:1309
             t0 = mem32[r_s0 + 16]
             if t0 ~= 0 then
-        // @loc code_chrome.hydro:1303
-            t0 = mem64[r_s0]
-            a0 := t0
-            a1 := r_s3
-            invoke milotic.tick_animations
-            t0 := r0
-            t0:32 := t0:32
-            if t0 ~= 0 then
-        // @loc code_chrome.hydro:1304
-            t0 = 1
-            mem32[r_s0 + 796] = t0
-        // @loc code_chrome.hydro:1305
-            t0 := r_s4
-            movi @t1, 163880
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 = 1
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-        // @loc code_chrome.hydro:1306
-            r_s2 = 1
-            end
-            end
-        // @loc code_chrome.hydro:1309
-            t0 = mem32[r_s1 + 16]
-            if t0 ~= 0 then
         // @loc code_chrome.hydro:1310
-            t0 = mem64[r_s1]
+            t0 = mem64[r_s0]
             a0 := t0
             a1 := r_s3
             invoke milotic.tick_animations
@@ -8134,10 +8164,11 @@ chrome_tick_anim:
             if t0 ~= 0 then
         // @loc code_chrome.hydro:1311
             t0 = 1
-            mem32[r_s1 + 488] = t0
+            mem32[r_s0 + 796] = t0
         // @loc code_chrome.hydro:1312
-            t0 = mem64[stack + frame.l3]
-            t0 += 28
+            t0 := r_s4
+            movi @t1, 163880
+            t0 += t1
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
@@ -8147,6 +8178,31 @@ chrome_tick_anim:
             end
             end
         // @loc code_chrome.hydro:1316
+            t0 = mem32[r_s1 + 16]
+            if t0 ~= 0 then
+        // @loc code_chrome.hydro:1317
+            t0 = mem64[r_s1]
+            a0 := t0
+            a1 := r_s3
+            invoke milotic.tick_animations
+            t0 := r0
+            t0:32 := t0:32
+            if t0 ~= 0 then
+        // @loc code_chrome.hydro:1318
+            t0 = 1
+            mem32[r_s1 + 488] = t0
+        // @loc code_chrome.hydro:1319
+            t0 = mem64[stack + frame.l3]
+            t0 += 28
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc code_chrome.hydro:1320
+            r_s2 = 1
+            end
+            end
+        // @loc code_chrome.hydro:1323
             t0 := r_s2
             r0 := t0
         .ret:
@@ -8154,12 +8210,12 @@ chrome_tick_anim:
         ret
     end
 
-// @hydro-local prefs_paint cp *CodePrefs code_chrome.hydro 1319 1 1 0 8 7
-// @hydro-local prefs_paint ps *core.PrefsState code_chrome.hydro 1319 1 2 0 8 7
-// @hydro-local prefs_paint surf_dst *blit.BlitSurface code_chrome.hydro 1319 1 3 0 8 7
-// @hydro-local prefs_paint res const*core.RenderResources code_chrome.hydro 1319 1 0 0 8 7
-// @hydro-local prefs_paint pctx mtypes.PaintContext code_chrome.hydro 1321 0 0 0 152 2
-// @loc code_chrome.hydro:1319
+// @hydro-local prefs_paint cp *CodePrefs code_chrome.hydro 1326 1 1 0 8 7
+// @hydro-local prefs_paint ps *core.PrefsState code_chrome.hydro 1326 1 2 0 8 7
+// @hydro-local prefs_paint surf_dst *blit.BlitSurface code_chrome.hydro 1326 1 3 0 8 7
+// @hydro-local prefs_paint res const*core.RenderResources code_chrome.hydro 1326 1 0 0 8 7
+// @hydro-local prefs_paint pctx mtypes.PaintContext code_chrome.hydro 1328 0 0 0 152 2
+// @loc code_chrome.hydro:1326
 align 4
 prefs_paint:
     do
@@ -8172,12 +8228,12 @@ prefs_paint:
             r_s2 := a1
             r_s3 := a2
             r_s0 := a3
-        // @loc code_chrome.hydro:1320
+        // @loc code_chrome.hydro:1327
             t0 = mem32[r_s1 + 16]
             if t0 == 0 then
             goto .ret
             end
-        // @loc code_chrome.hydro:1321
+        // @loc code_chrome.hydro:1328
             addr_stack @t0, frame.l4
             mem64[stack + frame.e0] = t0
             a0 = 0
@@ -8213,20 +8269,20 @@ prefs_paint:
             t1 = mem64[stack + frame.e0]
             t1 += 40
             mem64[t1] = t0
-        // @loc code_chrome.hydro:1330
+        // @loc code_chrome.hydro:1337
             t0 = mem64[r_s1]
             a0 := t0
             addr_stack @t0, frame.l4
             a1 := t0
             invoke milotic.paint
-        // @loc code_chrome.hydro:1331
+        // @loc code_chrome.hydro:1338
             t0 = mem64[r_s1]
             a0 := t0
             invoke mtypes.clear_dirty
-        // @loc code_chrome.hydro:1332
+        // @loc code_chrome.hydro:1339
             t0 = 0
             mem32[r_s1 + 488] = t0
-        // @loc code_chrome.hydro:1333
+        // @loc code_chrome.hydro:1340
             t0 = 0
             mem32[r_s2 + 28] = t0
         .ret:
@@ -8297,125 +8353,125 @@ _hstr_1076:
     byte "folder-symbolic", 0
 _hstr_1086:
     byte "text-x-generic-symbolic", 0
-_hstr_1474:
+_hstr_1483:
     byte "Code", 0
-_hstr_1625:
+_hstr_1634:
     byte "NO FOLDER OPEN", 0
-_hstr_2124:
+_hstr_2133:
     byte "Plain Text", 0
-_hstr_2157:
+_hstr_2166:
     byte "UTF-8 ", 194, 183, " CRLF", 0
-_hstr_2167:
+_hstr_2176:
     byte "UTF-8 ", 194, 183, " LF", 0
-_hstr_2211:
+_hstr_2220:
     byte "0 problems", 0
-_hstr_2700:
-    byte "Zoom In", 0
-_hstr_2702:
-    byte "Ctrl+=", 0
 _hstr_2709:
-    byte "Zoom Out", 0
+    byte "Zoom In", 0
 _hstr_2711:
-    byte "Ctrl+-", 0
+    byte "Ctrl+=", 0
 _hstr_2718:
-    byte "Reset Zoom", 0
+    byte "Zoom Out", 0
 _hstr_2720:
+    byte "Ctrl+-", 0
+_hstr_2727:
+    byte "Reset Zoom", 0
+_hstr_2729:
     byte "Ctrl+0", 0
-_hstr_2744:
+_hstr_2753:
     byte "Show Sidebar", 0
-_hstr_2746:
+_hstr_2755:
     byte "Ctrl+B", 0
-_hstr_2766:
-    byte "Find & Replace", 0
-_hstr_2768:
-    byte "Ctrl+F", 0
 _hstr_2775:
-    byte "Build & Run", 0
+    byte "Find & Replace", 0
 _hstr_2777:
+    byte "Ctrl+F", 0
+_hstr_2784:
+    byte "Build & Run", 0
+_hstr_2786:
     byte "F5", 0
-_hstr_2788:
-    byte "New Window", 0
-_hstr_2790:
-    byte "Ctrl+Shift+N", 0
 _hstr_2797:
-    byte "Preferences...", 0
+    byte "New Window", 0
 _hstr_2799:
+    byte "Ctrl+Shift+N", 0
+_hstr_2806:
+    byte "Preferences...", 0
+_hstr_2808:
     byte "Ctrl+,", 0
-_hstr_2810:
+_hstr_2819:
     byte "Quit Code", 0
-_hstr_2812:
+_hstr_2821:
     byte "Ctrl+Q", 0
-_hstr_2922:
-    byte "Indent Using Spaces", 0
-_hstr_2924:
-    byte 0
 _hstr_2931:
-    byte "Indent Using Tabs", 0
+    byte "Indent Using Spaces", 0
 _hstr_2933:
     byte 0
-_hstr_2983:
-    byte "Tab Size: 2", 0
-_hstr_2985:
+_hstr_2940:
+    byte "Indent Using Tabs", 0
+_hstr_2942:
     byte 0
 _hstr_2992:
-    byte "Tab Size: 4", 0
+    byte "Tab Size: 2", 0
 _hstr_2994:
     byte 0
 _hstr_3001:
-    byte "Tab Size: 8", 0
+    byte "Tab Size: 4", 0
 _hstr_3003:
     byte 0
-_hstr_3143:
+_hstr_3010:
+    byte "Tab Size: 8", 0
+_hstr_3012:
     byte 0
-_hstr_4453:
-    byte "btn-prefs-reset", 0
+_hstr_3152:
+    byte 0
 _hstr_4462:
-    byte "prefs-scroll", 0
+    byte "btn-prefs-reset", 0
 _hstr_4471:
-    byte "themes-section", 0
+    byte "prefs-scroll", 0
 _hstr_4480:
-    byte "theme-grid", 0
+    byte "themes-section", 0
 _hstr_4489:
-    byte "lbl-cat-title", 0
+    byte "theme-grid", 0
 _hstr_4498:
+    byte "lbl-cat-title", 0
+_hstr_4507:
     byte "prefs-list", 0
-_hstr_4509:
+_hstr_4518:
     byte "cat-0", 0
-_hstr_4520:
+_hstr_4529:
     byte "cat-1", 0
-_hstr_4531:
+_hstr_4540:
     byte "cat-2", 0
-_hstr_4542:
+_hstr_4551:
     byte "cat-3", 0
-_hstr_4553:
+_hstr_4562:
     byte "cat-4", 0
-_hstr_4564:
+_hstr_4573:
     byte "cat-5", 0
-_hstr_4766:
+_hstr_4775:
     byte "prefs-sep", 0
-_hstr_4793:
+_hstr_4802:
     byte "prefs-row", 0
-_hstr_4815:
+_hstr_4824:
     byte "prefs-row-text", 0
-_hstr_4837:
+_hstr_4846:
     byte "prefs-row-title", 0
-_hstr_4872:
+_hstr_4881:
     byte "caption", 0
-_hstr_4987:
+_hstr_4996:
     byte "linked", 0
-_hstr_5009:
+_hstr_5018:
     byte "-", 0
-_hstr_5105:
+_hstr_5114:
     byte "+", 0
-_hstr_5565:
+_hstr_5587:
     byte "prefs-choice-btn", 0
-_hstr_5577:
+_hstr_5599:
     byte "active", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=code_chrome.hydro ver=0.0.0 blake3=227d511e85a8c4d1eb366305cf59cd7d956999f10e3f6f5ab825783ea7f221f2
-// @hydro-input kind=hydro path=code_core.hydro ver=0.0.0 blake3=f4b8a51cc1d0267b933cbc3a13b6de04f28ca698b612ab6a9d38cdb75637fa2f
+// @hydro-input kind=hydro path=code_chrome.hydro ver=0.0.0 blake3=b448190ee56cb2ac51807cf3462062ef215d9cf2d7326bfdf11ac3f7b04a74cc
+// @hydro-input kind=hydro path=code_core.hydro ver=0.0.0 blake3=59c787d4664d950cdbfe8d4b8cdb34b1994c748e221bd8044dd03e63091586f9
 // @hydro-input kind=hydro path=grammar.hydro ver=0.0.0 blake3=fd489b442e3c868fb69edaa9446daf1a9de727bd3bbaa6e0a670523cf282080c
 // @hydro-input kind=hydro path=intel.hydro ver=0.0.0 blake3=bd3ff6aa0b954f8181b40e40807af64b60d593896bcfab4480811a38afdca6fc
 // @hydro-input kind=asm path=kahlua/comp.asm ver=0.0.0 blake3=6a1c18e47b80a43d0836a5ab0fa61634aab14d4c1f18e5118505201f4835407c
@@ -8442,21 +8498,21 @@ end
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
 // @hydro-input kind=asm path=std/unicode.asm ver=1.0.0 blake3=4d080e869c88b7bae7d0611c764a73d47c329d6d0ffd6d0c6d7739f5c36ab736
 // @hydro-input kind=hydro path=themes.hydro ver=0.0.0 blake3=8c2210ede1e22ce26f2fc5692af4b5b7cbcad45a741f7cd241cdfe739c2bf454
-// @hydro-input kind=asm path=user/emerald/common/panel_ui.asm ver=0.0.0 blake3=fa6aac9f773b4db584ef7d510e8fce98c6788a8d81160009a2d0ef8923812e06
+// @hydro-input kind=asm path=user/emerald/common/panel_ui.asm ver=0.0.0 blake3=96abe14cd40c964074de50403c7ce0caa0a002dd5e26cc714afb08e90a1dcb5b
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=8c1c1cbb85c101ab73bfa0b87293391f40f955ebdae12cf69acdd7c8d3857be6
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=fd920f266b0344b8299815f4e5e3ab1e647ae68f86a4ad00175a06b194c49625
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=e3c5a82ec04157b7c41742209356b6ce3f018b1bd399b600828b9344a22a3415
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/motion.asm ver=0.0.0 blake3=53509cf421746ace410e17a41fa2b452b9f24dd21963e1bc7a0b4ab565e3d53d
-// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e
-// @hydro-input kind=hydro path=user/lib/milotic/css.hydro ver=0.0.0 blake3=f98f498357f953e3cc312313e8710a06d9ebf328cf07b1f4fb4d32b0b637a715
+// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=0e89e8b859146ab3f6d6eaada70dcf13c3cc7949d34ccffd9b388ee6a750914a
+// @hydro-input kind=hydro path=user/lib/milotic/css.hydro ver=0.0.0 blake3=5d8eb70b6b622c1741efda8087f6ab30ce501d2dc2689d438e0245a5b3dd70c3
 // @hydro-input kind=hydro path=user/lib/milotic/desktop_preview.hydro ver=0.0.0 blake3=4ab193b8dc9d4fb4ca75f5388ac9a9005a5a94e2e3db64cd63b935ca8423ccaa
 // @hydro-input kind=hydro path=user/lib/milotic/layout.hydro ver=0.0.0 blake3=33bee7d8c4f4fb7d5c55d29b8fd8809d4dc9867ea3254f121c6d1bbfbe5ffb7d
-// @hydro-input kind=hydro path=user/lib/milotic/milotic.hydro ver=0.0.0 blake3=726f15d6bd2ca43a9052d9fde12b57d5f64fc2c7e217f4f2701b1d666a01700b
-// @hydro-input kind=hydro path=user/lib/milotic/render.hydro ver=0.0.0 blake3=4f629a49dffc30f7fcf77d5539c926ce607c1e60c31b0303a317846c1ea205c5
-// @hydro-input kind=hydro path=user/lib/milotic/render_sink.hydro ver=0.0.0 blake3=511c075339de5706fd3f39bbaf7d011eb848697f01f23e661a7c8cee350f547c
-// @hydro-input kind=hydro path=user/lib/milotic/types.hydro ver=0.0.0 blake3=57b7bdc8eeab084265205381059b66413f9f1b9d2545149e52e63a266ddc9c59
+// @hydro-input kind=hydro path=user/lib/milotic/milotic.hydro ver=0.0.0 blake3=ed5b2da89e6d2736253a2fc714ae49d906539d4adc6de600ae91ea942974f126
+// @hydro-input kind=hydro path=user/lib/milotic/render.hydro ver=0.0.0 blake3=5f6baa590b957870290df13bc673a1ae3b755431dff0ffbd617102eab233a4a2
+// @hydro-input kind=hydro path=user/lib/milotic/render_sink.hydro ver=0.0.0 blake3=8c7fd7dd1f96ebefbefb899978fcfb9301001bd1afe76a3c8ad89cf5c27886f1
+// @hydro-input kind=hydro path=user/lib/milotic/types.hydro ver=0.0.0 blake3=124f166819a9743290039d4ad7828009b6ebf4cd4b9f90df9b683a56f5c3583c
 // @hydro-input kind=hydro path=user/lib/milotic/uiml.hydro ver=0.0.0 blake3=9d82d99849f387b0b007dc4ba3f05e4b24f22d7114b99aae0284327313cebc52
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
